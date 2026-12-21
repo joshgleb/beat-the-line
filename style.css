@@ -425,3 +425,19 @@ ol.small{padding-left:20px;margin:8px 0 0}
   .choice-grid .ch{min-height:0;padding:6px 12px;font-size:clamp(14px,4.4vh,22px)}
   .mc-game .lprev{display:none} /* room for the four choices */
 }
+
+/* ---------- music tile: a small square showing just the album cover ----------
+   Song uploads are a square cover with black bars on each side. The tile is square and
+   the player inside is widened to 16:9, so the cover fills the tile and the bars fall outside. */
+.player-wrap{--tile:clamp(90px,9vw,150px);width:var(--tile);aspect-ratio:1;border:2px solid #ffffff40;border-radius:12px;box-shadow:0 4px 18px #0006}
+.player-wrap > #yt,.player-wrap > iframe{position:absolute;top:0;left:50%;height:100%;width:177.78%;transform:translateX(-50%)}
+.player-wrap.big{width:min(560px,80vw);aspect-ratio:16/9} /* only when a tap is needed to start the music */
+.player-wrap.big > #yt,.player-wrap.big > iframe{width:100%;left:0;transform:none}
+.mini-scores{padding-right:calc(var(--tile-space,clamp(90px,9vw,150px)) + 24px)}
+#round.revealing .player-wrap{width:clamp(90px,9vw,150px)}
+@media (max-width:600px){.player-wrap{--tile:72px;width:72px}.mini-scores{padding-right:84px}}
+@media (orientation:landscape) and (max-height:620px){
+  .player-wrap{--tile:70px;width:70px;bottom:8px;right:10px}
+  .mini-scores{padding-right:84px}
+  #round.revealing .player-wrap{width:70px;left:10px}
+}
