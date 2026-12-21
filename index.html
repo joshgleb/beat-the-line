@@ -59,7 +59,7 @@
     </div>
     <div class="card">
       <h2>Players</h2>
-      <ul id="lobbyPlayers" class="chips"></ul>
+      <ul id="lobbyPlayers" class="lineup"></ul>
       <p id="noPlayers" class="muted small">Nobody yet. Scan the code to join.</p>
       <form id="tvPlayForm" class="row">
         <input id="tvName" placeholder="Playing on this device too? Your name" maxlength="16" autocomplete="off">
@@ -150,8 +150,7 @@
     </div>
 
     <div id="reveal" class="reveal" hidden>
-      <div id="revealAv" class="reveal-av"></div>
-      <p id="revealWho" class="muted"></p>
+      <div class="winrow"><div id="revealAv" class="reveal-av"></div><p id="revealWho" class="who-won"></p></div>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
       <ul id="revealAttempts" class="attempts"></ul>
@@ -179,6 +178,7 @@
 <!-- TV: end -->
 <section id="end" class="screen">
   <h2 class="huge">Final scores</h2>
+  <div id="podium" class="podium"></div>
   <ol id="finalScores" class="final"></ol>
   <div class="row center wrap">
     <button id="againBtn" class="btn big">Play again</button>
@@ -220,6 +220,8 @@
     </form>
 
     <p id="pStatus" class="pstatus"></p>
+    <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
+    <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
   </div>
   <p id="pConn" class="muted small center"></p>
 </section>

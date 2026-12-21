@@ -172,3 +172,89 @@ ol.small{padding-left:20px;margin:8px 0 0}
 .who{display:inline-flex;gap:10px;align-items:center}
 .chips li .av{margin-left:-8px}
 .phone-top .av{width:36px;height:36px}
+
+/* ---------- full-body characters ---------- */
+.avf{display:block;overflow:visible}
+.avf .fig,.avf .head,.avf .armL,.avf .armR,.avf .legL,.avf .legR,.avf .body,.avf .prop{transform-box:view-box}
+.avf .fig{transform-origin:60px 190px;animation:bop .46s ease-in-out infinite alternate}
+.avf .head{transform-origin:60px 66px}
+.avf .armL{transform-origin:46px 82px}.avf .armR{transform-origin:74px 82px}
+.avf .legL{transform-origin:54px 120px}.avf .legR{transform-origin:66px 120px}
+.avf .body{transform-origin:60px 118px}
+.avf .armL{animation:armBopL .92s ease-in-out infinite}.avf .armR{animation:armBopR .92s ease-in-out infinite}
+@keyframes bop{to{transform:translateY(-3px)}}
+@keyframes armBopL{50%{transform:rotate(10deg)}}@keyframes armBopR{50%{transform:rotate(-10deg)}}
+
+/* signature moves (.move = once, .win = keeps going while jumping) */
+.avf.move .fig,.avf.win .fig{animation:hop .35s ease-in-out 4 alternate}
+.avf.win .fig{animation:jump .7s ease-in-out infinite}
+.c-popstar:is(.move,.win) .head{animation:flip .35s ease-in-out infinite alternate}
+.c-popstar:is(.move,.win) .armR{animation:wave .7s ease-in-out infinite}
+.c-boyband:is(.move,.win) .armR{animation:point .7s ease-in-out infinite}
+.c-boyband:is(.move,.win) .body,.c-boyband:is(.move,.win) .head{animation:lean .7s ease-in-out infinite}
+.c-girlpower:is(.move,.win) .legR{animation:kick .7s ease-in-out infinite}
+.c-girlpower:is(.move,.win) .armL{animation:fist .7s ease-in-out infinite}
+.c-neonkid:is(.move,.win) .fig{animation:shimmy .3s ease-in-out infinite}
+.c-neonkid:is(.move,.win) .armL{animation:pumpL .3s ease-in-out infinite alternate}
+.c-neonkid:is(.move,.win) .armR{animation:pumpR .3s ease-in-out infinite alternate}
+.c-grunge:is(.move,.win) .head{animation:bang .28s ease-in-out infinite alternate}
+.c-grunge:is(.move,.win) .armR{animation:strum .14s linear infinite alternate}
+.c-hammer:is(.move,.win) .fig{animation:shuffle .8s ease-in-out infinite}
+.c-hammer:is(.move,.win) .legL{animation:splayL .4s ease-in-out infinite alternate}
+.c-hammer:is(.move,.win) .legR{animation:splayR .4s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-8px)}}
+@keyframes jump{0%,100%{transform:translateY(0)}45%{transform:translateY(-18px)}}
+@keyframes flip{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes wave{0%,100%{transform:rotate(-120deg)}50%{transform:rotate(-165deg)}}
+@keyframes point{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(-135deg)}}
+@keyframes lean{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(-6deg)}}
+@keyframes kick{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(-80deg)}}
+@keyframes fist{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(160deg)}}
+@keyframes shimmy{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pumpL{from{transform:rotate(30deg)}to{transform:rotate(120deg)}}
+@keyframes pumpR{from{transform:rotate(-120deg)}to{transform:rotate(-30deg)}}
+@keyframes bang{from{transform:rotate(-6deg) translateY(0)}to{transform:rotate(14deg) translateY(4px)}}
+@keyframes strum{from{transform:rotate(-8deg)}to{transform:rotate(-30deg)}}
+@keyframes shuffle{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes splayL{to{transform:rotate(14deg)}}@keyframes splayR{to{transform:rotate(-14deg)}}
+
+/* knocked out for the round */
+.avf.out{filter:grayscale(1) brightness(.7)}
+.avf.out .fig{animation:none;transform:translateY(4px) rotate(-4deg)}
+.avf.out .head{animation:none;transform:rotate(18deg) translateY(3px)}
+.avf.out .armL,.avf.out .armR{animation:none}
+
+@media (prefers-reduced-motion:reduce){.avf *{animation:none!important}}
+
+
+/* character placement */
+.lineup{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;padding:0;margin:4px 0 10px;justify-content:center}
+.lineup li{display:grid;justify-items:center;position:relative;font-weight:700;width:86px;text-align:center;font-size:14px}
+.lineup .avf{width:78px;height:auto}
+.lineup li button{position:absolute;top:0;right:0;background:#0f0524;border:2px solid #ffffff33;color:var(--muted);border-radius:50%;width:28px;height:28px;cursor:pointer;line-height:1}
+.lineup li.off{opacity:.45}
+.mini-scores{align-items:flex-end;gap:4px 14px}
+.mini-scores li{display:flex;align-items:flex-end;gap:2px;cursor:default}
+.mini-scores li[data-pid=tv]{cursor:pointer}
+.mini-scores .avf{width:clamp(34px,4.4vw,56px);height:auto}
+.mini-scores span{padding-bottom:6px;white-space:nowrap}
+.reveal-av .avf{width:clamp(80px,11vw,140px);height:auto}
+.podium{display:grid;justify-items:center}
+.podium .avf{width:clamp(120px,18vw,200px);height:auto}
+.podium p{margin:0;font-family:Bungee,sans-serif;font-size:clamp(22px,3vw,34px);color:var(--pink)}
+.final .who .av{width:40px;height:40px}
+.av-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.av-grid.small{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.av-pick{display:grid;justify-items:center;gap:2px;padding:6px 2px 4px;border:3px solid transparent;border-radius:16px;background:color-mix(in srgb,var(--bg) 22%,transparent);aspect-ratio:auto;line-height:1.1;color:var(--ink);font:600 12px Outfit,sans-serif;cursor:pointer;min-height:44px}
+.av-pick .avf{width:100%;max-width:90px;height:auto}
+.av-pick[aria-pressed=true]{border-color:var(--yellow);transform:none;background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.av-grid.small .av-pick span{display:none}
+.pfig{background:none;border:0;padding:0;cursor:pointer;width:min(42vw,170px);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pfig .avf{width:100%;height:auto}
+@media (max-height:500px){.mini-scores .avf{width:34px}.reveal-av .avf{width:70px}}
+.winrow{display:flex;align-items:center;justify-content:center;gap:14px}
+.who-won{margin:0;font-family:Bungee,sans-serif;font-size:clamp(22px,3.4vw,40px);color:var(--pink)}
+.reveal-av .avf{width:clamp(60px,8vw,104px)}
+.reveal{gap:10px}
+.mini-scores .avf{width:clamp(30px,3.4vw,44px)}
+#round .answer{font-size:clamp(36px,6.5vw,92px)}

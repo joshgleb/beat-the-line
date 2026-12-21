@@ -10,7 +10,7 @@ window.Phone = (() => {
     show("pjoin");
     $("joinCode").value = (c || store.get("btl-lastcode", "") || "").toUpperCase();
     $("joinName").value = store.get(NAME_KEY, "");
-    avatar = AV.valid(store.get("btl-avatar", "") || AV.random());
+    avatar = AV.isValid(store.get("btl-avatar", "")) || AV.random();
     AV.picker($("joinAv"), avatar, id => { avatar = id; store.set("btl-avatar", id); });
     if (c && $("joinName").value) connect();
     else ($("joinCode").value ? $("joinName") : $("joinCode")).focus();
@@ -57,6 +57,9 @@ window.Phone = (() => {
     state = s;
     $("pName").textContent = s.you.name;
     $("pAv").innerHTML = AV.svg(s.you.avatar);
+    const figState = s.phase === "live" && s.locked ? "out" : s.phase === "reveal" && s.winner === s.you.name ? "win" : "";
+    const figKey = s.you.avatar + figState;
+    if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = AV.full(s.you.avatar, figState); }
     $("pScore").textContent = s.you.score;
     $("pRound").textContent = s.round ? `Round ${s.round} of ${s.total}` + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
@@ -90,6 +93,12 @@ window.Phone = (() => {
       }
     }
   }
+
+  $("pFig").addEventListener("click", () => {
+    const el = $("pFig").querySelector(".avf");
+    if (!el || el.classList.contains("out") || el.classList.contains("move")) return;
+    AV.play(el); conn?.send({ t: "emote" }); navigator.vibrate?.(20);
+  });
 
   // ---------- answering ----------
   let sending = false;

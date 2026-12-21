@@ -47,7 +47,7 @@ window.TV = (() => {
 
   function renderPlayers() {
     const list = [...players.values()];
-    $("lobbyPlayers").innerHTML = list.map(p => `<li class="${p.online || p.id === "tv" ? "" : "off"}">${AV.svg(p.avatar, "av sm")}${esc(p.name)}${p.id === "tv" ? " (this device)" : ""}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
+    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"}">${AV.full(p.avatar)}<span>${esc(p.name)}${p.id === "tv" ? " (here)" : ""}</span><button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
     $("noPlayers").hidden = list.length > 0;
     renderMini();
   }
@@ -56,7 +56,7 @@ window.TV = (() => {
     const p = players.get(id); p?.conn?.send({ t: "kicked" }); players.delete(id); renderPlayers();
   });
   $("tvName").value = store.get(TVNAME_KEY, "");
-  let tvAvatar = AV.valid(store.get("btl-tvavatar", "") || AV.random());
+  let tvAvatar = AV.isValid(store.get("btl-tvavatar", "")) || AV.random();
   AV.picker($("tvAv"), tvAvatar, id => { tvAvatar = id; store.set("btl-tvavatar", id); const p = players.get("tv"); if (p) { p.avatar = id; renderPlayers(); broadcast(); } });
   $("tvPlayForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -221,13 +221,14 @@ window.TV = (() => {
   }
 
   // ---------- answers (the song keeps playing) ----------
-  function onPlayerMsg(p, m) { if (m.t === "answer") answer(p, m.text); }
+  function onPlayerMsg(p, m) { if (m.t === "answer") answer(p, m.text); else if (m.t === "emote") emote(p); }
   function answer(p, text) {
     text = String(text || "").trim().slice(0, 60);
     if (game?.phase !== "live" || game.locked.has(p.id) || !text) return;
     const r = cur(), ok = judge(text, r.song);
     game.attempts.push({ id: p.id, name: p.name, text, ok });
     p.score += ok ? 1 : -1;
+    if (!ok) game.locked.add(p.id);
     renderAttempts(); renderMini();
     if (ok) {
       game.winner = p.id;
@@ -235,7 +236,6 @@ window.TV = (() => {
       return reveal(p, true);
     }
     tone(150, .4, "sawtooth", .15);
-    game.locked.add(p.id);
     updateTvAnswer();
     const stillIn = [...players.values()].filter(q => !game.locked.has(q.id) && (q.online || q.id === "tv"));
     broadcast({ news: `${p.name} guessed wrong` });
@@ -261,7 +261,7 @@ window.TV = (() => {
     if (!winner && !playLine) tone(196, 0.45);
     panel("reveal"); updateTvAnswer();
     $("revealWho").textContent = winner ? `${winner.name} got it!` : "Nobody got it";
-    $("revealAv").innerHTML = winner ? AV.svg(winner.avatar, "av big") : "";
+    $("revealAv").innerHTML = winner ? AV.full(winner.avatar, "win") : "";
     $("answerBig").textContent = r.song.a;
     $("answerLine").innerHTML = lyricHtml(r.lines[r.i].text, true, r, false);
     renderAttempts();
@@ -303,7 +303,7 @@ window.TV = (() => {
     const a = game.attempts[+i], p = players.get(a.id);
     a.ok = !a.ok;
     if (p) p.score += a.ok ? 2 : -2; // swap a −1 for a +1, or back
-    if (a.ok && !game.winner) { game.winner = a.id; $("revealWho").textContent = `${a.name} got it!`; $("revealAv").innerHTML = AV.svg(p?.avatar, "av big"); }
+    if (a.ok && !game.winner) { game.winner = a.id; $("revealWho").textContent = `${a.name} got it!`; $("revealAv").innerHTML = AV.full(p?.avatar, "win"); renderMini(); }
     renderAttempts(); renderMini(); broadcast();
   });
 
@@ -316,7 +316,20 @@ window.TV = (() => {
 
   // ---------- scores / flow ----------
   const ranked = () => [...players.values()].sort((a, b) => b.score - a.score);
-  function renderMini() { $("miniScores").innerHTML = ranked().map(p => `<li class="${p.online || p.id === "tv" ? "" : "off"}">${AV.svg(p.avatar, "av xs")} ${esc(p.name)} <b>${p.score}</b></li>`).join(""); }
+  function renderMini() {
+    $("miniScores").innerHTML = ranked().map(p => {
+      const out = game?.phase === "live" && game.locked?.has(p.id);
+      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"}">${AV.full(p.avatar, out ? "out" : "")}<span>${esc(p.name)} <b>${p.score}</b></span></li>`;
+    }).join("");
+  }
+  // a player's character does its signature move (tapped on their phone)
+  const lastEmote = {};
+  function emote(p) {
+    if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
+    lastEmote[p.id] = Date.now();
+    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] .avf:not(.out)`).forEach(el => AV.play(el));
+  }
+  $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
     stopAll(); Y()?.pauseVideo?.();
     if (!game) return;
@@ -325,6 +338,8 @@ window.TV = (() => {
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
+    const top = ranked()[0];
+    $("podium").innerHTML = top ? AV.full(top.avatar, "win") + `<p>${esc(top.name)} wins!</p>` : "";
     $("finalScores").innerHTML = ranked().map(p => `<li><span class="who">${AV.svg(p.avatar, "av md")}${esc(p.name)}</span><span>${p.score}</span></li>`).join("");
     game.phase = "end"; updateTvAnswer(); broadcast();
     show("end");
