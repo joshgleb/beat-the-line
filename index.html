@@ -144,7 +144,7 @@
         <p id="lyricNow" class="lnow"></p>
       </div>
       <form id="tvAnswer" class="row answer-row" hidden>
-        <input id="tvAnswerText" placeholder="Your answer" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <input id="tvAnswerText" placeholder="Type your answer" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
         <button class="btn" type="submit">Answer</button>
       </form>
       <p id="tvOut" class="muted" hidden>You're out this round</p>
@@ -155,17 +155,19 @@
       <div class="winrow"><div id="revealAv" class="reveal-av"></div><p id="revealWho" class="who-won"></p></div>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
-      <ul id="revealAttempts" class="attempts"></ul>
-      <div class="row center wrap">
-        <button id="replayBtn" class="btn small ghost">Hear the line again</button>
-        <button id="nextBtn" class="btn big">Next round</button>
-      </div>
-      <div class="nudge small">
-        <span class="muted">Timing off for this song?</span>
-        <button class="btn tiny ghost" data-nudge="-0.5">Singer beat the buzzer</button>
-        <button class="btn tiny ghost" data-nudge="0.5">Buzzer beat the singer</button>
-        <span id="nudgeVal" class="muted"></span>
-      </div>
+      <button id="nextBtn" class="btn big">Next round</button>
+      <details class="fix">
+        <summary>Fix a mistake</summary>
+        <p class="muted small">Answer marked wrong (or right) by mistake?</p>
+        <ul id="revealAttempts" class="attempts"></ul>
+        <p class="muted small">Timing off for this song?</p>
+        <div class="row center wrap">
+          <button class="btn tiny ghost" data-nudge="-0.5">Answer was sung before time ran out</button>
+          <button class="btn tiny ghost" data-nudge="0.5">Time ran out before it was sung</button>
+        </div>
+        <p id="nudgeVal" class="muted small"></p>
+        <button id="replayBtn" class="btn tiny ghost">Play the line again</button>
+      </details>
     </div>
   </div>
 

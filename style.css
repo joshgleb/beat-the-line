@@ -264,3 +264,18 @@ ol.small{padding-left:20px;margin:8px 0 0}
   .mini-scores{padding-right:140px}
   #songInfo{order:3;flex-basis:100%;font-size:14px}
 }
+
+/* simpler reveal */
+.reveal{gap:14px}
+.aline{font-size:clamp(16px,2.2vw,26px);color:var(--muted);font-weight:600}
+.aline:empty{display:none}
+.aline mark{background:none;color:var(--yellow);padding:0}
+.fix{width:min(640px,100%);text-align:center;margin-top:4px}
+.fix summary{color:var(--muted);font-weight:600;font-size:14px;list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
+.fix summary::-webkit-details-marker{display:none}
+.fix[open]{background:#0f052499;border-radius:16px;padding:6px 14px 14px}
+.fix p{margin:10px 0 6px}
+.fix .attempts li{font-size:16px}
+@media (max-width:600px){.player-wrap{width:110px}.mini-scores{padding-right:120px}}
+#tvAnswer input{font-size:18px;border-color:var(--pink)}
+.answer-row .btn{flex:none}.answer-row input{flex:1}

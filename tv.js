@@ -79,6 +79,8 @@ window.TV = (() => {
   async function prepare() {
     savePrefs();
     const key = store.get(KEY_KEY, "");
+    // Demo: the person holding the device always plays, even if they forgot to tap Join.
+    if (window.BTL_DEMO && !players.has("tv")) { if (!$("tvName").value.trim()) $("tvName").value = "You"; $("tvPlayForm").requestSubmit(); }
     if (!players.size) { $("setupMsg").textContent = "Get at least one player in first."; return; }
     if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; return; }
     $("setupMsg").textContent = "";
@@ -265,7 +267,9 @@ window.TV = (() => {
     $("revealWho").textContent = winner ? `${winner.name} got it!` : "Nobody got it";
     $("revealAv").innerHTML = winner ? AV.full(winner.avatar, "win") : "";
     $("answerBig").textContent = r.song.a;
-    $("answerLine").innerHTML = lyricHtml(r.lines[r.i].text, true, r, false);
+    const full = r.lines[r.i].text;
+    $("answerLine").innerHTML = norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "”";
+    document.querySelector(".fix").open = false;
     renderAttempts();
     showNudge(r);
     if (playLine) { y?.setVolume(100); y?.seekTo(Math.max(0, r.lines[r.i].t + nudge(r) - 1.5), true); y?.playVideo(); }
