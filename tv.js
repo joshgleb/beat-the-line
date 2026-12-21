@@ -6,18 +6,22 @@ window.TV = (() => {
 
   const prefs = store.get(PREF_KEY, { rounds: 10, lead: 45, level: 1, v: 2 });
   if (!prefs.level) prefs.level = 1;
+  if (!prefs.mode) prefs.mode = "adults";
+  if (!prefs.answer) prefs.answer = "type";
   if (!prefs.v) { if (prefs.lead === 30) prefs.lead = 45; prefs.v = 2; store.set(PREF_KEY, prefs); } // longer listening by default
   const players = new Map(); // id -> {id, name, score, conn, online}
   let game = null, code = "", hosting = false;
   let yt = null, ytReady = false, loop = 0, fader = 0, answerTimer = 0, loadAbort = null;
 
   // ---------- lobby ----------
-  function open() {
+  function open(mode) {
+    if (mode) { prefs.mode = mode; store.set(PREF_KEY, prefs); }
     show("lobby");
     keepAwake();
     $("roundCount").value = String(prefs.rounds);
     $("lead").value = String(prefs.lead);
     $("level").value = String(prefs.level);
+    $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; modeUi();
     keyStatus();
     loadYouTube();
     if (hosting) return;
@@ -80,7 +84,16 @@ window.TV = (() => {
     renderPlayers(); broadcast();
   });
 
-  const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value; store.set(PREF_KEY, prefs); };
+  const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
+    prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; store.set(PREF_KEY, prefs); modeUi(); };
+  // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
+  function modeUi() {
+    const kids = prefs.mode === "kids";
+    $("answerField").hidden = kids; $("levelField").hidden = kids;
+    document.body.classList.toggle("kids-mode", kids);
+  }
+  $("mode").addEventListener("change", savePrefs);
+  $("answerMode").addEventListener("change", savePrefs);
   $("level").addEventListener("change", savePrefs);
   $("roundCount").addEventListener("change", savePrefs);
   $("lead").addEventListener("change", savePrefs);
@@ -107,7 +120,8 @@ window.TV = (() => {
     loadAbort = new AbortController();
     let problem = "";
     const used = new Set();
-    for (const song of pickOrder(prefs.level)) {
+    const kids = prefs.mode === "kids";
+    for (const song of kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
       $("loadText").textContent = `${rounds.length} of ${want} songs ready`;
@@ -138,8 +152,8 @@ window.TV = (() => {
     store.set(CACHE_KEY, cache);
     if (!rounds.length) { show("lobby"); $("setupMsg").textContent = problem || "Couldn't load any songs. Check the internet connection and try again."; return; }
     players.forEach(p => p.score = 0);
-    if (prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
-    game = { rounds, idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
+    if (!kids && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
+    game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
   }
@@ -208,6 +222,8 @@ window.TV = (() => {
     $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
     panel("ready");
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
+    r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
+    document.body.classList.toggle("mc-game", !!game.mc);
     Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start });
     renderMini(); updateTvAnswer(); broadcast();
     $("playBtn").focus();
@@ -263,18 +279,24 @@ window.TV = (() => {
 
   // ---------- answers: everyone gets one, locked in until the reveal ----------
   function onPlayerMsg(p, m) { if (m.t === "answer") answer(p, m.text); else if (m.t === "emote") emote(p); }
-  const pointsFor = a => (a.ok ? WIN + a.bonus : WRONG) * (a.double ? 2 : 1);
+  const pointsFor = a => (a.ok ? WIN + a.bonus : a.miss) * (a.double ? 2 : 1); // kids lose nothing for a wrong answer
   function answer(p, text) {
     text = String(text || "").trim().slice(0, 60);
     if (game?.phase !== "live" || game.answers.has(p.id) || !text) return;
     const r = cur(), t = Y()?.getCurrentTime?.() || r.start, dl = deadline(r);
     const frac = Math.max(0, Math.min(1, (dl - t) / Math.max(dl - r.start, 1)));
-    const a = { id: p.id, name: p.name, text, ok: judge(text, r.song), bonus: Math.round(SPEED * frac), left: Math.max(0, dl - t), double: isDouble() };
+    if (r.choices && !r.choices.includes(text)) return;
+    const ok = r.choices ? text === r.song.a : judge(text, r.song);
+    const a = { id: p.id, name: p.name, text, ok, bonus: Math.round(SPEED * frac), left: Math.max(0, dl - t), double: isDouble(), miss: game.kids ? 0 : WRONG };
     game.answers.set(p.id, a);
     tone(520, .08, "sine", .15); // a soft "locked in" blip
     updateTvAnswer(); renderMini(); broadcast();
   }
 
+  $("tvChoices").addEventListener("click", e => {
+    const b = e.target.closest("[data-choice]"), p = players.get("tv");
+    if (b && !b.disabled && p) answer(p, b.dataset.choice);
+  });
   $("tvAnswer").addEventListener("submit", e => {
     e.preventDefault();
     const p = players.get("tv"); if (!p) return;
@@ -282,10 +304,20 @@ window.TV = (() => {
   });
   function updateTvAnswer() {
     const p = players.get("tv"), live = game?.phase === "live", done = live && game.answers.has("tv");
-    $("tvAnswer").hidden = !(p && live && !done);
+    const r = game && game.rounds[game.idx], mc = live && r?.choices;
+    $("tvAnswer").hidden = !(p && live && !done) || !!mc;
+    $("tvChoices").hidden = !mc;
+    if (mc) {
+      const key = game.idx + (p && !done ? "tap" : "show");
+      if ($("tvChoices").dataset.key !== key) {
+        $("tvChoices").dataset.key = key;
+        // Everyone can read the choices on the TV; the TV's own player taps them (no highlight, so the pick stays secret).
+        $("tvChoices").innerHTML = r.choices.map((c, i) => `<button type="button" class="ch ch${i}" ${p && !done ? "" : "disabled"} data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("");
+      }
+    }
     $("tvOut").hidden = !(p && done);
     const n = game?.answers?.size || 0;
-    $("lockCount").textContent = live ? (n ? `${n} of ${players.size} locked in` : "Answer on your phone. One try each.") : "";
+    $("lockCount").textContent = live ? (n ? `${n} of ${players.size} locked in` : (game.mc ? "Pick your answer. One try each." : "Answer on your phone. One try each.")) : "";
   }
 
   // ---------- reveal: answers, points, leaderboard; the song keeps playing ----------
@@ -410,7 +442,8 @@ window.TV = (() => {
         rank: list.indexOf(p) + 1, ...extra,
       };
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
-      if (game?.phase === "live") s.locked = game.answers.has(p.id);
+      if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; }
+      if (game) s.kids = game.kids;
       if (game?.phase === "reveal") {
         s.answer = r.song.a; s.song = `${r.song.title} · ${r.song.artist}`;
         s.fastest = players.get(game.fastest)?.name || "";

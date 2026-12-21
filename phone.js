@@ -81,7 +81,14 @@ window.Phone = (() => {
     if (!canAnswer) stopMic();
     if (s.phase === "live" && !(prev.phase === "live" && prev.round === s.round)) { $("pAnswerText").value = ""; sending = false; }
     if (s.locked) sending = false;
-    form.hidden = !canAnswer || sending;
+    const mc = canAnswer && !!s.choices;
+    form.hidden = !canAnswer || sending || mc;
+    const pc = $("pChoices"), key = mc && !sending ? s.round + s.choices.join("|") : "";
+    pc.hidden = !key;
+    if (pc.dataset.key !== key) {
+      pc.dataset.key = key;
+      pc.innerHTML = key ? s.choices.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
+    }
 
     switch (s.phase) {
       case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
@@ -89,10 +96,10 @@ window.Phone = (() => {
       case "live":
         if (s.locked) { status.innerHTML = "Locked in ✓<br><small>Waiting for the line…</small>"; status.classList.add("x"); if (!prev.locked) navigator.vibrate?.(40); }
         else if (sending) status.textContent = "Sending…";
-        else status.textContent = "Faster answers score more. You get one try.";
+        else status.textContent = s.choices ? "Tap your answer. Faster scores more!" : "Faster answers score more. You get one try.";
         break;
       case "reveal": {
-        const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : `Wrong −${Math.abs(res.pts)}`;
+        const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : res.pts ? `Wrong −${Math.abs(res.pts)}` : "Not this time!";
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
         if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
@@ -112,6 +119,12 @@ window.Phone = (() => {
   });
 
   // ---------- answering ----------
+  $("pChoices").addEventListener("click", e => {
+    const b = e.target.closest("[data-choice]");
+    if (!b || state.phase !== "live" || state.locked || sending) return;
+    navigator.vibrate?.(20);
+    submit(b.dataset.choice); onState(state);
+  });
   let sending = false;
   $("pAnswer").addEventListener("submit", e => { e.preventDefault(); submit($("pAnswerText").value); });
   function submit(text) {

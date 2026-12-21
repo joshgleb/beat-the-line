@@ -24,12 +24,18 @@
 <section id="home" class="screen active">
   <header class="brand">
     <h1>Beat the Line</h1>
-    <p class="tag">90s pop edition · beta</p>
+    <p class="tag">Party music game · beta</p>
   </header>
+  <h2 class="ask">Who's playing?</h2>
+  <p class="muted center small">Use the device that's mirrored to the TV. You can still play on it.</p>
   <div class="choices">
-    <button id="goTv" class="choice">
-      <b>Put the game on the TV</b>
-      <span>Use the device that's mirrored to the TV. You can still play on it.</span>
+    <button id="goAdults" class="choice">
+      <b>Grown-ups game</b>
+      <span>90s pop. Type your answers, or pick from four.</span>
+    </button>
+    <button id="goKids" class="choice kids">
+      <b>Kids game</b>
+      <span>Disney, Pixar and pop hits. Every question is multiple choice.</span>
     </button>
     <button id="goJoin" class="choice">
       <b>Join a game</b>
@@ -43,6 +49,7 @@
       <li>Everyone gets one answer per round. Type or say it on your phone, then it's locked in.</li>
       <li>Right: 500 points, plus up to 500 more the faster you answer. Wrong: −250. No answer: 0.</li>
       <li>Answers close when the line is sung. The last round is worth double.</li>
+      <li>Kids game: pick one of four answers. A wrong answer just scores 0.</li>
     </ol>
   </details>
 </section>
@@ -69,7 +76,13 @@
     </div>
     <div class="card">
       <h2>Game</h2>
-      <label class="field">Level
+      <label class="field">Who's playing
+        <select id="mode"><option value="adults">Grown-ups: 90s pop</option><option value="kids">Kids: Disney, Pixar and pop hits</option></select>
+      </label>
+      <label class="field" id="answerField">Answers
+        <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
+      </label>
+      <label class="field" id="levelField">Level
         <select id="level"><option value="1">Easy: the big hooks</option><option value="2">Medium: other chorus lines</option><option value="3">Hard: verses and deep cuts</option><option value="4">Mixtape: a bit of everything</option></select>
       </label>
       <label class="field">Rounds
@@ -152,6 +165,7 @@
         <input id="tvAnswerText" type="password" placeholder="Type your answer (shows as dots)" data-lpignore="true" autocorrect="off" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
         <button class="btn" type="submit">Answer</button>
       </form>
+      <div id="tvChoices" class="choice-grid" hidden></div>
       <p id="tvOut" class="locked-msg" hidden>Locked in ✓</p>
       <p id="lockCount" class="muted lock-count"></p>
     </div>
@@ -233,6 +247,7 @@
       <button class="btn" type="submit">Answer</button>
     </form>
 
+    <div id="pChoices" class="choice-grid phone-choices" hidden></div>
     <p id="pStatus" class="pstatus"></p>
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
     <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
@@ -243,6 +258,8 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="songs.js"></script>
+<script src="songs-choices.js"></script>
+<script src="songs-kids.js"></script>
 <script src="avatars.js"></script>
 <script src="net.js"></script>
 <script src="common.js"></script>

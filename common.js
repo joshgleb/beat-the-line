@@ -137,7 +137,8 @@ window.BTL = (() => {
 {
   const { $, show } = BTL;
   const params = new URLSearchParams(location.search);
-  $("goTv").addEventListener("click", () => window.TV.open());
+  $("goAdults").addEventListener("click", () => window.TV.open("adults"));
+  $("goKids").addEventListener("click", () => window.TV.open("kids"));
   $("goJoin").addEventListener("click", () => window.Phone.open());
   addEventListener("DOMContentLoaded", () => {
     // Scanned a QR → join that game. Otherwise pick up where this device left off.
