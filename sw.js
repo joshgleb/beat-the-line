@@ -1,6 +1,6 @@
 // Minimal service worker: caches the app shell so it opens fast.
 // Music and lyrics always come live from the internet.
-const V = "btl-v18", SHELL = ["./", "index.html", "style.css", "songs.js", "songs-choices.js", "songs-kids.js", "songs-xmas.js", "songs-club.js", "songs-eighties.js", "songs-rock.js", "songs-screen.js", "avatars.js", "net.js", "common.js", "tv.js", "phone.js", "vendor/peerjs.min.js", "vendor/qrcode.js", "manifest.webmanifest", "icon-192.png"];
+const V = "btl-v19", SHELL = ["./", "index.html", "style.css", "songs.js", "songs-choices.js", "songs-kids.js", "songs-xmas.js", "songs-club.js", "songs-eighties.js", "songs-rock.js", "songs-screen.js", "avatars.js", "net.js", "common.js", "tv.js", "phone.js", "vendor/peerjs.min.js", "vendor/qrcode.js", "manifest.webmanifest", "icon-192.png"];
 // Always ask the server for fresh files ("no-cache" revalidates), so a reopen never shows an old version.
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))); self.clients.claim(); });
