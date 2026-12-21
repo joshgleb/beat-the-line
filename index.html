@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beat the Line</title>
+<meta name="description" content="A party music game: the song plays, a question appears, and you have until the answer is sung to call it out.">
+<meta name="theme-color" content="#1b0b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beat the Line">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SETUP -->
+<section id="setup" class="screen active">
+  <header class="brand">
+    <h1>Beat the Line</h1>
+    <p class="tag">90s pop edition · beta</p>
+  </header>
+
+  <div class="setup-grid">
+    <div class="card">
+      <h2>Players</h2>
+      <form id="addPlayer" class="row">
+        <input id="playerName" placeholder="Name or team" maxlength="20" autocomplete="off">
+        <button class="btn small" type="submit">Add</button>
+      </form>
+      <ul id="playerList" class="chips"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Game</h2>
+      <label class="field">Rounds
+        <select id="roundCount">
+          <option>5</option><option selected>10</option><option>15</option><option>20</option>
+        </select>
+      </label>
+      <label class="field">Music starts
+        <select id="lead">
+          <option value="20">20 seconds before the answer</option>
+          <option value="30" selected>30 seconds before the answer</option>
+          <option value="45">45 seconds before the answer</option>
+          <option value="0">From the start of the song</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>YouTube key</h2>
+      <p class="muted">The app finds each song on YouTube. It needs a free key from Google, saved only on this device.</p>
+      <div class="row">
+        <input id="ytKey" type="password" placeholder="Paste your YouTube key" autocomplete="off" spellcheck="false">
+        <button class="btn small ghost" id="saveKey" type="button">Save</button>
+      </div>
+      <p id="keyStatus" class="muted small"></p>
+      <details>
+        <summary>How to get a key (about 10 minutes)</summary>
+        <ol class="small">
+          <li>Go to console.cloud.google.com and sign in with any Google account.</li>
+          <li>Create a project (any name, like "Beat the Line").</li>
+          <li>Search for "YouTube Data API v3" and click Enable.</li>
+          <li>Go to Credentials, then Create credentials, then API key.</li>
+          <li>Under the key's restrictions, pick Websites and add this app's address, and limit it to YouTube Data API v3.</li>
+          <li>Copy the key and paste it above.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+
+  <div class="start-bar">
+    <button id="startGame" class="btn big">Start game</button>
+    <p id="setupMsg" class="muted small"></p>
+  </div>
+</section>
+
+<!-- LOADING -->
+<section id="loading" class="screen">
+  <h2 class="huge">Cueing up the tracks…</h2>
+  <div class="meter"><div id="loadBar"></div></div>
+  <p id="loadText" class="muted"></p>
+  <button id="cancelLoad" class="btn ghost">Cancel</button>
+</section>
+
+<!-- ROUND -->
+<section id="round" class="screen">
+  <div class="topline">
+    <span id="roundNo"></span>
+    <span id="songInfo"></span>
+    <span class="top-actions">
+      <button id="pauseBtn" class="btn tiny ghost" hidden>Pause</button>
+      <button id="skipBtn" class="btn tiny ghost">Skip</button>
+      <button id="quitBtn" class="btn tiny ghost">End game</button>
+    </span>
+  </div>
+
+  <div class="stage">
+    <div id="ready" class="ready">
+      <p class="muted">Song</p>
+      <h2 id="readySong" class="song"></h2>
+      <button id="playBtn" class="btn big">Start round</button>
+      <p class="muted small">Space bar also starts</p>
+    </div>
+
+    <div id="live" class="live" hidden>
+      <p id="question" class="question"></p>
+      <div class="timer">
+        <div class="track"><div id="timeBar"></div></div>
+        <div id="timeLeft" class="seconds"></div>
+      </div>
+      <div class="lyrics">
+        <p id="lyricPrev" class="lprev"></p>
+        <p id="lyricNow" class="lnow"></p>
+      </div>
+    </div>
+
+    <div id="reveal" class="reveal" hidden>
+      <p class="muted">Answer</p>
+      <h2 id="answerBig" class="answer"></h2>
+      <p id="answerLine" class="aline"></p>
+      <div class="award">
+        <p class="muted small">Who got it? Tap to give a point</p>
+        <div id="awardChips" class="chips center"></div>
+      </div>
+      <div class="row center wrap">
+        <button id="replayBtn" class="btn small ghost">Hear the line again</button>
+        <button id="nextBtn" class="btn big">Next round</button>
+      </div>
+      <div class="nudge small">
+        <span class="muted">Timing off for this song?</span>
+        <button class="btn tiny ghost" data-nudge="-0.5">Singer beat the buzzer</button>
+        <button class="btn tiny ghost" data-nudge="0.5">Buzzer beat the singer</button>
+        <span id="nudgeVal" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="playerWrap" class="player-wrap">
+    <div id="yt"></div>
+    <p id="tapHint" class="tap-hint" hidden>Tap the video to start the music</p>
+  </div>
+
+  <ol id="miniScores" class="mini-scores"></ol>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <h2 class="huge">Final scores</h2>
+  <ol id="finalScores" class="final"></ol>
+  <div class="row center wrap">
+    <button id="againBtn" class="btn big">Play again</button>
+    <button id="homeBtn" class="btn ghost">Change players</button>
+  </div>
+</section>
+
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
