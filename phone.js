@@ -66,6 +66,14 @@ window.Phone = (() => {
     if (s.t !== "state") return;
     const prev = state;
     state = s;
+    if (s.theme) document.body.dataset.theme = s.theme;
+    // 5 seconds before the line: buzz (where the phone allows it), flash and beep so everyone looks up.
+    if (s.phase === "live" && s.left > 0 && s.left <= 5 && !(prev.phase === "live" && prev.round === s.round && prev.left <= 5)) {
+      navigator.vibrate?.([120, 80, 120]);
+      tone(880, 0.08, "sine", 0.12); setTimeout(() => tone(1175, 0.1, "sine", 0.12), 140);
+      const b = document.body; b.classList.remove("lookup"); void b.offsetWidth; b.classList.add("lookup");
+    }
+    if (s.phase !== "live") document.body.classList.remove("lookup");
     $("pName").textContent = s.you.name;
     $("pAv").innerHTML = AV.svg(s.you.avatar);
     const res = s.phase === "reveal" ? s.result : null;
@@ -100,7 +108,8 @@ window.Phone = (() => {
         break;
       case "reveal": {
         const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : res.pts ? `Wrong −${Math.abs(res.pts)}` : "Not this time!";
-        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
+        const fire = res?.ok && s.you.streak >= 3 ? `<br><b class="flame">🔥 ${s.you.streak} in a row! You're on fire</b>` : "";
+        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}${fire}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
         if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
         break;

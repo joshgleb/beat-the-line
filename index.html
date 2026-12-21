@@ -185,7 +185,7 @@
     </div>
 
     <div id="reveal" class="reveal" hidden>
-      <div class="winrow"><div id="revealAv" class="reveal-av"></div><p id="revealWho" class="who-won"></p></div>
+      <div class="winrow"><div id="revealAv" class="reveal-av"></div><div class="who-col"><p id="revealWho" class="who-won"></p><p id="streakLine" class="streak-line" hidden></p></div></div>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
       <ol id="results" class="results"></ol>
@@ -213,6 +213,19 @@
         </div>
         <p id="reportMsg" class="muted small"></p>
       </details>
+    </div>
+
+    <div id="chat" class="chat" hidden>
+      <p class="chat-label">Still playing</p>
+      <h2 id="chatTitle" class="chat-title"></h2>
+      <p id="chatArtist" class="chat-artist"></p>
+      <div class="chat-pills"><span id="chatLeader"></span><span id="chatLeft"></span></div>
+      <div id="chatCrowd" class="chat-crowd" aria-hidden="true"></div>
+      <div class="row chat-actions">
+        <button id="scoresBtn" class="btn ghost">Scores</button>
+        <button id="chatMusic" class="btn ghost">Pause music</button>
+        <button id="chatNext" class="btn big">Next round</button>
+      </div>
     </div>
   </div>
 
@@ -274,8 +287,10 @@
 </section>
 
 <!-- music: the player tile and the song's name, shown on the round and final screens -->
+<div id="fx" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i></div>
+<div id="toast" class="toast" role="status" hidden></div>
 <div id="dock" class="dock">
-  <div id="nowPlaying" class="now-playing" hidden><small id="npLabel">Now playing</small><b id="npTitle"></b><span id="npArtist"></span></div>
+  <div id="nowPlaying" class="now-playing" hidden><small id="npLabel">Now playing</small><b id="npTitle"></b><span id="npArtist"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
     <div id="playerWrap" class="player-wrap">
       <div id="yt"></div>
       <p id="tapHint" class="tap-hint" hidden>Tap the video to start the music</p>
