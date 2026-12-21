@@ -98,7 +98,7 @@ window.TV = (() => {
     let problem = "";
     for (const song of shuffle(window.SONGS)) {
       if (rounds.length >= want) break;
-      $("loadText").textContent = `Finding “${song.title}” · ${rounds.length} of ${want} ready`;
+      $("loadText").textContent = `${rounds.length} of ${want} songs ready`;
       $("loadBar").style.width = (rounds.length / want * 100) + "%";
       try {
         let c = cache[song.id];
