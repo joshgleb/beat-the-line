@@ -8,6 +8,7 @@ window.TV = (() => {
   if (!prefs.level) prefs.level = 1;
   if (!prefs.mode) prefs.mode = "adults";
   if (!prefs.answer) prefs.answer = "type";
+  if (!prefs.cat) prefs.cat = "main";
   if (!prefs.v) { if (prefs.lead === 30) prefs.lead = 45; prefs.v = 2; store.set(PREF_KEY, prefs); } // longer listening by default
   const players = new Map(); // id -> {id, name, score, conn, online}
   let game = null, code = "", hosting = false;
@@ -21,7 +22,7 @@ window.TV = (() => {
     $("roundCount").value = String(prefs.rounds);
     $("lead").value = String(prefs.lead);
     $("level").value = String(prefs.level);
-    $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; modeUi();
+    $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; $("cat").value = prefs.cat; modeUi();
     keyStatus(); renderReports();
     loadYouTube();
     if (hosting) return;
@@ -85,15 +86,17 @@ window.TV = (() => {
   });
 
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
-    prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; store.set(PREF_KEY, prefs); modeUi(); };
+    prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; prefs.cat = $("cat").value; store.set(PREF_KEY, prefs); modeUi(); };
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
   function modeUi() {
     const kids = prefs.mode === "kids";
-    $("answerField").hidden = kids; $("levelField").hidden = kids;
+    $("answerField").hidden = kids; $("levelField").hidden = kids || prefs.cat === "xmas";
+    $("catMain").textContent = kids ? "Disney, Pixar and pop hits" : "90s pop";
     document.body.classList.toggle("kids-mode", kids);
   }
   $("mode").addEventListener("change", savePrefs);
   $("answerMode").addEventListener("change", savePrefs);
+  $("cat").addEventListener("change", savePrefs);
   $("level").addEventListener("change", savePrefs);
   $("roundCount").addEventListener("change", savePrefs);
   $("lead").addEventListener("change", savePrefs);
@@ -121,7 +124,8 @@ window.TV = (() => {
     let problem = "";
     const used = new Set();
     const kids = prefs.mode === "kids";
-    for (const song of kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
+    const xmas = prefs.cat === "xmas";
+    for (const song of xmas ? shuffle(window.XMAS_SONGS) : kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
       if (reportedIds().has(song.id)) continue; // reported as broken on this device
@@ -135,7 +139,7 @@ window.TV = (() => {
           if (!ly) { cache[song.id] = { a: song.a, fail: true }; continue; }
           const vkey = "v:" + song.title + "|" + song.artist; // easy and hard questions share one video lookup
           // Reuse a video already found for this song (by any of its questions) before searching YouTube again.
-          const known = cache[vkey] || [...window.SONGS, ...window.KIDS_SONGS].filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
+          const known = cache[vkey] || [...window.SONGS, ...window.KIDS_SONGS, ...window.XMAS_SONGS].filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
           const vid = known ? { id: known } : await findVideo(song, ly.duration, key, loadAbort.signal);
           if (!vid) continue;
           cache[vkey] = vid.id;
@@ -155,7 +159,7 @@ window.TV = (() => {
     store.set(CACHE_KEY, cache);
     if (!rounds.length) { show("lobby"); $("setupMsg").textContent = problem || "Couldn't load any songs. Check the internet connection and try again."; return; }
     players.forEach(p => p.score = 0);
-    if (!kids && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
+    if (!kids && !xmas && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
     game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();

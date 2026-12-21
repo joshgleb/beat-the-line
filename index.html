@@ -31,11 +31,11 @@
   <div class="choices">
     <button id="goAdults" class="choice">
       <b>Grown-ups game</b>
-      <span>90s pop. Type your answers, or pick from four.</span>
+      <span>90s pop or Christmas. Type your answers, or pick from four.</span>
     </button>
     <button id="goKids" class="choice kids">
       <b>Kids game</b>
-      <span>Disney, Pixar and pop hits. Every question is multiple choice.</span>
+      <span>Disney, Pixar and pop hits, or Christmas. Every question is multiple choice.</span>
     </button>
     <button id="goJoin" class="choice">
       <b>Join a game</b>
@@ -78,6 +78,9 @@
       <h2>Game</h2>
       <label class="field">Who's playing
         <select id="mode"><option value="adults">Grown-ups: 90s pop</option><option value="kids">Kids: Disney, Pixar and pop hits</option></select>
+      </label>
+      <label class="field">Songs
+        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="xmas">Christmas</option></select>
       </label>
       <label class="field" id="answerField">Answers
         <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
@@ -282,6 +285,7 @@
 <script src="songs.js"></script>
 <script src="songs-choices.js"></script>
 <script src="songs-kids.js"></script>
+<script src="songs-xmas.js"></script>
 <script src="avatars.js"></script>
 <script src="net.js"></script>
 <script src="common.js"></script>
