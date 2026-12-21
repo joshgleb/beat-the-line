@@ -56,9 +56,9 @@ window.BTL = (() => {
     }
     return out.sort((a, b) => a.t - b.t);
   }
-  // First moment the answer is sung → {i, at}
-  function locateAnswer(lines, song) {
-    const targets = [song.a, ...(song.alt || [])].map(s => norm(s).trim());
+  // Every moment the answer is sung → [{i, at}, ...] in song order
+  function locateAll(lines, song) {
+    const targets = [song.a, ...(song.alt || [])].map(s => norm(s).trim()), hits = [];
     for (let i = 0; i < lines.length; i++) {
       const line = norm(lines[i].text), joined = norm(lines[i].text + " " + (lines[i + 1]?.text || ""));
       for (const tgt of targets) {
@@ -66,13 +66,29 @@ window.BTL = (() => {
         if (pos < 0) { pos = joined.indexOf(" " + tgt + " "); inLine = false; if (pos < 0) continue; }
         const next = lines[i + 1]?.t ?? lines[i].t + 4;
         const dur = Math.min(Math.max(next - lines[i].t, 0.5), 8), len = line.length;
-        if (inLine || pos < len) return { i, at: lines[i].t + dur * (pos / len) };
-        const nDur = Math.min(Math.max((lines[i + 2]?.t ?? next + 4) - next, 0.5), 8);
-        return { i: i + 1, at: next + nDur * ((pos - len) / norm(lines[i + 1].text).length) };
+        let h;
+        if (inLine || pos < len) h = { i, at: lines[i].t + dur * (pos / len) };
+        else {
+          const nDur = Math.min(Math.max((lines[i + 2]?.t ?? next + 4) - next, 0.5), 8);
+          h = { i: i + 1, at: next + nDur * ((pos - len) / norm(lines[i + 1].text).length) };
+        }
+        if (!hits.length || h.at - hits[hits.length - 1].at > 1) hits.push(h); // same moment found twice via the joined line
+        break;
       }
     }
-    return null;
+    return hits;
   }
+  const locateAnswer = (lines, song) => locateAll(lines, song)[0] || null;
+  // Pick when to stop the countdown. With music starting `lead` seconds early, any earlier time
+  // the answer is sung must come before the music starts, or it would give the answer away.
+  // Among the moments that work, prefer ones well into the song, and vary which one is used.
+  function pickHit(hits, lead, minCountdown) {
+    const ok = hits.filter((h, k) => h.at >= minCountdown && (k === 0 || (lead && hits[k - 1].at < h.at - lead - 1)));
+    const deep = ok.filter(h => h.at >= Math.max(45, lead + 5));
+    const pool = deep.length ? deep : ok;
+    return pool.length ? pool[Math.random() * pool.length | 0] : null;
+  }
+
   async function fetchLyrics(song, signal) {
     const artist = song.artist.replace(/^\*/, "");
     const url = "https://lrclib.net/api/search?" + new URLSearchParams({ track_name: song.title.replace(/\(.*?\)/g, "").trim(), artist_name: artist });
@@ -82,8 +98,10 @@ window.BTL = (() => {
     const list = (await res.json()).filter(r => r.syncedLyrics && !r.instrumental)
       .sort((a, b) => norm(b.artistName).includes(aN) - norm(a.artistName).includes(aN));
     for (const r of list) {
-      const lines = parseLrc(r.syncedLyrics), hit = locateAnswer(lines, song);
-      if (hit) return { lines, duration: r.duration, ...hit };
+      const lines = parseLrc(r.syncedLyrics);
+      if (r.duration && lines.length && lines[lines.length - 1].t < r.duration * 0.5) continue; // squashed or broken timing
+      const hits = locateAll(lines, song);
+      if (hits.length) return { lines, duration: r.duration, hits, ...hits[0] };
     }
     return null;
   }
@@ -130,7 +148,7 @@ window.BTL = (() => {
   async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wake) { wake = null; keepAwake(); } });
 
-  return { $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, fetchLyrics, findVideo, isoSecs, tone, keepAwake };
+  return { $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, pickHit, fetchLyrics, findVideo, isoSecs, tone, keepAwake };
 })();
 
 // Home screen routing

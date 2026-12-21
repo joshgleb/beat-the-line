@@ -445,3 +445,13 @@ ol.small{padding-left:20px;margin:8px 0 0}
 .reports summary{color:var(--yellow);font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
 .reports ul{margin:4px 0 8px;padding-left:18px;display:grid;gap:4px}
 #reportBtns{gap:6px}
+@media (orientation:landscape) and (max-height:620px){
+  /* reveal: keep the music tile in the empty corner under the leaderboard, clear of the buttons */
+  #round.revealing .player-wrap{left:auto;right:10px}
+  .reveal > .results{align-self:start;max-height:calc(100% - 84px)}
+}
+@media (orientation:landscape) and (max-height:620px){
+  /* 7+ players: the leaderboard needs the full height, so the tile tucks under the buttons on the left */
+  #round.revealing:has(.results li:nth-child(7)) .player-wrap{right:auto;left:10px;width:56px;bottom:6px}
+  #round.revealing .reveal:has(.results li:nth-child(7)) > .results{max-height:100%;align-self:center}
+}

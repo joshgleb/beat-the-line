@@ -1,6 +1,6 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
-  const { $, store, esc, shuffle, sleep, show, norm, judge, fetchLyrics, findVideo, tone, keepAwake } = BTL;
+  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, fetchLyrics, findVideo, tone, keepAwake } = BTL;
   const REPORT_KEY = "btl-reports", CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
 
@@ -130,17 +130,19 @@ window.TV = (() => {
       try {
         let c = cache[song.id];
         if (window.BTL_DEMO) c = demoRound(song);
-        else if (!c || c.a !== song.a) {
+        else if (!c || c.a !== song.a || (!c.fail && !c.hits)) { // (older saves lack the list of every time it's sung)
           const ly = await fetchLyrics(song, loadAbort.signal);
           if (!ly) { cache[song.id] = { a: song.a, fail: true }; continue; }
           const vkey = "v:" + song.title + "|" + song.artist; // easy and hard questions share one video lookup
-          const vid = cache[vkey] ? { id: cache[vkey] } : await findVideo(song, ly.duration, key, loadAbort.signal);
+          // Reuse a video already found for this song (by any of its questions) before searching YouTube again.
+          const known = cache[vkey] || [...window.SONGS, ...window.KIDS_SONGS].filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
+          const vid = known ? { id: known } : await findVideo(song, ly.duration, key, loadAbort.signal);
           if (!vid) continue;
           cache[vkey] = vid.id;
-          c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at };
+          c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits };
           store.set(CACHE_KEY, cache);
         }
-        if (c.fail || c.at < MIN_COUNTDOWN) continue;
+        if (c.fail || !pickHit(c.hits || [c], prefs.lead, MIN_COUNTDOWN)) continue;
         rounds.push({ song, ...c }); used.add(song.title);
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -222,6 +224,7 @@ window.TV = (() => {
     $("songInfo").textContent = game.note || ""; game.note = "";
     $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
     panel("ready");
+    Object.assign(r, pickHit(r.hits || [{ i: r.i, at: r.at }], prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
