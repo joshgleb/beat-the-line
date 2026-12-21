@@ -259,3 +259,8 @@ ol.small{padding-left:20px;margin:8px 0 0}
 .mini-scores .avf{width:clamp(30px,3.4vw,44px)}
 #round .answer{font-size:clamp(36px,6.5vw,92px)}
 .linkbtn{background:none;border:0;color:var(--teal);font:600 14px Outfit,sans-serif;text-decoration:underline;cursor:pointer;margin-top:14px;min-height:44px}
+@media (max-width:600px){
+  .player-wrap{width:130px}
+  .mini-scores{padding-right:140px}
+  #songInfo{order:3;flex-basis:100%;font-size:14px}
+}
