@@ -6,17 +6,21 @@ window.Phone = (() => {
   if (!cid) { cid = Math.random().toString(36).slice(2, 12); store.set(CID_KEY, cid); }
   let avatar = "", conn = null, link = null, code = "", state = {}, retry = 0, joined = false;
 
-  function open(c) {
+  // c: code from a scanned QR; auto: reopening the app, rejoin last game by itself
+  let auto = false, waitTimer = 0;
+  function open(c, isAuto) {
     show("pjoin");
+    store.set("btl-role", "player");
+    auto = !!isAuto;
     $("joinCode").value = (c || store.get("btl-lastcode", "") || "").toUpperCase();
     $("joinName").value = store.get(NAME_KEY, "");
     avatar = AV.isValid(store.get("btl-avatar", "")) || AV.random();
     AV.picker($("joinAv"), avatar, id => { avatar = id; store.set("btl-avatar", id); });
-    if (c && $("joinName").value) connect();
+    if ((c || auto) && $("joinCode").value && $("joinName").value) connect();
     else ($("joinCode").value ? $("joinName") : $("joinCode")).focus();
   }
 
-  $("joinForm").addEventListener("submit", e => { e.preventDefault(); connect(); });
+  $("joinForm").addEventListener("submit", e => { e.preventDefault(); auto = false; connect(); });
   function connect() {
     code = $("joinCode").value.trim().toUpperCase();
     const name = $("joinName").value.trim();
@@ -29,7 +33,7 @@ window.Phone = (() => {
     link?.close();
     link = Net.join(code, {
       onOpen(c) {
-        conn = c; joined = true; clearTimeout(retry);
+        conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
         c.send({ t: "hello", name, cid, avatar });
         c.onData(onState);
         c.onClose(lost);
@@ -37,7 +41,13 @@ window.Phone = (() => {
         show("pgame");
       },
       onFail(why) {
-        if (!joined) { $("joinMsg").textContent = why === "nogame" ? "No game with that code. Check the TV." : "Couldn't connect. Same Wi-Fi as the TV? Try again."; }
+        if (!joined) {
+          if (why === "nogame" && auto) {
+            // the TV may not be on yet: keep checking quietly
+            $("joinMsg").textContent = `Waiting for game ${code} to start on the TV…`;
+            clearTimeout(waitTimer); waitTimer = setTimeout(() => { if (auto && !joined) connect(); }, 4000);
+          } else $("joinMsg").textContent = why === "nogame" ? "No game with that code. Check the TV." : "Couldn't connect. Check the internet and try again.";
+        }
         else lost();
       },
     });

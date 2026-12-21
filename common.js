@@ -140,7 +140,12 @@ window.BTL = (() => {
   $("goTv").addEventListener("click", () => window.TV.open());
   $("goJoin").addEventListener("click", () => window.Phone.open());
   addEventListener("DOMContentLoaded", () => {
+    // Scanned a QR → join that game. Otherwise pick up where this device left off.
+    const role = BTL.store.get("btl-role", "");
     if (params.get("join")) window.Phone.open(params.get("join"));
+    else if (role === "player" && BTL.store.get("btl-lastcode", "") && BTL.store.get("btl-name", "")) window.Phone.open(null, true);
+    else if (role === "tv") window.TV.open();
   });
+  document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => { BTL.store.set("btl-role", ""); location.href = location.pathname + (Net.local ? "?local=1" : ""); }));
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }

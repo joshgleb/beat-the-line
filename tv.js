@@ -19,9 +19,11 @@ window.TV = (() => {
     loadYouTube();
     if (hosting) return;
     hosting = true;
+    store.set("btl-role", "tv");
     Net.host({
       onReady(c) {
         code = c;
+        store.set("btl-hostcode", c);
         $("code").textContent = c;
         $("netStatus").textContent = "Ready for players";
         const url = location.origin + location.pathname + "?join=" + c + (Net.local ? "&local=1" : "");
@@ -41,7 +43,7 @@ window.TV = (() => {
         conn.onClose(() => { if (me) { me.online = false; renderPlayers(); } });
       },
       onError(type) { $("netStatus").textContent = "Connection trouble (" + type + "). Check the internet and reload."; },
-    });
+    }, store.get("btl-hostcode", ""));
   }
   function uniqueName(n) { let name = n, k = 2; while ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) name = n + " " + k++; return name; }
 

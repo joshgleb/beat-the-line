@@ -9,11 +9,13 @@ window.Net = (() => {
 
   // ----- TV side -----
   // host({onJoin(conn), onReady(code), onError(msg)}) ; conn: {send(obj), onData(fn), onClose(fn)}
-  function host(h) {
-    if (local) return localHost(h);
-    let tries = 0;
+  // preferred: last night's code, so phones can rejoin without scanning.
+  function host(h, preferred) {
+    if (local) return localHost(h, preferred);
+    let tries = 0, keepTries = 0;
     const start = () => {
-      const code = newCode();
+      // An old session can hold the code for a few seconds after a reload, so retry it before giving up on it.
+      const code = preferred && keepTries < 4 ? preferred : newCode();
       const peer = new Peer(PREFIX + code, { debug: 0 });
       peer.on("open", () => h.onReady(code));
       peer.on("connection", c => {
@@ -21,7 +23,12 @@ window.Net = (() => {
         c.on("open", () => h.onJoin(conn));
       });
       peer.on("error", e => {
-        if (e.type === "unavailable-id" && tries++ < 5) { peer.destroy(); start(); }
+        if (e.type === "unavailable-id") {
+          peer.destroy();
+          if (preferred && keepTries < 4) { keepTries++; setTimeout(start, 2500); }
+          else if (tries++ < 5) start();
+          else h.onError?.(e.type);
+        }
         else if (e.type !== "peer-unavailable") h.onError?.(e.type);
       });
       peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
@@ -51,8 +58,8 @@ window.Net = (() => {
   }
 
   // ----- local test transport -----
-  function localHost(h) {
-    const code = newCode(), ch = new BroadcastChannel("btl-" + code), conns = {};
+  function localHost(h, preferred) {
+    const code = preferred || newCode(), ch = new BroadcastChannel("btl-" + code), conns = {};
     ch.onmessage = ({ data: m }) => {
       if (m.to !== "host") return;
       if (m.hello) {
