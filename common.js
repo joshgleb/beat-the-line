@@ -1,4 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
+const APP_VERSION = "17"; // keep in step with sw.js (btl-v17)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -166,7 +167,19 @@ window.BTL = (() => {
     else if (role === "tv") window.TV.open();
   });
   document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => { BTL.store.set("btl-role", ""); location.href = location.pathname + (Net.local ? "?local=1" : ""); }));
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      // check for a new version whenever the app comes back to the front
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // a new version took over: reload right away unless a game is in progress
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloaded || ["round", "end", "pgame", "loading"].includes(document.body.dataset.screen)) return;
+      reloaded = true; location.reload();
+    });
+  }
+  document.querySelectorAll(".version").forEach(el => el.textContent = "Version " + APP_VERSION);
 }
 
 // Show unexpected errors on the lobby screen, so a phone screenshot tells us what broke.

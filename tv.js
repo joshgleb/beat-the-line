@@ -92,6 +92,9 @@ window.TV = (() => {
     const kids = prefs.mode === "kids";
     $("answerField").hidden = kids; $("levelField").hidden = kids || prefs.cat === "xmas";
     $("catMain").textContent = kids ? "Disney, Pixar and pop hits" : "90s pop";
+    document.querySelectorAll("#cat .grown").forEach(o => { o.hidden = kids; o.disabled = kids; });
+    if (kids && !["main", "xmas"].includes(prefs.cat)) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
+    $("levelField").hidden = kids || prefs.cat !== "main";
     document.body.classList.toggle("kids-mode", kids);
   }
   $("mode").addEventListener("change", savePrefs);
@@ -124,8 +127,8 @@ window.TV = (() => {
     let problem = "";
     const used = new Set();
     const kids = prefs.mode === "kids";
-    const xmas = prefs.cat === "xmas";
-    for (const song of xmas ? shuffle(window.XMAS_SONGS) : kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
+    const xmas = prefs.cat === "xmas", other = !kids && CATS[prefs.cat];
+    for (const song of xmas ? shuffle(window.XMAS_SONGS) : other ? shuffle(other()) : kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
       if (reportedIds().has(song.id)) continue; // reported as broken on this device
@@ -139,7 +142,7 @@ window.TV = (() => {
           if (!ly) { cache[song.id] = { a: song.a, fail: true }; continue; }
           const vkey = "v:" + song.title + "|" + song.artist; // easy and hard questions share one video lookup
           // Reuse a video already found for this song (by any of its questions) before searching YouTube again.
-          const known = cache[vkey] || [...window.SONGS, ...window.KIDS_SONGS, ...window.XMAS_SONGS].filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
+          const known = cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
           const vid = known ? { id: known } : await findVideo(song, ly.duration, key, loadAbort.signal);
           if (!vid) continue;
           cache[vkey] = vid.id;
@@ -159,12 +162,15 @@ window.TV = (() => {
     store.set(CACHE_KEY, cache);
     if (!rounds.length) { show("lobby"); $("setupMsg").textContent = problem || "Couldn't load any songs. Check the internet connection and try again."; return; }
     players.forEach(p => p.score = 0);
-    if (!kids && !xmas && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
+    if (!kids && !xmas && !other && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
     game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
     ensureThemes();
   }
+  // Extra grown-up categories (always shuffled; no levels).
+  const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS };
+  const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
   // Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   function pickOrder(level) {
     const by = n => shuffle(window.SONGS.filter(s => (s.lv || 2) === n));
@@ -325,9 +331,9 @@ window.TV = (() => {
         $("tvChoices").innerHTML = r.choices.map((c, i) => `<button type="button" class="ch ch${i}" ${p && !done ? "" : "disabled"} data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("");
       }
     }
-    $("tvOut").hidden = !(p && done);
+    $("tvOut").hidden = true; // folded into the one status line below to save room
     const n = game?.answers?.size || 0;
-    $("lockCount").textContent = live ? (n ? `${n} of ${players.size} locked in` : (game.mc ? "Pick your answer. One try each." : "Answer on your phone. One try each.")) : "";
+    $("lockCount").textContent = live ? (n ? (p && done ? "You're locked in ✓ · " : "") + `${n} of ${players.size} locked in` : (game.mc ? "Pick your answer. One try each." : "Answer on your phone. One try each.")) : "";
   }
 
   // ---------- reveal: answers, points, leaderboard; the song keeps playing ----------

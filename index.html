@@ -31,7 +31,7 @@
   <div class="choices">
     <button id="goAdults" class="choice">
       <b>Grown-ups game</b>
-      <span>90s pop or Christmas. Type your answers, or pick from four.</span>
+      <span>90s pop, 2000s club, 80s, classic rock, TV & movie hits or Christmas. Type or pick from four.</span>
     </button>
     <button id="goKids" class="choice kids">
       <b>Kids game</b>
@@ -52,6 +52,7 @@
       <li>Kids game: pick one of four answers. A wrong answer just scores 0.</li>
     </ol>
   </details>
+  <p class="version muted small center"></p>
 </section>
 
 <!-- TV: lobby -->
@@ -77,10 +78,10 @@
     <div class="card">
       <h2>Game</h2>
       <label class="field">Who's playing
-        <select id="mode"><option value="adults">Grown-ups: 90s pop</option><option value="kids">Kids: Disney, Pixar and pop hits</option></select>
+        <select id="mode"><option value="adults">Grown-ups</option><option value="kids">Kids</option></select>
       </label>
       <label class="field">Songs
-        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="xmas">Christmas</option></select>
+        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="xmas">Christmas</option></select>
       </label>
       <label class="field" id="answerField">Answers
         <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
@@ -134,6 +135,7 @@
     <p id="setupMsg" class="muted small"></p>
     <p class="muted small">The code stays the same each time, so players who've joined before get back in on their own.</p>
     <button class="linkbtn" data-home type="button">This device is a player instead</button>
+    <span class="version muted small"></span>
   </div>
 </section>
 
@@ -286,6 +288,10 @@
 <script src="songs-choices.js"></script>
 <script src="songs-kids.js"></script>
 <script src="songs-xmas.js"></script>
+<script src="songs-club.js"></script>
+<script src="songs-eighties.js"></script>
+<script src="songs-rock.js"></script>
+<script src="songs-screen.js"></script>
 <script src="avatars.js"></script>
 <script src="net.js"></script>
 <script src="common.js"></script>

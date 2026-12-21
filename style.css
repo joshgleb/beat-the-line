@@ -532,3 +532,41 @@ body[data-screen=end] .dock{top:clamp(10px,2vw,24px);bottom:auto;align-items:fle
   #end .stand b{font-size:12px}
   #end .champ{font-size:clamp(18px,6vh,28px);margin-top:4px}
 }
+
+/* ---------- TV (phone sideways, mirrored): fit everything, respect the notch and home bar ---------- */
+.player-wrap > #yt,.player-wrap > iframe{left:-38.89%;transform:none} /* crop to the centre square without transforms (iOS) */
+.player-wrap.big > #yt,.player-wrap.big > iframe{left:0}
+@media (orientation:landscape) and (max-height:620px){
+  .screen{padding:6px max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  .dock{right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom))}
+  body.revealing:has(.results li:nth-child(7)) .dock{left:max(10px,env(safe-area-inset-left))}
+  body[data-screen=end] .dock{top:6px}
+  .topline{min-height:0}
+  .topline .btn.tiny{padding:4px 12px;min-height:30px;font-size:14px}
+  /* the round never spills upward: centred when there's room, top-aligned when there isn't */
+  #round .stage{align-items:flex-start;overflow:hidden}
+  #round .stage > .live,#round .stage > .ready{margin-block:auto}
+  .live{gap:4px;width:100%}
+  .question{font-size:clamp(16px,5vh,26px);line-height:1.15}
+  .timer{gap:12px}
+  .timer .track{height:14px}
+  .live .timer .seconds{font-size:clamp(24px,8vh,40px)}
+  .lyrics{min-height:0}
+  .lnow{font-size:clamp(14px,4.4vh,22px)}
+  .mc-game .lyrics{display:none} /* choices matter more than karaoke here */
+  .choice-grid{gap:6px}
+  .choice-grid .ch{padding:5px 12px;font-size:clamp(14px,4.3vh,20px);border-radius:12px;box-shadow:0 3px 0 #0005}
+  .lock-count{font-size:14px;margin:0}
+  #tvAnswer input{min-height:40px;padding:6px 12px}
+  #tvAnswer .btn{min-height:40px;padding:6px 16px}
+}
+.version{opacity:.6}
+@media (orientation:landscape) and (max-height:620px){
+  /* game settings: two columns so all six fit without scrolling */
+  #lobby .card:has(#cat){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;align-content:start}
+  #lobby .card:has(#cat) > h2,#lobby .card:has(#cat) > #keyBox,#lobby .card:has(#cat) > #reportsBox{grid-column:1 / -1}
+  #lobby .card:has(#cat) .field{margin:0;font-size:12px;font-weight:700}
+  #lobby .card:has(#cat) .field[hidden]{display:none}
+  #lobby .card:has(#cat) select{min-height:32px;padding:3px 6px;font-size:13px;margin-top:1px}
+  #lobby .card:has(#cat) #keyBox.saved{margin-top:4px}
+}

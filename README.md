@@ -7,7 +7,8 @@ counts double. The song keeps playing after the reveal until you tap Next round.
 Levels: Easy, Medium, Hard, or Mixtape (a bit of everything).
 Grown-ups can type answers or pick from four. The Kids game uses Disney, Pixar and
 kid-friendly pop songs, always multiple choice, and wrong answers just score 0.
-Both can switch Songs to Christmas (`songs-xmas.js`).
+Both can switch Songs to Christmas (`songs-xmas.js`). Grown-ups also get 2000s club & dance,
+80s, classic rock, and TV & movie hits (`songs-club.js`, `songs-eighties.js`, `songs-rock.js`, `songs-screen.js`).
 
 - One device runs the TV (mirrored to an Apple TV); it can also play.
 - Players join by scanning the QR code or entering the 4-letter code.
