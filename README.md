@@ -1,8 +1,13 @@
 # Beat the Line
 
 A party music game for the TV. The song plays, a question appears, and players
-have until the answer is sung to call it out. Built as an installable web app
-for an iPhone mirrored to an Apple TV.
+answer on their own phones before the answer is sung. First right answer wins the
+round (+1); a wrong answer costs a point and locks you out for that round.
+
+- One device runs the TV (mirrored to an Apple TV); it can also play.
+- Players join by scanning the QR code or entering the 4-letter code.
+- Phones connect directly to the TV device (WebRTC via the free PeerJS service).
+- Each player picks a 90s-style avatar.
 
 - Questions: `songs.js` (90s pop, beta)
 - Song timing: time-synced lyrics from lrclib.net, checked before each game

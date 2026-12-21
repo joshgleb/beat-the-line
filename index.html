@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Beat the Line</title>
-<meta name="description" content="A party music game: the song plays, a question appears, and you have until the answer is sung to call it out.">
+<meta name="description" content="A party music game: the song plays, a question appears, and players answer on their phones before the answer is sung.">
 <meta name="theme-color" content="#1b0b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,29 +20,57 @@
 </head>
 <body>
 
-<!-- SETUP -->
-<section id="setup" class="screen active">
+<!-- HOME: pick a role -->
+<section id="home" class="screen active">
   <header class="brand">
     <h1>Beat the Line</h1>
     <p class="tag">90s pop edition · beta</p>
   </header>
+  <div class="choices">
+    <button id="goTv" class="choice">
+      <b>Put the game on the TV</b>
+      <span>Use the device that's mirrored to the TV. You can still play on it.</span>
+    </button>
+    <button id="goJoin" class="choice">
+      <b>Join a game</b>
+      <span>Answer on your phone while the song plays.</span>
+    </button>
+  </div>
+  <details class="rules">
+    <summary>How to play</summary>
+    <ol>
+      <li>The song plays and a question appears. The countdown runs to the moment the answer is sung.</li>
+      <li>Know it? Type or say your answer on your phone. The song keeps playing.</li>
+      <li>First right answer wins the round: +1 point. Wrong: −1 point, and you're out for that round.</li>
+      <li>Nobody gets it before the line? The answer is revealed and nobody scores.</li>
+    </ol>
+  </details>
+</section>
 
-  <div class="setup-grid">
+<!-- TV: lobby -->
+<section id="lobby" class="screen">
+  <div class="lobby-grid">
+    <div class="card join-card">
+      <h2>Join on your phone</h2>
+      <div id="qr" class="qr" aria-label="QR code to join"></div>
+      <p class="muted">or open this app and enter the code</p>
+      <p id="code" class="code">····</p>
+      <p id="netStatus" class="muted small">Connecting…</p>
+    </div>
     <div class="card">
       <h2>Players</h2>
-      <form id="addPlayer" class="row">
-        <input id="playerName" placeholder="Name or team" maxlength="20" autocomplete="off">
-        <button class="btn small" type="submit">Add</button>
+      <ul id="lobbyPlayers" class="chips"></ul>
+      <p id="noPlayers" class="muted small">Nobody yet. Scan the code to join.</p>
+      <form id="tvPlayForm" class="row">
+        <input id="tvName" placeholder="Playing on this device too? Your name" maxlength="16" autocomplete="off">
+        <button class="btn small" type="submit">Join</button>
       </form>
-      <ul id="playerList" class="chips"></ul>
+      <div id="tvAv" class="av-grid small"></div>
     </div>
-
     <div class="card">
       <h2>Game</h2>
       <label class="field">Rounds
-        <select id="roundCount">
-          <option>5</option><option selected>10</option><option>15</option><option>20</option>
-        </select>
+        <select id="roundCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
       </label>
       <label class="field">Music starts
         <select id="lead">
@@ -52,11 +80,7 @@
           <option value="0">From the start of the song</option>
         </select>
       </label>
-    </div>
-
-    <div class="card">
-      <h2>YouTube key</h2>
-      <p class="muted">The app finds each song on YouTube. It needs a free key from Google, saved only on this device.</p>
+      <h2 class="mt">YouTube key</h2>
       <div class="row">
         <input id="ytKey" type="password" placeholder="Paste your YouTube key" autocomplete="off" spellcheck="false">
         <button class="btn small ghost" id="saveKey" type="button">Save</button>
@@ -75,14 +99,13 @@
       </details>
     </div>
   </div>
-
   <div class="start-bar">
     <button id="startGame" class="btn big">Start game</button>
     <p id="setupMsg" class="muted small"></p>
   </div>
 </section>
 
-<!-- LOADING -->
+<!-- TV: loading -->
 <section id="loading" class="screen">
   <h2 class="huge">Cueing up the tracks…</h2>
   <div class="meter"><div id="loadBar"></div></div>
@@ -90,13 +113,12 @@
   <button id="cancelLoad" class="btn ghost">Cancel</button>
 </section>
 
-<!-- ROUND -->
+<!-- TV: round -->
 <section id="round" class="screen">
   <div class="topline">
     <span id="roundNo"></span>
     <span id="songInfo"></span>
     <span class="top-actions">
-      <button id="pauseBtn" class="btn tiny ghost" hidden>Pause</button>
       <button id="skipBtn" class="btn tiny ghost">Skip</button>
       <button id="quitBtn" class="btn tiny ghost">End game</button>
     </span>
@@ -107,7 +129,6 @@
       <p class="muted">Song</p>
       <h2 id="readySong" class="song"></h2>
       <button id="playBtn" class="btn big">Start round</button>
-      <p class="muted small">Space bar also starts</p>
     </div>
 
     <div id="live" class="live" hidden>
@@ -120,16 +141,20 @@
         <p id="lyricPrev" class="lprev"></p>
         <p id="lyricNow" class="lnow"></p>
       </div>
+      <form id="tvAnswer" class="row answer-row" hidden>
+        <input id="tvAnswerText" placeholder="Your answer (this device)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <button class="btn" type="submit">Answer</button>
+      </form>
+      <p id="tvOut" class="muted" hidden>You're out this round</p>
+      <ul id="attempts" class="attempts"></ul>
     </div>
 
     <div id="reveal" class="reveal" hidden>
-      <p class="muted">Answer</p>
+      <div id="revealAv" class="reveal-av"></div>
+      <p id="revealWho" class="muted"></p>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
-      <div class="award">
-        <p class="muted small">Who got it? Tap to give a point</p>
-        <div id="awardChips" class="chips center"></div>
-      </div>
+      <ul id="revealAttempts" class="attempts"></ul>
       <div class="row center wrap">
         <button id="replayBtn" class="btn small ghost">Hear the line again</button>
         <button id="nextBtn" class="btn big">Next round</button>
@@ -151,17 +176,61 @@
   <ol id="miniScores" class="mini-scores"></ol>
 </section>
 
-<!-- END -->
+<!-- TV: end -->
 <section id="end" class="screen">
   <h2 class="huge">Final scores</h2>
   <ol id="finalScores" class="final"></ol>
   <div class="row center wrap">
     <button id="againBtn" class="btn big">Play again</button>
-    <button id="homeBtn" class="btn ghost">Change players</button>
+    <button id="lobbyBtn" class="btn ghost">Back to lobby</button>
   </div>
 </section>
 
+<!-- PHONE: join -->
+<section id="pjoin" class="screen phone">
+  <h1 class="phone-brand">Beat the Line</h1>
+  <form id="joinForm" class="card stack">
+    <label class="field">Game code
+      <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
+    </label>
+    <label class="field">Your name
+      <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
+    </label>
+    <p class="field-label">Pick your character</p>
+    <div id="joinAv" class="av-grid"></div>
+    <button class="btn big" type="submit">Join</button>
+    <p id="joinMsg" class="muted small"></p>
+  </form>
+</section>
+
+<!-- PHONE: in game -->
+<section id="pgame" class="screen phone">
+  <div class="phone-top">
+    <span class="who"><span id="pAv"></span><span id="pName"></span></span>
+    <span id="pScore" class="pscore">0</span>
+  </div>
+  <div class="phone-main">
+    <p id="pRound" class="muted"></p>
+    <p id="pQuestion" class="pq"></p>
+
+    <form id="pAnswer" class="stack p-answer" hidden>
+      <button id="micBtn" class="btn big mic" type="button">Tap and say it</button>
+      <input id="pAnswerText" placeholder="Or type it" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <button class="btn" type="submit">Answer</button>
+    </form>
+
+    <p id="pStatus" class="pstatus"></p>
+  </div>
+  <p id="pConn" class="muted small center"></p>
+</section>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="songs.js"></script>
-<script src="app.js"></script>
+<script src="avatars.js"></script>
+<script src="net.js"></script>
+<script src="common.js"></script>
+<script src="tv.js"></script>
+<script src="phone.js"></script>
 </body>
 </html>
