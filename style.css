@@ -779,3 +779,13 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   #lobby .lobby-grid{grid-template-columns:minmax(0,.72fr) minmax(0,.82fr) minmax(0,1.45fr)}
   #lobby .card:has(#cat) select{padding:3px 4px;font-size:12.5px}
 }
+@media (orientation:landscape) and (max-height:620px){
+  #lobby #tvPlayForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  #lobby #tvPlayForm .btn{padding:6px 12px;min-width:0}
+}
+#setupMsg:not(:empty){color:var(--yellow);font-weight:800}
+@media (orientation:landscape) and (max-height:620px){
+  #lobby .start-bar{flex-wrap:nowrap}
+  #lobby .start-bar:has(#setupMsg:not(:empty)) .version{display:none}
+  #lobby #setupMsg{margin:0;font-size:13px;max-width:260px;line-height:1.2}
+}

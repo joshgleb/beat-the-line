@@ -120,7 +120,7 @@ window.TV = (() => {
     const key = store.get(KEY_KEY, "");
     // Demo: the person holding the device always plays, even if they forgot to tap Join.
     if (window.BTL_DEMO && !players.has("tv")) { if (!$("tvName").value.trim()) $("tvName").value = "You"; $("tvPlayForm").requestSubmit(); }
-    if (!players.size) { $("setupMsg").textContent = "Get at least one player in first."; return; }
+    if (!players.size) { $("setupMsg").textContent = "No players yet: tap Join or scan the code."; return; }
     if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; return; }
     $("setupMsg").textContent = "";
     keepAwake();
