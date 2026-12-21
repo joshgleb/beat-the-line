@@ -46,7 +46,7 @@ window.KIDS_SONGS = [
   { id: "k-opendoor", title: "Love Is an Open Door", artist: "Kristen Bell",
     q: "Love is an open... what?", a: "door", c: ["window", "heart", "book"] },
   { id: "k-lovetonight", title: "Can You Feel the Love Tonight", artist: "Elton John",
-    q: "Can you feel the love... when?", a: "tonight", c: ["today", "right now", "forever"] },
+    q: "Can you feel the love tonight, how it's laid to... what?", a: "rest", c: ["sleep", "bed", "peace"] },
   { id: "k-seelight", title: "I See the Light", artist: "Mandy Moore",
     q: "And at last I see the... what?", a: "light", c: ["stars", "sun", "lanterns"] },
   { id: "k-golden", title: "Golden", artist: "HUNTR/X",

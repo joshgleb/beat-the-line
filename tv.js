@@ -1,7 +1,7 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
   const { $, store, esc, shuffle, sleep, show, norm, judge, fetchLyrics, findVideo, tone, keepAwake } = BTL;
-  const CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
+  const REPORT_KEY = "btl-reports", CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
 
   const prefs = store.get(PREF_KEY, { rounds: 10, lead: 45, level: 1, v: 2 });
@@ -22,7 +22,7 @@ window.TV = (() => {
     $("lead").value = String(prefs.lead);
     $("level").value = String(prefs.level);
     $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; modeUi();
-    keyStatus();
+    keyStatus(); renderReports();
     loadYouTube();
     if (hosting) return;
     hosting = true;
@@ -124,6 +124,7 @@ window.TV = (() => {
     for (const song of kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
+      if (reportedIds().has(song.id)) continue; // reported as broken on this device
       $("loadText").textContent = `${rounds.length} of ${want} songs ready`;
       $("loadBar").style.width = (rounds.length / want * 100) + "%";
       try {
@@ -334,6 +335,7 @@ window.TV = (() => {
     const full = r.lines[r.i].text;
     $("answerLine").innerHTML = (norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "” · ") + esc(`${r.song.title} · ${r.song.artist}`);
     document.querySelector(".fix").open = false;
+    $("reportMsg").textContent = reportedIds().has(r.song.id) ? "You've reported this question." : "";
     $("musicBtn").textContent = "Pause music";
     renderResults(); showNudge(r); renderMini(); broadcast();
     $("nextBtn").focus();
@@ -377,6 +379,37 @@ window.TV = (() => {
     y.setVolume(100); y.seekTo(Math.max(0, r.lines[Math.max(0, r.i - 1)].t + nudge(r) - 0.3), true); y.playVideo();
     $("musicBtn").textContent = "Pause music";
   });
+
+  // ---------- reporting a broken question ----------
+  const reports = () => store.get(REPORT_KEY, []);
+  const reportedIds = () => new Set(reports().map(x => x.id));
+  $("reportBtns").addEventListener("click", e => {
+    const b = e.target.closest("[data-report]"); if (!b) return;
+    const r = cur(); let reason = b.dataset.report;
+    if (reason === "other") { reason = (prompt("What was wrong with this question?") || "").trim(); if (!reason) return; }
+    const list = reports().filter(x => x.id !== r.song.id);
+    list.push({ id: r.song.id, song: `${r.song.title} · ${r.song.artist}`, q: r.song.q, a: r.song.a, reason, video: r.videoId, at: Math.round(deadline(r)), date: new Date().toISOString().slice(0, 10) });
+    store.set(REPORT_KEY, list);
+    $("reportMsg").innerHTML = `Reported. Thanks! This question won't come up again. <button class="linkbtn inline" id="undoReport" type="button">Undo</button>`;
+    $("undoReport").onclick = () => { store.set(REPORT_KEY, reports().filter(x => x.id !== r.song.id)); $("reportMsg").textContent = "Report removed."; renderReports(); };
+    renderReports();
+  });
+  function reportText() {
+    return "Beat the Line: reported questions\n\n" + reports().map(x =>
+      `• ${x.song} [${x.id}]\n  Q: ${x.q}\n  Answer: ${x.a}\n  Problem: ${x.reason}\n  Video: https://youtu.be/${x.video} (answer expected at ${x.at}s)`).join("\n\n");
+  }
+  function renderReports() {
+    const list = reports();
+    $("reportsBox").hidden = !list.length;
+    $("reportCount").textContent = list.length;
+    $("reportList").innerHTML = list.map(x => `<li><b>${esc(x.song)}</b>: ${esc(x.reason)}</li>`).join("");
+  }
+  $("shareReports").addEventListener("click", async () => {
+    const text = reportText();
+    try { if (navigator.share) return await navigator.share({ title: "Beat the Line reports", text }); } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(text); $("shareReports").textContent = "Copied!"; } catch { prompt("Copy these reports:", text); }
+  });
+  $("clearReports").addEventListener("click", () => { if (confirm("Clear all reports? Those questions will come up again.")) { store.set(REPORT_KEY, []); renderReports(); } });
 
   function showNudge(r) { const n = nudge(r); $("nudgeVal").textContent = n ? `adjusted ${n > 0 ? "+" : ""}${n.toFixed(1)}s` : ""; }
   document.querySelectorAll("[data-nudge]").forEach(b => b.addEventListener("click", () => {

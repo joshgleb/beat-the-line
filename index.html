@@ -96,6 +96,15 @@
           <option value="0">From the start of the song</option>
         </select>
       </label>
+      <details id="reportsBox" class="reports" hidden>
+        <summary>Reported questions (<span id="reportCount">0</span>)</summary>
+        <ul id="reportList" class="small"></ul>
+        <div class="row wrap">
+          <button id="shareReports" class="btn tiny" type="button">Send reports</button>
+          <button id="clearReports" class="btn tiny ghost" type="button">Clear (bring them back)</button>
+        </div>
+        <p class="muted small">Send them to whoever's fixing the questions, like pasting them into your chat with Claude.</p>
+      </details>
       <div id="keyBox">
       <h2 class="mt">YouTube key</h2>
       <div class="row">
@@ -190,6 +199,14 @@
         </div>
         <p id="nudgeVal" class="muted small"></p>
         <button id="replayBtn" class="btn tiny ghost">Play the line again</button>
+        <p class="muted small">Something wrong with this question? Report it and it won't come up again.</p>
+        <div class="row center wrap" id="reportBtns">
+          <button class="btn tiny ghost" data-report="The answer isn't what's sung">The answer isn't what's sung</button>
+          <button class="btn tiny ghost" data-report="Wrong song or version played">Wrong song or version played</button>
+          <button class="btn tiny ghost" data-report="Question or choices don't make sense">Question or choices don't make sense</button>
+          <button class="btn tiny ghost" data-report="other">Something else…</button>
+        </div>
+        <p id="reportMsg" class="muted small"></p>
       </details>
     </div>
   </div>
