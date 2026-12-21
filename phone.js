@@ -60,6 +60,7 @@ window.Phone = (() => {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && joined && $("pConn").textContent) connect(); });
 
   // ---------- show what the TV says ----------
+  const ord = n => n + (["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]);
   function onState(s) {
     if (s.t === "kicked") { joined = false; link?.close(); show("pjoin"); $("joinMsg").textContent = "You were removed from the game."; return; }
     if (s.t !== "state") return;
@@ -67,42 +68,42 @@ window.Phone = (() => {
     state = s;
     $("pName").textContent = s.you.name;
     $("pAv").innerHTML = AV.svg(s.you.avatar);
-    const figState = s.phase === "live" && s.locked ? "out" : s.phase === "reveal" && s.winner === s.you.name ? "win" : "";
+    const res = s.phase === "reveal" ? s.result : null;
+    const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
     const figKey = s.you.avatar + figState;
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = AV.full(s.you.avatar, figState); }
     $("pScore").textContent = s.you.score;
-    $("pRound").textContent = s.round ? `Round ${s.round} of ${s.total}` + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
+    $("pRound").textContent = s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     const form = $("pAnswer"), status = $("pStatus");
     status.className = "pstatus";
     const canAnswer = s.phase === "live" && !s.locked;
     if (!canAnswer) stopMic();
-    if (canAnswer && !(prev.phase === "live" && prev.round === s.round)) { $("pAnswerText").value = ""; sending = false; }
+    if (s.phase === "live" && !(prev.phase === "live" && prev.round === s.round)) { $("pAnswerText").value = ""; sending = false; }
+    if (s.locked) sending = false;
     form.hidden = !canAnswer || sending;
 
     switch (s.phase) {
       case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
-      case "ready": status.textContent = "Get ready…"; break;
+      case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
       case "live":
-        if (s.locked) { status.textContent = "Wrong. −1, you're out this round."; status.classList.add("no"); if (!prev.locked) navigator.vibrate?.([80, 60, 80]); }
-        else if (sending) status.textContent = "Checking…";
-        else status.textContent = s.news || "";
+        if (s.locked) { status.innerHTML = "Locked in ✓<br><small>Waiting for the line…</small>"; status.classList.add("x"); if (!prev.locked) navigator.vibrate?.(40); }
+        else if (sending) status.textContent = "Sending…";
+        else status.textContent = "Faster answers score more. You get one try.";
         break;
       case "reveal": {
-        const won = s.winner && s.winner === s.you.name;
-        status.innerHTML = (won ? "You got it! +1<br>" : "") + `Answer: <b>${esc(s.answer)}</b><br>` + (won ? "" : s.winner ? `${esc(s.winner)} got it` : "Nobody got it");
-        status.classList.add(won ? "ok" : s.myResult === false ? "no" : "x");
-        if (won && prev.phase !== "reveal") navigator.vibrate?.(60);
+        const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : `Wrong −${Math.abs(res.pts)}`;
+        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
+        status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
+        if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
         break;
       }
-      case "end": {
-        const place = s.board.findIndex(b => b.name === s.you.name) + 1;
-        const suf = ["th", "st", "nd", "rd"][place % 10 > 3 || [11, 12, 13].includes(place % 100) ? 0 : place % 10];
-        status.innerHTML = `Game over. You came <b>${place}${suf}</b><br>` + s.board.map(b => `${AV.svg(b.avatar, "av xs")} ${esc(b.name)} ${b.score}`).join(" · ");
+      case "end":
+        status.innerHTML = `Game over. You came <b>${ord(s.rank)}</b><br>` + s.board.map(b => `${AV.svg(b.avatar, "av xs")} ${esc(b.name)} ${b.score}`).join(" · ");
         break;
-      }
     }
   }
+
 
   $("pFig").addEventListener("click", () => {
     const el = $("pFig").querySelector(".avf");

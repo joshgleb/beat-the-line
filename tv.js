@@ -4,7 +4,9 @@ window.TV = (() => {
   const CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
 
-  const prefs = store.get(PREF_KEY, { rounds: 10, lead: 30 });
+  const prefs = store.get(PREF_KEY, { rounds: 10, lead: 45, level: 1, v: 2 });
+  if (!prefs.level) prefs.level = 1;
+  if (!prefs.v) { if (prefs.lead === 30) prefs.lead = 45; prefs.v = 2; store.set(PREF_KEY, prefs); } // longer listening by default
   const players = new Map(); // id -> {id, name, score, conn, online}
   let game = null, code = "", hosting = false;
   let yt = null, ytReady = false, loop = 0, fader = 0, answerTimer = 0, loadAbort = null;
@@ -15,6 +17,7 @@ window.TV = (() => {
     keepAwake();
     $("roundCount").value = String(prefs.rounds);
     $("lead").value = String(prefs.lead);
+    $("level").value = String(prefs.level);
     keyStatus();
     loadYouTube();
     if (hosting) return;
@@ -58,6 +61,7 @@ window.TV = (() => {
     const list = [...players.values()];
     $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"}">${AV.full(p.avatar)}<span>${esc(p.name)}${p.id === "tv" ? " (here)" : ""}</span><button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
     $("noPlayers").hidden = list.length > 0;
+    $("tvPlayForm").parentElement.classList.toggle("tv-in", players.has("tv"));
     renderMini();
   }
   $("lobbyPlayers").addEventListener("click", e => {
@@ -76,10 +80,16 @@ window.TV = (() => {
     renderPlayers(); broadcast();
   });
 
-  const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; store.set(PREF_KEY, prefs); };
+  const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value; store.set(PREF_KEY, prefs); };
+  $("level").addEventListener("change", savePrefs);
   $("roundCount").addEventListener("change", savePrefs);
   $("lead").addEventListener("change", savePrefs);
-  function keyStatus() { $("keyStatus").textContent = store.get(KEY_KEY, "") ? "Key saved on this device." : "No key saved yet."; }
+  function keyStatus() {
+    const has = !!store.get(KEY_KEY, "");
+    $("keyStatus").textContent = has ? "YouTube key saved on this device ✓" : "No key saved yet.";
+    $("keyBox").classList.toggle("saved", has); // tuck the key box away once it's done
+  }
+  $("changeKey").addEventListener("click", () => { $("keyBox").classList.remove("saved"); $("ytKey").focus(); });
   $("saveKey").addEventListener("click", () => { const k = $("ytKey").value.trim(); if (k) { store.set(KEY_KEY, k); $("ytKey").value = ""; } keyStatus(); });
 
   // ---------- preparing a game ----------
@@ -96,8 +106,10 @@ window.TV = (() => {
     const want = prefs.rounds, cache = store.get(CACHE_KEY, {}), rounds = [];
     loadAbort = new AbortController();
     let problem = "";
-    for (const song of shuffle(window.SONGS)) {
+    const used = new Set();
+    for (const song of pickOrder(prefs.level)) {
       if (rounds.length >= want) break;
+      if (used.has(song.title)) continue; // one question per song per game
       $("loadText").textContent = `${rounds.length} of ${want} songs ready`;
       $("loadBar").style.width = (rounds.length / want * 100) + "%";
       try {
@@ -106,13 +118,15 @@ window.TV = (() => {
         else if (!c || c.a !== song.a) {
           const ly = await fetchLyrics(song, loadAbort.signal);
           if (!ly) { cache[song.id] = { a: song.a, fail: true }; continue; }
-          const vid = await findVideo(song, ly.duration, key, loadAbort.signal);
+          const vkey = "v:" + song.title + "|" + song.artist; // easy and hard questions share one video lookup
+          const vid = cache[vkey] ? { id: cache[vkey] } : await findVideo(song, ly.duration, key, loadAbort.signal);
           if (!vid) continue;
+          cache[vkey] = vid.id;
           c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at };
           store.set(CACHE_KEY, cache);
         }
         if (c.fail || c.at < MIN_COUNTDOWN) continue;
-        rounds.push({ song, ...c });
+        rounds.push({ song, ...c }); used.add(song.title);
       } catch (err) {
         if (err.name === "AbortError") return;
         if (err.yt === "quotaExceeded") { problem = "YouTube's daily search limit is used up. Songs already found still work; new ones can be found tomorrow."; break; }
@@ -124,9 +138,22 @@ window.TV = (() => {
     store.set(CACHE_KEY, cache);
     if (!rounds.length) { show("lobby"); $("setupMsg").textContent = problem || "Couldn't load any songs. Check the internet connection and try again."; return; }
     players.forEach(p => p.score = 0);
+    if (prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
     game = { rounds, idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
+  }
+  // Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
+  function pickOrder(level) {
+    const by = n => shuffle(window.SONGS.filter(s => (s.lv || 2) === n));
+    if (level === 1) return [...by(1), ...by(2)];
+    if (level === 3) return [...by(3), ...by(2)];
+    if (level === 4) { // Mixtape: an even mix of all three, shuffled after loading
+      const lists = [by(1), by(2), by(3)], out = [];
+      while (lists.some(l => l.length)) lists.forEach(l => l.length && out.push(l.pop()));
+      return out;
+    }
+    return [...by(2), ...shuffle([...by(1), ...by(3)])];
   }
   function demoRound(song) {
     const at = 18 + Math.round(Math.random() * 10);
@@ -168,13 +195,17 @@ window.TV = (() => {
 
   function panel(name) { for (const id of ["ready", "live", "reveal"]) $(id).hidden = id !== name; }
 
+  const isDouble = () => game.rounds.length > 1 && game.idx === game.rounds.length - 1;
+  const WIN = 500, SPEED = 500, WRONG = -250;
+
   function setupRound() {
     stopAll();
     const r = cur();
-    Object.assign(game, { phase: "ready", locked: new Set(), attempts: [], winner: null });
-    $("roundNo").textContent = `Round ${game.idx + 1} of ${game.rounds.length}`;
+    Object.assign(game, { phase: "ready", answers: new Map(), fastest: null, prevRank: rankMap() });
+    $("round").classList.remove("revealing");
+    $("roundNo").textContent = `Round ${game.idx + 1} of ${game.rounds.length}` + (isDouble() ? " · Double points!" : "");
     $("songInfo").textContent = game.note || ""; game.note = "";
-    $("readySong").textContent = `${r.song.title} · ${r.song.artist}`;
+    $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
     panel("ready");
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start });
@@ -188,12 +219,11 @@ window.TV = (() => {
     if (!y) { $("songInfo").textContent = "Music player still loading…"; return; }
     game.phase = "live";
     panel("live");
-    $("songInfo").textContent = `${r.song.title} · ${r.song.artist}`;
+    $("songInfo").textContent = "";
     $("question").textContent = r.song.q;
-    renderAttempts();
     y.setVolume(100); y.unMute?.(); y.seekTo(r.start, true); y.playVideo();
     checkPlaying();
-    updateTvAnswer(); broadcast();
+    updateTvAnswer(); renderMini(); broadcast();
     tick();
   }
 
@@ -227,103 +257,99 @@ window.TV = (() => {
     $("lyricNow").innerHTML = line(c);
     const secs = Math.max(0, Math.ceil(left));
     if (secs !== lastSent) { lastSent = secs; broadcast({ left: secs }); }
-    if (left <= 0) return reveal(null);
+    if (left <= 0) return reveal();
     loop = requestAnimationFrame(tick);
   }
 
-  // ---------- answers (the song keeps playing) ----------
+  // ---------- answers: everyone gets one, locked in until the reveal ----------
   function onPlayerMsg(p, m) { if (m.t === "answer") answer(p, m.text); else if (m.t === "emote") emote(p); }
+  const pointsFor = a => (a.ok ? WIN + a.bonus : WRONG) * (a.double ? 2 : 1);
   function answer(p, text) {
     text = String(text || "").trim().slice(0, 60);
-    if (game?.phase !== "live" || game.locked.has(p.id) || !text) return;
-    const r = cur(), ok = judge(text, r.song);
-    game.attempts.push({ id: p.id, name: p.name, text, ok });
-    p.score += ok ? 1 : -1;
-    if (!ok) game.locked.add(p.id);
-    renderAttempts(); renderMini();
-    if (ok) {
-      game.winner = p.id;
-      tone(660, .12, "sine", .25); setTimeout(() => tone(990, .25, "sine", .25), 120);
-      return reveal(p, true);
-    }
-    tone(150, .4, "sawtooth", .15);
-    updateTvAnswer();
-    const stillIn = [...players.values()].filter(q => !game.locked.has(q.id) && (q.online || q.id === "tv"));
-    broadcast({ news: `${p.name} guessed wrong` });
-    if (!stillIn.length) reveal(null, true);
+    if (game?.phase !== "live" || game.answers.has(p.id) || !text) return;
+    const r = cur(), t = Y()?.getCurrentTime?.() || r.start, dl = deadline(r);
+    const frac = Math.max(0, Math.min(1, (dl - t) / Math.max(dl - r.start, 1)));
+    const a = { id: p.id, name: p.name, text, ok: judge(text, r.song), bonus: Math.round(SPEED * frac), left: Math.max(0, dl - t), double: isDouble() };
+    game.answers.set(p.id, a);
+    tone(520, .08, "sine", .15); // a soft "locked in" blip
+    updateTvAnswer(); renderMini(); broadcast();
   }
 
   $("tvAnswer").addEventListener("submit", e => {
     e.preventDefault();
     const p = players.get("tv"); if (!p) return;
-    answer(p, $("tvAnswerText").value); $("tvAnswerText").value = "";
+    answer(p, $("tvAnswerText").value); $("tvAnswerText").value = ""; $("tvAnswerText").blur();
   });
   function updateTvAnswer() {
-    const p = players.get("tv"), live = game?.phase === "live";
-    $("tvAnswer").hidden = !(p && live && !game.locked.has("tv"));
-    $("tvOut").hidden = !(p && live && game.locked.has("tv"));
+    const p = players.get("tv"), live = game?.phase === "live", done = live && game.answers.has("tv");
+    $("tvAnswer").hidden = !(p && live && !done);
+    $("tvOut").hidden = !(p && done);
+    const n = game?.answers?.size || 0;
+    $("lockCount").textContent = live ? (n ? `${n} of ${players.size} locked in` : "Answer on your phone. One try each.") : "";
   }
 
-  // ---------- reveal ----------
-  function reveal(winner, playLine) {
-    const r = cur(), y = Y();
-    cancelAnimationFrame(loop); clearInterval(answerTimer);
+  // ---------- reveal: answers, points, leaderboard; the song keeps playing ----------
+  function reveal() {
+    const r = cur();
+    cancelAnimationFrame(loop);
     game.phase = "reveal";
-    if (!winner && !playLine) tone(196, 0.45);
+    tone(196, 0.45);
+    for (const a of game.answers.values()) { a.pts = pointsFor(a); const p = players.get(a.id); if (p) p.score += a.pts; }
+    pickFastest();
     panel("reveal"); updateTvAnswer();
-    $("revealWho").textContent = winner ? `${winner.name} got it!` : "Nobody got it";
-    $("revealAv").innerHTML = winner ? AV.full(winner.avatar, "win") : "";
+    $("round").classList.add("revealing");
     $("answerBig").textContent = r.song.a;
     const full = r.lines[r.i].text;
-    $("answerLine").innerHTML = norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "”";
+    $("answerLine").innerHTML = (norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "” · ") + esc(`${r.song.title} · ${r.song.artist}`);
     document.querySelector(".fix").open = false;
-    renderAttempts();
-    showNudge(r);
-    if (playLine) { y?.setVolume(100); y?.seekTo(Math.max(0, r.lines[r.i].t + nudge(r) - 1.5), true); y?.playVideo(); }
-    playOutLine(r);
-    broadcast();
+    $("musicBtn").textContent = "Pause music";
+    renderResults(); showNudge(r); renderMini(); broadcast();
     $("nextBtn").focus();
   }
-  function playOutLine(r) {
-    cancelAnimationFrame(loop);
-    const end = (r.lines[r.i + 1]?.t ?? deadline(r) + 4) + nudge(r) + 0.6;
-    const step = () => {
-      if (game?.phase !== "reveal") return;
-      if ((Y()?.getCurrentTime?.() || 0) >= end) return fadeOut();
-      loop = requestAnimationFrame(step);
-    };
-    loop = requestAnimationFrame(step);
+  function pickFastest() {
+    const right = [...game.answers.values()].filter(a => a.ok).sort((a, b) => b.left - a.left);
+    game.fastest = right[0]?.id || null;
+    const p = players.get(game.fastest);
+    $("revealWho").textContent = p ? `${p.name} was fastest!` : "Nobody got it";
+    $("revealAv").innerHTML = p ? AV.full(p.avatar, "win") : "";
   }
-  function fadeOut() {
-    let v = 100; clearInterval(fader);
-    fader = setInterval(() => { const y = Y(); v -= 10; if (v <= 0) { clearInterval(fader); y?.pauseVideo(); y?.setVolume(100); } else y?.setVolume(v); }, 80);
-  }
-  $("replayBtn").addEventListener("click", () => {
-    const r = cur(), y = Y(); if (!y) return;
-    clearInterval(fader); y.setVolume(100);
-    y.seekTo(Math.max(0, r.lines[Math.max(0, r.i - 1)].t + nudge(r) - 0.3), true); y.playVideo();
-    playOutLine(r);
-  });
-
-  // attempts list; on the reveal screen each one can be overturned
-  function renderAttempts() {
-    const html = (fix) => game.attempts.map((a, i) => `<li class="${a.ok ? "ok" : "no"}"><span>${a.ok ? "✓" : "✗"} ${AV.svg(players.get(a.id)?.avatar, "av xs")} ${esc(a.name)}: ${a.text ? "“" + esc(a.text) + "”" : "no answer"}</span>${fix ? `<button class="btn tiny ghost" data-fix="${i}">${a.ok ? "Actually wrong" : "Actually right"}</button>` : ""}</li>`).join("");
-    $("attempts").innerHTML = html(false);
-    $("revealAttempts").innerHTML = html(true);
+  function rankMap() { const m = new Map(); ranked().forEach((p, i) => m.set(p.id, i)); return m; }
+  function renderResults() {
+    const now = rankMap();
+    $("results").innerHTML = ranked().map((p, i) => {
+      const a = game.answers.get(p.id), was = game.idx ? game.prevRank?.get(p.id) : null, moved = was == null ? 0 : was - i;
+      const pts = a ? a.pts : 0;
+      return `<li class="${a ? (a.ok ? "ok" : "no") : "none"}">
+        <span class="rk">${i + 1}${moved > 0 ? `<i class="up">▲${moved}</i>` : moved < 0 ? `<i class="down">▼${-moved}</i>` : ""}</span>
+        ${AV.svg(p.avatar, "av sm")}
+        <span class="nm">${esc(p.name)}<small>${a ? (a.ok ? "✓ " : "✗ ") + "“" + esc(a.text) + "”" : "no answer"}</small></span>
+        <span class="pts ${pts > 0 ? "plus" : pts < 0 ? "minus" : ""}">${pts > 0 ? "+" : ""}${pts || "–"}</span>
+        <span class="tot">${p.score}</span></li>`;
+    }).join("");
+    $("revealAttempts").innerHTML = [...game.answers.values()].map(a => `<li class="${a.ok ? "ok" : "no"}"><span>${a.ok ? "✓" : "✗"} ${esc(a.name)}: “${esc(a.text)}”</span><button class="btn tiny ghost" data-fix="${esc(a.id)}">${a.ok ? "Actually wrong" : "Actually right"}</button></li>`).join("") || `<li class="muted">No answers this round</li>`;
   }
   $("revealAttempts").addEventListener("click", e => {
-    const i = e.target.dataset.fix; if (i == null) return;
-    const a = game.attempts[+i], p = players.get(a.id);
-    a.ok = !a.ok;
-    if (p) p.score += a.ok ? 2 : -2; // swap a −1 for a +1, or back
-    if (a.ok && !game.winner) { game.winner = a.id; $("revealWho").textContent = `${a.name} got it!`; $("revealAv").innerHTML = AV.full(p?.avatar, "win"); renderMini(); }
-    renderAttempts(); renderMini(); broadcast();
+    const id = e.target.dataset.fix; if (id == null) return;
+    const a = game.answers.get(id), p = players.get(id); if (!a) return;
+    const before = a.pts; a.ok = !a.ok; a.pts = pointsFor(a);
+    if (p) p.score += a.pts - before;
+    pickFastest(); renderResults(); renderMini(); broadcast();
+  });
+  $("musicBtn").addEventListener("click", () => {
+    const y = Y(); if (!y) return;
+    if (y.getPlayerState() === 1) { y.pauseVideo(); $("musicBtn").textContent = "Play music"; }
+    else { y.playVideo(); $("musicBtn").textContent = "Pause music"; }
+  });
+  $("replayBtn").addEventListener("click", () => {
+    const r = cur(), y = Y(); if (!y) return;
+    y.setVolume(100); y.seekTo(Math.max(0, r.lines[Math.max(0, r.i - 1)].t + nudge(r) - 0.3), true); y.playVideo();
+    $("musicBtn").textContent = "Pause music";
   });
 
   function showNudge(r) { const n = nudge(r); $("nudgeVal").textContent = n ? `adjusted ${n > 0 ? "+" : ""}${n.toFixed(1)}s` : ""; }
   document.querySelectorAll("[data-nudge]").forEach(b => b.addEventListener("click", () => {
     const r = cur(), all = store.get(NUDGE_KEY, {});
-    all[r.song.id] = Math.round(((all[r.song.id] || 0) + +b.dataset.nudge) * 10) / 10; // − = buzzer earlier
+    all[r.song.id] = Math.round(((all[r.song.id] || 0) + +b.dataset.nudge) * 10) / 10; // − = time runs out sooner
     store.set(NUDGE_KEY, all); showNudge(r);
   }));
 
@@ -331,8 +357,9 @@ window.TV = (() => {
   const ranked = () => [...players.values()].sort((a, b) => b.score - a.score);
   function renderMini() {
     $("miniScores").innerHTML = ranked().map(p => {
-      const out = game?.phase === "live" && game.locked?.has(p.id);
-      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"}">${AV.full(p.avatar, out ? "out" : "")}<span>${esc(p.name)} <b>${p.score}</b></span></li>`;
+      const a = game?.answers?.get(p.id), live = game?.phase === "live";
+      const state = game?.phase === "reveal" && a ? (a.ok ? (game.fastest === p.id ? "win" : "move") : "out") : "";
+      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${AV.full(p.avatar, state)}<span>${esc(p.name)} <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span></li>`;
     }).join("");
   }
   // a player's character does its signature move (tapped on their phone)
@@ -351,6 +378,7 @@ window.TV = (() => {
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
+    $("round").classList.remove("revealing");
     const top = ranked()[0];
     $("podium").innerHTML = top ? AV.full(top.avatar, "win") + `<p>${esc(top.name)} wins!</p>` : "";
     $("finalScores").innerHTML = ranked().map(p => `<li><span class="who">${AV.svg(p.avatar, "av md")}${esc(p.name)}</span><span>${p.score}</span></li>`).join("");
@@ -373,20 +401,24 @@ window.TV = (() => {
   // ---------- telling the phones what's happening ----------
   function broadcast(extra = {}) {
     const r = game && game.rounds[game.idx];
-    const board = ranked().map(p => ({ name: p.name, score: p.score, avatar: p.avatar }));
+    const list = ranked(), board = list.map(p => ({ name: p.name, score: p.score, avatar: p.avatar }));
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
         t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar },
-        round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, ...extra,
+        round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
+        rank: list.indexOf(p) + 1, ...extra,
       };
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
-      if (r) s.song = `${r.song.title} · ${r.song.artist}`;
-      if (game?.phase === "live") s.locked = game.locked.has(p.id);
-      if (game?.phase === "reveal") { s.answer = r.song.a; s.winner = players.get(game.winner)?.name || ""; const mine = game.attempts.filter(a => a.id === p.id).pop(); s.myResult = mine ? mine.ok : null; }
+      if (game?.phase === "live") s.locked = game.answers.has(p.id);
+      if (game?.phase === "reveal") {
+        s.answer = r.song.a; s.song = `${r.song.title} · ${r.song.artist}`;
+        s.fastest = players.get(game.fastest)?.name || "";
+        const a = game.answers.get(p.id); s.result = a ? { ok: a.ok, pts: a.pts, text: a.text } : null;
+      }
       p.conn.send(s);
     }
   }
 
-  return { open, setPlayer };
+  return { open, setPlayer, get song() { return game?.rounds[game.idx]?.song; } };
 })();

@@ -40,9 +40,9 @@
     <summary>How to play</summary>
     <ol>
       <li>The song plays and a question appears. The countdown runs to the moment the answer is sung.</li>
-      <li>Know it? Type or say your answer on your phone. The song keeps playing.</li>
-      <li>First right answer wins the round: +1 point. Wrong: −1 point, and you're out for that round.</li>
-      <li>Nobody gets it before the line? The answer is revealed and nobody scores.</li>
+      <li>Everyone gets one answer per round. Type or say it on your phone, then it's locked in.</li>
+      <li>Right: 500 points, plus up to 500 more the faster you answer. Wrong: −250. No answer: 0.</li>
+      <li>Answers close when the line is sung. The last round is worth double.</li>
     </ol>
   </details>
 </section>
@@ -69,23 +69,27 @@
     </div>
     <div class="card">
       <h2>Game</h2>
+      <label class="field">Level
+        <select id="level"><option value="1">Easy: the big hooks</option><option value="2">Medium: other chorus lines</option><option value="3">Hard: verses and deep cuts</option><option value="4">Mixtape: a bit of everything</option></select>
+      </label>
       <label class="field">Rounds
         <select id="roundCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
       </label>
       <label class="field">Music starts
         <select id="lead">
-          <option value="20">20 seconds before the answer</option>
-          <option value="30" selected>30 seconds before the answer</option>
-          <option value="45">45 seconds before the answer</option>
+          <option value="30">30 seconds before the answer</option>
+          <option value="45" selected>45 seconds before the answer</option>
+          <option value="60">60 seconds before the answer</option>
           <option value="0">From the start of the song</option>
         </select>
       </label>
+      <div id="keyBox">
       <h2 class="mt">YouTube key</h2>
       <div class="row">
         <input id="ytKey" type="password" placeholder="Paste your YouTube key" autocomplete="off" spellcheck="false">
         <button class="btn small ghost" id="saveKey" type="button">Save</button>
       </div>
-      <p id="keyStatus" class="muted small"></p>
+      <p class="muted small"><span id="keyStatus"></span> <button id="changeKey" class="linkbtn inline" type="button">Change</button></p>
       <details>
         <summary>How to get a key (about 10 minutes)</summary>
         <ol class="small">
@@ -97,6 +101,7 @@
           <li>Copy the key and paste it above.</li>
         </ol>
       </details>
+      </div>
     </div>
   </div>
   <div class="start-bar">
@@ -147,15 +152,19 @@
         <input id="tvAnswerText" type="password" placeholder="Type your answer (shows as dots)" data-lpignore="true" autocorrect="off" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
         <button class="btn" type="submit">Answer</button>
       </form>
-      <p id="tvOut" class="muted" hidden>You're out this round</p>
-      <ul id="attempts" class="attempts"></ul>
+      <p id="tvOut" class="locked-msg" hidden>Locked in ✓</p>
+      <p id="lockCount" class="muted lock-count"></p>
     </div>
 
     <div id="reveal" class="reveal" hidden>
       <div class="winrow"><div id="revealAv" class="reveal-av"></div><p id="revealWho" class="who-won"></p></div>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
-      <button id="nextBtn" class="btn big">Next round</button>
+      <ol id="results" class="results"></ol>
+      <div class="row center reveal-actions">
+        <button id="musicBtn" class="btn ghost">Pause music</button>
+        <button id="nextBtn" class="btn big">Next round</button>
+      </div>
       <details class="fix">
         <summary>Fix a mistake</summary>
         <p class="muted small">Answer marked wrong (or right) by mistake?</p>
