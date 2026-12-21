@@ -20,7 +20,14 @@ window.TV = (() => {
     if (hosting) return;
     hosting = true;
     store.set("btl-role", "tv");
-    Net.host({
+    // If no code shows up within 10 seconds, say so and offer a retry.
+    const watchdog = setTimeout(() => {
+      if (code) return;
+      $("netStatus").innerHTML = `Still connecting… <button class="btn tiny" id="netRetry">Try again</button><br><span class="small">If this keeps happening, turn off any VPN, ad blocker or iCloud Private Relay and try again.</span>`;
+      $("netRetry").onclick = () => location.reload();
+    }, 10000);
+    if (typeof Peer === "undefined" && !Net.local) { $("netStatus").textContent = "The connection part of the app didn't load. Close the app fully and reopen it."; return; }
+    try { Net.host({
       onReady(c) {
         code = c;
         store.set("btl-hostcode", c);
@@ -42,8 +49,8 @@ window.TV = (() => {
         });
         conn.onClose(() => { if (me) { me.online = false; renderPlayers(); } });
       },
-      onError(type) { $("netStatus").textContent = "Connection trouble (" + type + "). Check the internet and reload."; },
-    }, store.get("btl-hostcode", ""));
+      onError(type) { clearTimeout(watchdog); $("netStatus").textContent = "Connection trouble (" + type + "). Check the internet, then close and reopen the app."; },
+    }, store.get("btl-hostcode", "")); } catch (err) { clearTimeout(watchdog); $("netStatus").textContent = "Couldn't start the game connection: " + err.message; }
   }
   function uniqueName(n) { let name = n, k = 2; while ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) name = n + " " + k++; return name; }
 

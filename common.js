@@ -149,3 +149,10 @@ window.BTL = (() => {
   document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => { BTL.store.set("btl-role", ""); location.href = location.pathname + (Net.local ? "?local=1" : ""); }));
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+// Show unexpected errors on the lobby screen, so a phone screenshot tells us what broke.
+addEventListener("error", e => {
+  const s = document.getElementById("netStatus");
+  if (s && document.getElementById("lobby")?.classList.contains("active") && !/^[A-Z]{4}$/.test(document.getElementById("code")?.textContent || ""))
+    s.textContent = "Error: " + (e.message || "unknown") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "");
+});
