@@ -8,7 +8,7 @@ window.BTL = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const show = id => document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  const show = id => { document.body.dataset.screen = id; document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); };
 
   // Lyrics text normaliser: lower case, no punctuation, "nothing" == "nothin'", digits as words.
   const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

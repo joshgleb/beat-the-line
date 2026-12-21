@@ -159,6 +159,7 @@ window.TV = (() => {
     game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
+    ensureThemes();
   }
   // Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   function pickOrder(level) {
@@ -219,7 +220,7 @@ window.TV = (() => {
     stopAll();
     const r = cur();
     Object.assign(game, { phase: "ready", answers: new Map(), fastest: null, prevRank: rankMap() });
-    $("round").classList.remove("revealing");
+    document.body.classList.remove("revealing"); nowPlaying(null);
     $("roundNo").textContent = `Round ${game.idx + 1} of ${game.rounds.length}` + (isDouble() ? " · Double points!" : "");
     $("songInfo").textContent = game.note || ""; game.note = "";
     $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
@@ -241,6 +242,7 @@ window.TV = (() => {
     panel("live");
     $("songInfo").textContent = "";
     $("question").textContent = r.song.q;
+    nowPlaying("Now playing", r.song);
     y.setVolume(100); y.unMute?.(); y.seekTo(r.start, true); y.playVideo();
     checkPlaying();
     updateTvAnswer(); renderMini(); broadcast();
@@ -329,12 +331,13 @@ window.TV = (() => {
     const r = cur();
     cancelAnimationFrame(loop);
     game.phase = "reveal";
-    tone(196, 0.45);
     for (const a of game.answers.values()) { a.pts = pointsFor(a); const p = players.get(a.id); if (p) p.score += a.pts; }
     pickFastest();
     panel("reveal"); updateTvAnswer();
-    $("round").classList.add("revealing");
+    document.body.classList.add("revealing"); nowPlaying(null);
     $("answerBig").textContent = r.song.a;
+    replay($("answerBig"), "pop"); replay(document.querySelector(".winrow"), "celebrate");
+    if (game.fastest) { fanfare(); confetti(70); } else tone(196, 0.45);
     const full = r.lines[r.i].text;
     $("answerLine").innerHTML = (norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "” · ") + esc(`${r.song.title} · ${r.song.artist}`);
     document.querySelector(".fix").open = false;
@@ -356,7 +359,7 @@ window.TV = (() => {
     $("results").innerHTML = ranked().map((p, i) => {
       const a = game.answers.get(p.id), was = game.idx ? game.prevRank?.get(p.id) : null, moved = was == null ? 0 : was - i;
       const pts = a ? a.pts : 0;
-      return `<li class="${a ? (a.ok ? "ok" : "no") : "none"}">
+      return `<li style="--i:${i}" class="${a ? (a.ok ? "ok" : "no") : "none"}${game.fastest === p.id ? " star" : ""}">
         <span class="rk">${i + 1}${moved > 0 ? `<i class="up">▲${moved}</i>` : moved < 0 ? `<i class="down">▼${-moved}</i>` : ""}</span>
         ${AV.svg(p.avatar, "av sm")}
         <span class="nm">${esc(p.name)}<small>${a ? (a.ok ? "✓ " : "✗ ") + "“" + esc(a.text) + "”" : "no answer"}</small></span>
@@ -446,12 +449,66 @@ window.TV = (() => {
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
-    $("round").classList.remove("revealing");
-    const top = ranked()[0];
-    $("podium").innerHTML = top ? AV.full(top.avatar, "win") + `<p>${esc(top.name)} wins!</p>` : "";
-    $("finalScores").innerHTML = ranked().map(p => `<li><span class="who">${AV.svg(p.avatar, "av md")}${esc(p.name)}</span><span>${p.score}</span></li>`).join("");
+    document.body.classList.remove("revealing"); nowPlaying(null);
+    const list = ranked(), top = list[0];
+    // podium: 2nd, 1st, 3rd
+    const stand = (p, place) => p ? `<div class="stand p${place}">${AV.full(p.avatar, place === 1 ? "win" : "move")}<b>${esc(p.name)}</b><div class="block">${place}</div></div>` : "";
+    $("podium").innerHTML = top ? `<div class="stands">${stand(list[1], 2)}${stand(top, 1)}${stand(list[2], 3)}</div><p class="champ">${esc(top.name)} wins!</p>` : "";
+    $("finalScores").innerHTML = list.map((p, i) => `<li style="--i:${i}"><span class="who">${AV.svg(p.avatar, "av md")}${esc(p.name)}</span><span class="count" data-to="${p.score}">0</span></li>`).join("");
     game.phase = "end"; updateTvAnswer(); broadcast();
     show("end");
+    countUp(); fanfare(); confetti(140); setTimeout(() => game?.phase === "end" && confetti(100), 2600);
+    if (top) playVictory(top);
+  }
+
+  // ---------- celebrations ----------
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, i === 3 ? 0.35 : 0.12, "triangle", 0.18), i * 110)); }
+  function confetti(n) {
+    const box = document.createElement("div"); box.className = "confetti";
+    const colors = ["#ff3d9a", "#19e3d1", "#ffe14d", "#b18cff", "#ff8a3d", "#ffffff"];
+    box.innerHTML = Array.from({ length: n }, () => `<i style="--x:${Math.random() * 100}vw;--c:${colors[Math.random() * colors.length | 0]};--r:${Math.random() * 360 | 0}deg;--d:${2 + Math.random() * 2}s;--w:${Math.random() * .8}s;--s:${.6 + Math.random() * .8}"></i>`).join("");
+    document.body.appendChild(box); setTimeout(() => box.remove(), 5000);
+  }
+  function countUp() {
+    const els = [...document.querySelectorAll("#finalScores .count")], t0 = performance.now();
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / 1600), e = 1 - Math.pow(1 - k, 3);
+      els.forEach(el => el.textContent = Math.round(+el.dataset.to * e));
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+  // The song's name under the music tile (hidden before a round so it doesn't give anything away).
+  function nowPlaying(label, song) {
+    $("nowPlaying").hidden = !label; document.body.classList.toggle("np", !!label);
+    if (!label) return;
+    $("npLabel").textContent = label; $("npTitle").textContent = song.title; $("npArtist").textContent = song.artist;
+    replay($("nowPlaying"), "in");
+  }
+
+  // ---------- victory songs: each character's walk-off track for the game winner ----------
+  const THEME = { popstar: "bomt", boyband: "everybody", girlpower: "wannabe", neonkid: "groove", grunge: "whatsup", hammer: "canttouch" };
+  const themeSong = avatar => window.SONGS.find(s => s.id === THEME[avatar]);
+  async function ensureThemes() { // look up victory songs for the characters in this game (once; saved after)
+    const key = store.get(KEY_KEY, ""); if (!key || window.BTL_DEMO) return;
+    const cache = store.get(CACHE_KEY, {});
+    for (const av of new Set([...players.values()].map(p => p.avatar))) {
+      const s = themeSong(av); if (!s || cache[s.id]?.videoId) continue;
+      try {
+        const ly = await fetchLyrics(s); if (!ly) continue;
+        const vid = await findVideo(s, ly.duration, key); if (!vid) continue;
+        cache[s.id] = { a: s.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits };
+        cache["v:" + s.title + "|" + s.artist] = vid.id;
+        store.set(CACHE_KEY, cache);
+      } catch {}
+    }
+  }
+  function playVictory(p) {
+    const s = themeSong(p.avatar), c = s && store.get(CACHE_KEY, {})[s.id], y = Y();
+    if (!c?.videoId || !y?.loadVideoById) return;
+    const hook = (c.hits || [c])[0]?.at || 30;
+    y.setVolume(100); y.loadVideoById({ videoId: c.videoId, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
+    nowPlaying(`${p.name}'s victory song`, s);
   }
   function stopAll() { cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); Y()?.setVolume?.(100); }
 
@@ -459,8 +516,8 @@ window.TV = (() => {
   $("nextBtn").addEventListener("click", nextRound);
   $("skipBtn").addEventListener("click", () => game && nextRound());
   $("quitBtn").addEventListener("click", () => game && endGame());
-  $("againBtn").addEventListener("click", prepare);
-  $("lobbyBtn").addEventListener("click", () => { game = null; show("lobby"); broadcast(); });
+  $("againBtn").addEventListener("click", () => { Y()?.pauseVideo?.(); nowPlaying(null); prepare(); });
+  $("lobbyBtn").addEventListener("click", () => { Y()?.pauseVideo?.(); nowPlaying(null); game = null; show("lobby"); broadcast(); });
   document.addEventListener("keydown", e => {
     if (e.target.matches("input,select,textarea") || !game) return;
     if (e.code === "Space" && game.phase === "ready") { e.preventDefault(); startRound(); }

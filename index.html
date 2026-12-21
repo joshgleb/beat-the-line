@@ -211,10 +211,6 @@
     </div>
   </div>
 
-  <div id="playerWrap" class="player-wrap">
-    <div id="yt"></div>
-    <p id="tapHint" class="tap-hint" hidden>Tap the video to start the music</p>
-  </div>
 
   <ol id="miniScores" class="mini-scores"></ol>
 </section>
@@ -271,6 +267,15 @@
   </div>
   <p id="pConn" class="muted small center"></p>
 </section>
+
+<!-- music: the player tile and the song's name, shown on the round and final screens -->
+<div id="dock" class="dock">
+  <div id="nowPlaying" class="now-playing" hidden><small id="npLabel">Now playing</small><b id="npTitle"></b><span id="npArtist"></span></div>
+    <div id="playerWrap" class="player-wrap">
+      <div id="yt"></div>
+      <p id="tapHint" class="tap-hint" hidden>Tap the video to start the music</p>
+    </div>
+</div>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
