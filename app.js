@@ -136,6 +136,7 @@ keyStatus();
 async function prepare() {
   savePrefs();
   const key = store.get(KEY_KEY, "");
+  if (window.BTL_DEMO) return startDemo();
   if (!key) { $("setupMsg").textContent = "Add your YouTube key first."; return; }
   if (!players.length) { $("setupMsg").textContent = "Add at least one player or team."; return; }
   $("setupMsg").textContent = "";
@@ -177,6 +178,17 @@ async function prepare() {
   show("round");
   setupRound();
 }
+// Preview mode (no internet): real questions, stand-in music, made-up timing.
+function startDemo() {
+  if (!players.length) { $("setupMsg").textContent = "Add at least one player or team."; return; }
+  requestWake();
+  const rounds = shuffle(window.SONGS).slice(0, prefs.rounds).map(song => {
+    const at = 18 + Math.round(Math.random() * 10);
+    return { song, videoId: "demo", lines: [{ t: 0, text: "♪ ♪ ♪" }, { t: at, text: song.a }, { t: at + 3, text: "♪ ♪ ♪" }], i: 1, at };
+  });
+  game = { rounds, idx: 0, scores: Object.fromEntries(players.map(p => [p, 0])), note: "" };
+  show("round"); setupRound();
+}
 $("startGame").addEventListener("click", prepare);
 $("cancelLoad").addEventListener("click", () => { loadAbort?.abort(); show("setup"); });
 
@@ -188,7 +200,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: { onReady: () => { ytReady = true; }, onStateChange: onYtState, onError: onYtError },
   });
 };
-(() => { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
+if (!window.BTL_DEMO) (() => { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
 
 function onYtState(e) {
   if (e.data === YT.PlayerState.PLAYING) { $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); }
