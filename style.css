@@ -942,32 +942,32 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .prop-pick[aria-pressed="true"]{border-color:var(--yellow);background:#ffe14d22}
 .look-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .look-tip{display:none;margin:0}
-#lookMsg:empty{display:none}
-/* which parts show in each step */
-.p-look #pPick,.p-look #lookSnap,.p-look #lookChange,.p-look #lookCancel{display:none}
+/* which parts show in each step (shared by guests' phones and the host's pop-up) */
+.p-look .look-chars,.p-look .look-snap,.p-look .look-change,.p-look .look-cancel{display:none}
 .p-look[data-mode="cam"] .cam{display:block}
-.p-look[data-mode="cam"] :is(.look-preview,#lookPhoto,#lookDone,#lookChar){display:none}
-.p-look[data-mode="cam"] :is(#lookSnap,#lookCancel){display:block}
-.p-look[data-mode="chars"] :is(.look-stage,.look-props,.look-btns,#lookChar){display:none}
-.p-look[data-mode="chars"] :is(#pPick,#lookCancel){display:grid}
-.p-look[data-mode="chars"] #pPick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-.p-look[data-mode="chars"] #pPick .avf{max-width:76px}
-.p-look[data-mode="ready"] :is(.look-props,#lookPhoto,#lookDone,#lookChar){display:none}
-.p-look[data-mode="ready"] :is(#lookChange,.look-tip){display:block}
+.p-look[data-mode="cam"] :is(.look-preview,.look-photo,.look-done,.look-char){display:none}
+.p-look[data-mode="cam"] :is(.look-snap,.look-cancel){display:block}
+.p-look[data-mode="chars"] :is(.look-stage,.look-props,.look-btns,.look-char){display:none}
+.p-look[data-mode="chars"] :is(.look-chars,.look-cancel){display:grid}
+.p-look[data-mode="chars"] .look-chars{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.p-look[data-mode="chars"] .look-chars .avf{max-width:76px}
+.p-look[data-mode="ready"] :is(.look-props,.look-photo,.look-done,.look-char){display:none}
+.p-look[data-mode="ready"] :is(.look-change,.look-tip){display:block}
 .p-look[data-mode="ready"] .look-preview .lk{--s:min(36vw,150px)}
+.look-msg:empty{display:none}
 #pgame:has(#pLook:not([hidden])) .pfig,#pgame:has(#pLook:not([hidden])) #pFigHint{display:none}
 .lk.phone-fig{--s:min(40vw,170px);margin:0 auto}
 @media (orientation:landscape) and (max-height:620px){
   #joinForm{width:min(420px,100%)}
   .p-look{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"stage title" "stage props" "stage btns" "stage links" "stage msg";column-gap:18px;row-gap:6px;align-items:center}
-  .look-title{grid-area:title}.look-stage{grid-area:stage}.look-props{grid-area:props}.look-btns{grid-area:btns}#lookMsg{grid-area:msg}
-  #lookChar,#lookCancel,.look-tip{grid-area:links;justify-self:center}
+  .look-title{grid-area:title}.look-stage{grid-area:stage}.look-props{grid-area:props}.look-btns{grid-area:btns}.look-msg{grid-area:msg}
+  .look-char,.look-cancel,.look-tip{grid-area:links;justify-self:center}
   .cam{width:auto;height:min(64vh,250px)}
   .look-preview .lk{--s:min(34vh,150px)}
   .p-look[data-mode="ready"] .look-preview .lk{--s:min(30vh,120px)}
   .p-look[data-mode="chars"]{display:flex}
-  .p-look[data-mode="chars"] #pPick{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .p-look[data-mode="chars"] #pPick .avf{max-width:min(70px,22vh)}
+  .p-look[data-mode="chars"] .look-chars{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .p-look[data-mode="chars"] .look-chars .avf{max-width:min(70px,22vh)}
   .prop-pick svg,.prop-pick .none{width:32px;height:32px}
 }
 .lk-xmas.hero.fire::after{border-radius:50%}
@@ -975,3 +975,9 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .p-look[hidden]{display:none !important}
 #pgame:has(#pChoices:not([hidden])) #pFigHint{display:none}
 #pgame:has(#pChoices:not([hidden])) .pfig :is(svg,.lk){max-height:24vh;width:auto}
+
+/* the host's look: a pop-up over the lobby on the TV device */
+#lobby .tv-look{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 2 * max(14px, env(safe-area-inset-left))));max-height:calc(100dvh - 16px);overflow:auto;
+  background:#150832fa;border:2px solid var(--pink);border-radius:22px;box-shadow:0 0 0 100vmax #0009;padding:14px 18px}
+#lobby .tv-look[hidden]{display:none !important}
+@media (orientation:landscape) and (max-height:620px){ #lobby .tv-look{display:grid} }

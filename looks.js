@@ -68,5 +68,22 @@ window.LOOK = (() => {
   }
   // Small square look for lists (scores, results)
   const thumb = (p, t, cls = '') => `<span class="lk-thumb lk-t-${theme(t).frame} ${cls}">${picture(p, t)}</span>`;
-  return { card, thumb, picture, propSvg, propNames, okPhoto, slot, raw: P };
+  // Camera, shared by guests' phones and the host's device. Front camera, shown mirrored like a mirror.
+  async function startCam(video) {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
+    video.srcObject = stream; video.play().catch(() => {});
+    return stream;
+  }
+  // The same 5:6 crop the preview shows, mirrored like the preview, shrunk to 200x240 (a small photo, sent only to the TV).
+  function snap(video) {
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
+    let sw = vw, sh = vw * 6 / 5; if (sh > vh) { sh = vh; sw = vh * 5 / 6; }
+    const c = document.createElement("canvas"); c.width = 200; c.height = 240;
+    const x = c.getContext("2d"); x.translate(200, 0); x.scale(-1, 1);
+    x.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 200, 240);
+    return c.toDataURL("image/jpeg", 0.72);
+  }
+  // The row of prop choices (None + the category's four)
+  const propRow = (t, sel) => [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === sel}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${propSvg(t, n)}</svg>`}<small>${n < 0 ? "None" : esc(propNames(t)[n])}</small></button>`).join("");
+  return { card, thumb, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
 })();

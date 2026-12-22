@@ -75,10 +75,46 @@ window.TV = (() => {
     renderMini();
   }
   $("lobbyPlayers").addEventListener("click", e => {
+    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) return hostLook("edit"); // tap your own picture to change your look
     const id = e.target.dataset.id; if (!id) return;
     const p = players.get(id); p?.conn?.send({ t: "kicked" }); players.delete(id); renderPlayers();
   });
   $("tvName").value = store.get(TVNAME_KEY, "");
+  // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
+  let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null;
+  function hostLook(mode) {
+    const box = $("tvLook"), me = players.get("tv");
+    if (!mode) { box.hidden = true; stopHostCam(); return; }
+    if (mode !== "cam") stopHostCam();
+    box.hidden = false; box.dataset.mode = mode;
+    const t = themeName(), look = { name: me?.name || "", avatar: tvAvatar, prop: hostProp, photo: hostPhoto };
+    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character" }[mode];
+    $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
+    $("tvLookCamProp").innerHTML = LOOK.propSvg(t, hostProp);
+    $("tvLookProps").innerHTML = LOOK.propRow(t, hostProp);
+    $("tvLookPhoto").textContent = hostPhoto ? "Retake photo" : "Take my photo";
+    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto ? "" : tvAvatar, id => {
+      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+    });
+  }
+  function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; renderPlayers(); broadcast(); } }
+  function stopHostCam() { hostStream?.getTracks().forEach(t => t.stop()); hostStream = null; }
+  $("tvLookProps").addEventListener("click", e => {
+    const b = e.target.closest("[data-prop]"); if (!b) return;
+    hostProp = +b.dataset.prop; store.set("btl-tvprop", hostProp); saveHost(); hostLook($("tvLook").dataset.mode);
+  });
+  $("tvLookPhoto").addEventListener("click", async () => {
+    try { hostStream = await LOOK.startCam($("tvLookVideo")); $("tvLookMsg").textContent = ""; hostLook("cam"); }
+    catch { $("tvLookMsg").textContent = "The camera didn't open. Allow camera access for this site, or pick a character instead."; }
+  });
+  $("tvLookSnap").addEventListener("click", () => {
+    const shot = LOOK.snap($("tvLookVideo")); if (!shot) return;
+    hostPhoto = shot; store.set("btl-tvphoto", shot); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
+  });
+  $("tvLookChar").addEventListener("click", () => hostLook("chars"));
+  $("tvLookCancel").addEventListener("click", () => hostLook("edit"));
+  $("tvLookDone").addEventListener("click", () => hostLook(null));
   let tvAvatar = AV.isValid(store.get("btl-tvavatar", "")) || AV.random();
   AV.picker($("tvAv"), tvAvatar, id => { tvAvatar = id; store.set("btl-tvavatar", id); const p = players.get("tv"); if (p) { p.avatar = id; renderPlayers(); broadcast(); } });
   $("tvPlayForm").addEventListener("submit", e => {
@@ -86,8 +122,10 @@ window.TV = (() => {
     const n = $("tvName").value.trim(); if (!n) return;
     store.set(TVNAME_KEY, n);
     const p = players.get("tv");
-    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true });
+    const fresh = !p;
+    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto });
     renderPlayers(); broadcast();
+    if (fresh) hostLook("edit"); // just like guests: make your look
   });
 
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;

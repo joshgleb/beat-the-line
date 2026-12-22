@@ -75,6 +75,23 @@
       </form>
       <div id="tvAv" class="av-grid small"></div>
     </div>
+    <div id="tvLook" class="p-look tv-look" hidden data-mode="edit">
+      <p id="tvLookTitle" class="look-title">Your look</p>
+      <div class="look-stage">
+        <div class="cam"><video id="tvLookVideo" playsinline muted autoplay></video><svg id="tvLookCamProp" viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice"></svg><i class="oval"></i></div>
+        <div id="tvLookPreview" class="look-preview"></div>
+      </div>
+      <div id="tvLookProps" class="look-props"></div>
+      <div id="tvLookChars" class="av-grid look-chars"></div>
+      <p id="tvLookMsg" class="muted small look-msg"></p>
+      <div class="look-btns">
+        <button id="tvLookSnap" class="btn big look-snap" type="button">Snap</button>
+        <button id="tvLookPhoto" class="btn look-photo" type="button">Take my photo</button>
+        <button id="tvLookDone" class="btn big look-done" type="button">Done</button>
+      </div>
+      <button id="tvLookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <button id="tvLookCancel" class="linkbtn look-cancel" type="button">Back</button>
+    </div>
     <div class="card" id="setCard">
       <h2>Game</h2>
       <label class="field">Who's playing
@@ -288,16 +305,16 @@
         <div id="lookPreview" class="look-preview"></div>
       </div>
       <div id="lookProps" class="look-props"></div>
-      <div id="pPick" class="av-grid"></div>
-      <p id="lookMsg" class="muted small"></p>
+      <div id="pPick" class="av-grid look-chars"></div>
+      <p id="lookMsg" class="muted small look-msg"></p>
       <div class="look-btns">
-        <button id="lookSnap" class="btn big" type="button">Snap</button>
-        <button id="lookPhoto" class="btn" type="button">Take my photo</button>
-        <button id="lookDone" class="btn big" type="button">I'm ready</button>
-        <button id="lookChange" class="btn" type="button">Change my look</button>
+        <button id="lookSnap" class="btn big look-snap" type="button">Snap</button>
+        <button id="lookPhoto" class="btn look-photo" type="button">Take my photo</button>
+        <button id="lookDone" class="btn big look-done" type="button">I'm ready</button>
+        <button id="lookChange" class="btn look-change" type="button">Change my look</button>
       </div>
-      <button id="lookChar" class="linkbtn" type="button">Pick a character instead</button>
-      <button id="lookCancel" class="linkbtn" type="button">Back</button>
+      <button id="lookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <button id="lookCancel" class="linkbtn look-cancel" type="button">Back</button>
       <p class="look-tip muted small">Tap your picture to make it dance on the TV</p>
     </div>
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>

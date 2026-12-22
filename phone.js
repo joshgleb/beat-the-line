@@ -77,7 +77,7 @@ window.Phone = (() => {
     $("lookTitle").textContent = { edit: "Make your look", cam: "Put your face in the oval", chars: "Pick a character", ready: "Your look" }[lookMode];
     $("lookPreview").innerHTML = lookMode === "cam" ? "" : LOOK.card(me, s.theme, "phone-card", false);
     $("lookCamProp").innerHTML = LOOK.propSvg(s.theme, prop);
-    $("lookProps").innerHTML = [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === prop}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${LOOK.propSvg(s.theme, n)}</svg>`}<small>${n < 0 ? "None" : esc(LOOK.propNames(s.theme)[n])}</small></button>`).join("");
+    $("lookProps").innerHTML = LOOK.propRow(s.theme, prop);
     $("lookPhoto").textContent = photo ? "Retake photo" : "Take my photo";
     if (lookMode === "chars") AV.picker($("pPick"), photo ? "" : avatar, id => {
       avatar = id; photo = null; store.set("btl-avatar", id); store.set("btl-photo", "");
@@ -100,19 +100,13 @@ window.Phone = (() => {
   $("lookPreview").addEventListener("click", () => { if (lookMode === "ready") { conn?.send({ t: "emote" }); const el = $("lookPreview").firstElementChild; el?.classList.remove("bump"); void el?.offsetWidth; el?.classList.add("bump"); } });
   async function startCam() {
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
-      $("lookVideo").srcObject = stream; setMode("cam"); await $("lookVideo").play();
+      stream = await LOOK.startCam($("lookVideo")); setMode("cam");
     } catch { $("lookMsg").textContent = "The camera didn't open. Allow camera access for this site, or pick a character instead."; setMode("edit"); }
   }
   function stopCam() { stream?.getTracks().forEach(t => t.stop()); stream = null; }
   $("lookSnap").addEventListener("click", () => {
-    const v = $("lookVideo"), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
-    // same 5:6 crop the preview shows, mirrored like the preview, shrunk to 200x240 (a small photo, sent only to the TV)
-    let sw = vw, sh = vw * 6 / 5; if (sh > vh) { sh = vh; sw = vh * 5 / 6; }
-    const c = document.createElement("canvas"); c.width = 200; c.height = 240;
-    const x = c.getContext("2d"); x.translate(200, 0); x.scale(-1, 1);
-    x.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 200, 240);
-    photo = c.toDataURL("image/jpeg", 0.72); store.set("btl-photo", photo); $("lookMsg").textContent = "";
+    const shot = LOOK.snap($("lookVideo")); if (!shot) return;
+    photo = shot; store.set("btl-photo", photo); $("lookMsg").textContent = "";
     tone(1400, 0.05, "sine", 0.1); sendLook(); setMode("edit");
   });
 
