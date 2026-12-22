@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "27"; // keep in step with sw.js (btl-v27)
+const APP_VERSION = "28"; // keep in step with sw.js (btl-v28)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -107,7 +107,9 @@ window.BTL = (() => {
     return pool.length ? pool[Math.random() * pool.length | 0] : null;
   }
 
-  async function fetchLyrics(song, signal) {
+  async function fetchLyrics(song, signal) { return (await lyricOptions(song, signal, true))[0] || null; }
+  // Every usable synced-lyrics version of a song (different recordings have different timing).
+  async function lyricOptions(song, signal, firstOnly) {
     const artist = song.artist.replace(/^\*/, "");
     const url = "https://lrclib.net/api/search?" + new URLSearchParams({ track_name: song.title.replace(/\(.*?\)/g, "").trim(), artist_name: artist });
     // The lyrics site turns away quick bursts of requests: wait and try again (up to 4 times) instead of skipping the song.
@@ -121,13 +123,14 @@ window.BTL = (() => {
     const aN = norm(artist).trim();
     const list = (await res.json()).filter(r => r.syncedLyrics && !r.instrumental)
       .sort((a, b) => norm(b.artistName).includes(aN) - norm(a.artistName).includes(aN));
+    const out = [];
     for (const r of list) {
       const lines = parseLrc(r.syncedLyrics);
       if (r.duration && lines.length && lines[lines.length - 1].t < r.duration * 0.5) continue; // squashed or broken timing
       const hits = locateAll(lines, song);
-      if (hits.length) return { lines, duration: r.duration, hits, ...hits[0] };
+      if (hits.length) { out.push({ lines, duration: r.duration, hits, ...hits[0] }); if (firstOnly) break; }
     }
-    return null;
+    return out;
   }
 
   // ---------- YouTube search (needs the user's key) ----------
@@ -187,7 +190,7 @@ window.BTL = (() => {
   async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wake) { wake = null; keepAwake(); } });
 
-  return { timed, $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
+  return { timed, lyricOptions, $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
 })();
 
 // Home screen routing

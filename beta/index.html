@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beat the Line Beta</title>
+<meta name="description" content="A party music game: the song plays, a question appears, and players answer on their phones before the answer is sung.">
+<meta name="theme-color" content="#1b0b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BTL Beta">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<!-- HOME: pick a role -->
+<section id="home" class="screen active">
+  <header class="brand">
+    <h1>Beat the Line</h1>
+    <p class="tag">Apple Music beta</p>
+  </header>
+  <h2 class="ask">Who's playing?</h2>
+  <p class="muted center small">Use the device that's mirrored to the TV. You can still play on it.</p>
+  <div class="choices">
+    <button id="goAdults" class="choice">
+      <b>Grown-ups game</b>
+      <span>90s pop, 2000s club, 80s, classic rock, TV & movie hits or Christmas. Type or pick from four.</span>
+    </button>
+    <button id="goKids" class="choice kids">
+      <b>Kids game</b>
+      <span>Disney, Pixar and pop hits, or Christmas. Every question is multiple choice.</span>
+    </button>
+    <button id="goJoin" class="choice">
+      <b>Join a game</b>
+      <span>Answer on your phone while the song plays.</span>
+    </button>
+  </div>
+  <details class="rules">
+    <summary>How to play</summary>
+    <ol>
+      <li>The song plays and a question appears. The countdown runs to the moment the answer is sung.</li>
+      <li>Everyone gets one answer per round. Type or say it on your phone, then it's locked in.</li>
+      <li>Right: 500 points, plus up to 500 more the faster you answer. Wrong: −250. No answer: 0.</li>
+      <li>Answers close when the line is sung. The last round is worth double.</li>
+      <li>Kids game: pick one of four answers. A wrong answer just scores 0.</li>
+    </ol>
+  </details>
+  <p class="version muted small center"></p>
+</section>
+
+<!-- TV: lobby -->
+<section id="lobby" class="screen">
+  <div class="lobby-grid">
+    <div class="card join-card">
+      <h2>Join on your phone</h2>
+      <div id="qr" class="qr" aria-label="QR code to join"></div>
+      <p class="muted">or open this app and enter the code</p>
+      <p id="code" class="code">····</p>
+      <p id="netStatus" class="muted small">Connecting…</p>
+    </div>
+    <div class="card">
+      <h2>Players</h2>
+      <ul id="lobbyPlayers" class="lineup"></ul>
+      <p id="noPlayers" class="muted small">Nobody yet. Scan the code to join.</p>
+      <form id="tvPlayForm" class="row">
+        <input id="tvName" placeholder="Your name" maxlength="16" autocomplete="off">
+        <button class="btn small" type="submit">Join</button>
+      </form>
+      <div id="tvAv" class="av-grid small"></div>
+    </div>
+    <div id="tvLook" class="p-look tv-look" hidden data-mode="edit">
+      <p id="tvLookTitle" class="look-title">Your look</p>
+      <div class="look-stage">
+        <div class="cam"><video id="tvLookVideo" playsinline muted autoplay></video><svg id="tvLookCamProp" viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice"></svg><i class="oval"></i></div>
+        <div id="tvLookPreview" class="look-preview"></div>
+      </div>
+      <div id="tvLookProps" class="look-props"></div>
+      <div id="tvLookChars" class="av-grid look-chars"></div>
+      <p id="tvLookMsg" class="muted small look-msg"></p>
+      <div class="look-btns">
+        <button id="tvLookSnap" class="btn big look-snap" type="button">Snap</button>
+        <button id="tvLookPhoto" class="btn look-photo" type="button">Take my photo</button>
+        <button id="tvLookDone" class="btn big look-done" type="button">Done</button>
+      </div>
+      <button id="tvLookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <button id="tvLookCancel" class="linkbtn look-cancel" type="button">Back</button>
+    </div>
+    <div class="card" id="setCard">
+      <h2>Game</h2>
+      <label class="field">Who's playing
+        <select id="mode"><option value="adults">Grown-ups</option><option value="kids">Kids</option></select>
+      </label>
+      <label class="field">Songs
+        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="xmas">Christmas</option></select>
+      </label>
+      <label class="field" id="answerField">Answers
+        <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
+      </label>
+      <label class="field" id="levelField">Level
+        <select id="level"><option value="1">Easy: the big hooks</option><option value="2">Medium: a bit trickier</option><option value="3">Hard: deeper lines</option><option value="4">Mixtape: a bit of everything</option></select>
+      </label>
+      <label class="field">Rounds
+        <select id="roundCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+      </label>
+      <label class="field">Music starts
+        <select id="lead">
+          <option value="30">30s before the answer</option>
+          <option value="45" selected>45s before the answer</option>
+          <option value="60">60s before the answer</option>
+          <option value="0">From the song's start</option>
+        </select>
+      </label>
+      <details id="reportsBox" class="reports" hidden>
+        <summary>Reported questions (<span id="reportCount">0</span>)</summary>
+        <ul id="reportList" class="small"></ul>
+        <div class="row wrap">
+          <button id="shareReports" class="btn tiny" type="button">Send reports</button>
+          <button id="clearReports" class="btn tiny ghost" type="button">Clear (bring them back)</button>
+        </div>
+        <p class="muted small">Send them to whoever's fixing the questions, like pasting them into your chat with Claude.</p>
+      </details>
+      <div id="amAuthBox" hidden>
+        <h2 class="mt">Apple Music</h2>
+        <p class="muted small"><span id="amAuthStatus"></span> <button id="amSignIn" class="linkbtn inline" type="button" hidden>Sign in</button></p>
+      </div>
+      <div id="keyBox">
+      <h2 class="mt">YouTube key</h2>
+      <div class="row">
+        <input id="ytKey" type="password" placeholder="Paste your YouTube key" autocomplete="off" spellcheck="false">
+        <button class="btn small ghost" id="saveKey" type="button">Save</button>
+      </div>
+      <p class="muted small"><span id="keyStatus"></span> <button id="changeKey" class="linkbtn inline" type="button">Change</button></p>
+      <details>
+        <summary>How to get a key (about 10 minutes)</summary>
+        <ol class="small">
+          <li>Go to console.cloud.google.com and sign in with any Google account.</li>
+          <li>Create a project (any name, like "Beat the Line").</li>
+          <li>Search for "YouTube Data API v3" and click Enable.</li>
+          <li>Go to Credentials, then Create credentials, then API key.</li>
+          <li>Under the key's restrictions, pick Websites and add this app's address, and limit it to YouTube Data API v3.</li>
+          <li>Copy the key and paste it above.</li>
+        </ol>
+      </details>
+      </div>
+      <button id="setDone" class="btn small set-done" type="button">Done</button>
+    </div>
+  </div>
+  <div class="start-bar">
+    <button id="startGame" class="btn big">Start game</button>
+    <button id="setBtn" class="set-btn" type="button"><span id="setSummary"></span><b>Settings</b></button>
+    <p id="setupMsg" class="muted small"></p>
+    <p class="muted small">The code stays the same each time, so players who've joined before get back in on their own.</p>
+    <button class="linkbtn" data-home type="button">This device is a player instead</button>
+    <span class="version muted small"></span>
+  </div>
+</section>
+
+<!-- TV: loading -->
+<section id="loading" class="screen">
+  <h2 class="huge">Cueing up the tracks…</h2>
+  <div class="meter"><div id="loadBar"></div></div>
+  <p id="loadText" class="muted"></p>
+  <button id="cancelLoad" class="btn ghost">Cancel</button>
+</section>
+
+<!-- TV: round -->
+<section id="round" class="screen">
+  <div class="topline">
+    <span id="roundNo"></span>
+    <span id="songInfo"></span>
+    <span class="top-actions">
+      <button id="skipBtn" class="btn tiny ghost">Skip</button>
+      <button id="quitBtn" class="btn tiny ghost">End game</button>
+    </span>
+  </div>
+
+  <div class="stage">
+    <div id="ready" class="ready">
+      <p class="muted">Song</p>
+      <h2 id="readySong" class="song"></h2>
+      <button id="playBtn" class="btn big">Start round</button>
+    </div>
+
+    <div id="live" class="live" hidden>
+      <p id="question" class="question"></p>
+      <div class="timer">
+        <div class="track"><div id="timeBar"></div></div>
+        <div id="timeLeft" class="seconds"></div>
+      </div>
+      <div class="lyrics">
+        <p id="lyricPrev" class="lprev"></p>
+        <p id="lyricNow" class="lnow"></p>
+      </div>
+      <form id="tvAnswer" class="row answer-row" hidden>
+        <input id="tvAnswerText" type="password" placeholder="Type your answer (shows as dots)" data-lpignore="true" autocorrect="off" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <button class="btn" type="submit">Answer</button>
+      </form>
+      <div id="tvChoices" class="choice-grid" hidden></div>
+      <p id="tvOut" class="locked-msg" hidden>Locked in ✓</p>
+      <p id="lockCount" class="muted lock-count"></p>
+    </div>
+
+    <div id="reveal" class="reveal" hidden>
+      <div class="winrow"><div id="revealAv" class="reveal-av"></div><div class="who-col"><p id="revealWho" class="who-won"></p><p id="streakLine" class="streak-line" hidden></p></div></div>
+      <h2 id="answerBig" class="answer"></h2>
+      <p id="answerLine" class="aline"></p>
+      <ol id="results" class="results"></ol>
+      <div class="row center reveal-actions">
+        <button id="musicBtn" class="btn ghost">Pause music</button>
+        <button id="nextBtn" class="btn big">Next round</button>
+      </div>
+      <details class="fix">
+        <summary>Fix a mistake</summary>
+        <p class="muted small">Answer marked wrong (or right) by mistake?</p>
+        <ul id="revealAttempts" class="attempts"></ul>
+        <p class="muted small">Timing off for this song?</p>
+        <div class="row center wrap">
+          <button class="btn tiny ghost" data-nudge="-0.5">Answer was sung before time ran out</button>
+          <button class="btn tiny ghost" data-nudge="0.5">Time ran out before it was sung</button>
+        </div>
+        <p id="nudgeVal" class="muted small"></p>
+        <button id="replayBtn" class="btn tiny ghost">Play the line again</button>
+        <p class="muted small">Something wrong with this question? Report it and it won't come up again.</p>
+        <div class="row center wrap" id="reportBtns">
+          <button class="btn tiny ghost" data-report="The answer isn't what's sung">The answer isn't what's sung</button>
+          <button class="btn tiny ghost" data-report="Wrong song or version played">Wrong song or version played</button>
+          <button class="btn tiny ghost" data-report="Question or choices don't make sense">Question or choices don't make sense</button>
+          <button class="btn tiny ghost" data-report="other">Something else…</button>
+        </div>
+        <p id="reportMsg" class="muted small"></p>
+        <button id="fixClose" class="btn small fix-close" type="button">Close</button>
+      </details>
+    </div>
+
+    <div id="bonus" class="bonus" hidden>
+      <p class="bonus-tag"><span class="bolt">⚡ Lightning round</span> <span id="bonusSong" class="bonus-song"></span></p>
+      <div class="bonus-head"><h2 id="bonusQ" class="bonus-q"></h2><span id="bonusTime" class="seconds"></span></div>
+      <p id="bonusHow" class="bonus-how"></p>
+      <div id="bonusChoices" class="choice-grid bonus-choices" hidden></div>
+      <div id="tvBet" class="tv-bet" hidden></div>
+      <p id="bonusStatus" class="muted lock-count"></p>
+      <ul id="bonusResults" class="bonus-results" hidden></ul>
+      <button id="bonusNext" class="btn big" hidden>Next round</button>
+    </div>
+
+    <div id="chat" class="chat" hidden>
+      <p class="chat-label">Still playing</p>
+      <h2 id="chatTitle" class="chat-title"></h2>
+      <p id="chatArtist" class="chat-artist"></p>
+      <div class="chat-pills"><span id="chatLeader"></span><span id="chatLeft"></span></div>
+      <div id="chatCrowd" class="chat-crowd" aria-hidden="true"></div>
+      <div class="row chat-actions">
+        <button id="scoresBtn" class="btn ghost">Scores</button>
+        <button id="chatMusic" class="btn ghost">Pause music</button>
+        <button id="chatNext" class="btn big">Next round</button>
+      </div>
+    </div>
+  </div>
+
+
+  <ol id="miniScores" class="mini-scores"></ol>
+</section>
+
+<!-- TV: end -->
+<section id="end" class="screen">
+  <h2 class="huge">Final scores</h2>
+  <div id="podium" class="podium"></div>
+  <ol id="finalScores" class="final"></ol>
+  <div class="row center wrap">
+    <button id="againBtn" class="btn big">Play again</button>
+    <button id="lobbyBtn" class="btn ghost">Back to lobby</button>
+  </div>
+</section>
+
+<!-- PHONE: join -->
+<section id="pjoin" class="screen phone">
+  <h1 class="phone-brand">Beat the Line</h1>
+  <form id="joinForm" class="card stack">
+    <label class="field">Game code
+      <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
+    </label>
+    <label class="field">Your name
+      <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
+    </label>
+    <button class="btn big" type="submit">Join</button>
+    <p id="joinMsg" class="muted small"></p>
+  </form>
+  <button class="linkbtn" data-home type="button">This device is the TV instead</button>
+</section>
+
+<!-- PHONE: in game -->
+<section id="pgame" class="screen phone">
+  <div class="phone-top">
+    <span class="who"><span id="pAv"></span><span id="pName"></span></span>
+    <span id="pScore" class="pscore">0</span>
+  </div>
+  <div class="phone-main">
+    <p id="pRound" class="muted"></p>
+    <p id="pQuestion" class="pq"></p>
+
+    <form id="pAnswer" class="stack p-answer" hidden>
+      <button id="micBtn" class="btn big mic" type="button">Tap and say it</button>
+      <input id="pAnswerText" placeholder="Or type it" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <button class="btn" type="submit">Answer</button>
+    </form>
+
+    <div id="pChoices" class="choice-grid phone-choices" hidden></div>
+    <div id="pBets" class="p-bets" hidden></div>
+    <p id="pStatus" class="pstatus"></p>
+    <div id="pLook" class="p-look" hidden data-mode="edit">
+      <p id="lookTitle" class="look-title">Make your look</p>
+      <div class="look-stage">
+        <div class="cam"><video id="lookVideo" playsinline muted autoplay></video><svg id="lookCamProp" viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice"></svg><i class="oval"></i></div>
+        <div id="lookPreview" class="look-preview"></div>
+      </div>
+      <div id="lookProps" class="look-props"></div>
+      <div id="pPick" class="av-grid look-chars"></div>
+      <p id="lookMsg" class="muted small look-msg"></p>
+      <div class="look-btns">
+        <button id="lookSnap" class="btn big look-snap" type="button">Snap</button>
+        <button id="lookPhoto" class="btn look-photo" type="button">Take my photo</button>
+        <button id="lookDone" class="btn big look-done" type="button">I'm ready</button>
+        <button id="lookChange" class="btn look-change" type="button">Change my look</button>
+      </div>
+      <button id="lookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <button id="lookCancel" class="linkbtn look-cancel" type="button">Back</button>
+      <p class="look-tip muted small">Tap your picture to make it dance on the TV</p>
+    </div>
+    <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
+    <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
+  </div>
+  <p id="pConn" class="muted small center"></p>
+</section>
+
+<!-- music: the player tile and the song's name, shown on the round and final screens -->
+<div id="fx" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="dock" class="dock">
+  <div id="nowPlaying" class="now-playing" hidden><small id="npLabel">Now playing</small><b id="npTitle"></b><span id="npArtist"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+    <div id="playerWrap" class="player-wrap">
+      <div id="yt"></div>
+      <p id="tapHint" class="tap-hint" hidden>Tap here to start the music</p>
+    </div>
+</div>
+
+<script src="../vendor/peerjs.min.js"></script>
+<script src="../vendor/qrcode.js"></script>
+<script src="../songs.js"></script>
+<script src="../songs-choices.js"></script>
+<script src="../songs-kids.js"></script>
+<script src="../songs-xmas.js"></script>
+<script src="../songs-club.js"></script>
+<script src="../songs-eighties.js"></script>
+<script src="../songs-rock.js"></script>
+<script src="../songs-screen.js"></script>
+<script src="../songs-levels.js"></script>
+  <script src="../trivia.js"></script>
+<script src="../avatars.js"></script>
+  <script src="../looks.js"></script>
+<script src="../net.js"></script>
+<script src="config.js"></script>
+<script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
+<script src="../apple.js"></script>
+<script src="../common.js"></script>
+<script src="../tv.js"></script>
+<script src="../phone.js"></script>
+</body>
+</html>

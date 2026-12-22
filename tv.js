@@ -220,7 +220,9 @@ window.TV = (() => {
           // (saves from before the video length check are checked again; songs that failed are retried after two weeks)
           if (noSearch && !cache["v:" + song.title + "|" + song.artist] && !window.VIDEOS?.[song.title + "|" + song.artist]) { skip(song, "search limit used up"); continue; }
           await sleep(350); // pace lookups so the lyrics site doesn't turn us away
-          const ly = await fetchLyrics(song, loadAbort.signal);
+          // Apple: every synced-lyrics version, so the one timed to Apple's recording can be picked below.
+          const opts = APPLE ? (await BTL.lyricOptions(song, loadAbort.signal)).filter(o => pickHit(contextHits(o.lines, song, o.hits), prefs.lead, MIN_COUNTDOWN)) : null;
+          let ly = APPLE ? opts[0] || null : await fetchLyrics(song, loadAbort.signal);
           if (!ly) { cache[song.id] = { a: song.a, fail: true, when: Date.now() }; skip(song, "no lyrics match"); continue; }
           // Check the countdown works before spending one of the day's YouTube searches on it.
           if (!pickHit(contextHits(ly.lines, song, ly.hits), prefs.lead, MIN_COUNTDOWN)) { skip(song, "line too early"); continue; }
@@ -232,9 +234,12 @@ window.TV = (() => {
           const known = ready || cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
           let vid = null;
           // A video found before: confirm it is the right recording with a cheap lookup instead of a new search.
-          if (known && (cache["ok:" + known] || APPLE || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
+          const fits = d => APPLE && d ? opts.filter(o => Math.abs(o.duration - d) <= 4).sort((a, b) => Math.abs(a.duration - d) - Math.abs(b.duration - d))[0] : null;
+          if (APPLE && known && fits(cache["dur:" + known])) vid = { id: known, dur: cache["dur:" + known] };
+          else if (!APPLE && known && (cache["ok:" + known] || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
           else if (noSearch) { skip(song, "search limit used up"); continue; }
-          else vid = APPLE ? await AM.search(song, ly.duration, loadAbort.signal) : await findVideo(song, ly.duration, key, loadAbort.signal);
+          else vid = APPLE ? await AM.search(song, opts.map(o => o.duration), loadAbort.signal) : await findVideo(song, ly.duration, key, loadAbort.signal);
+          if (vid && APPLE) { ly = fits(vid.dur); if (!ly) vid = null; else cache["dur:" + vid.id] = vid.dur; } // lyrics timed to this exact recording
           if (!vid) { cache[nokey] = Date.now(); store.set(CACHE_KEY, cache); skip(song, "no matching video"); continue; }
           cache[vkey] = vid.id; cache["ok:" + vid.id] = 1; if (vid.art) cache["art:" + vid.id] = vid.art;
           c = cache[song.id] = { a: song.a, videoId: vid.id, art: cache["art:" + vid.id] || "", lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };

@@ -29,21 +29,29 @@ window.AM = (() => {
   async function search(song, wantDur, signal) {
     const title = song.title.replace(/\(.*?\)/g, "").trim(), artist = song.artist.replace(/^\*/, "");
     const url = `${API}${storefront()}/search?types=songs&limit=20&term=${encodeURIComponent(title + " " + artist)}`;
-    const r = await fetch(url, { headers: { Authorization: "Bearer " + token() }, signal: BTL.timed(signal, 12000) });
+    // Apple turns away quick bursts (sometimes as "not allowed"): wait and try again before giving up.
+    let r = null;
+    for (let t = 0; t < 4; t++) {
+      r = await fetch(url, { headers: { Authorization: "Bearer " + token() }, signal: BTL.timed(signal, 12000) });
+      if (r.ok || ![401, 403, 429, 500, 502, 503].includes(r.status)) break;
+      await BTL.sleep(2500 * (t + 1));
+    }
     if (!r.ok) { const e = new Error("Apple Music " + r.status); e.am = r.status; throw e; }
     const items = (await r.json()).results?.songs?.data || [];
+    const wants = [wantDur].flat().filter(Boolean); // the lengths of the synced-lyrics versions we have
     const words = norm(title).trim().split(" ").filter(w => w.length > 2 && !["the", "and", "you", "your"].includes(w)).slice(0, 4);
     const who = norm(artist).trim().split(" ").filter(w => w.length > 1 && w !== "the")[0] || "";
     return items.map(it => {
       const a = it.attributes || {}, dur = (a.durationInMillis || 0) / 1000, name = a.name || "";
-      let score = -Math.abs(dur - wantDur) * 2;
+      const gap = Math.min(...wants.map(d => Math.abs(dur - d)));
+      let score = -gap * 2;
       if (BAD.test(name) || BAD.test(a.albumName || "")) score -= 60;
       if (/\b(edit|version|mix)\b/i.test(name)) score -= 3; // prefer the plain album cut when lengths tie
       if (who && norm(a.artistName || "").includes(" " + who)) score += 20; else score -= 40;
-      return { id: it.id, dur, name, artist: a.artistName, score, art: (a.artwork?.url || "").replace("{w}", "300").replace("{h}", "300") };
+      return { id: it.id, dur, gap, name, artist: a.artistName, score, art: (a.artwork?.url || "").replace("{w}", "300").replace("{h}", "300") };
     })
       // Accuracy over speed: a different recording (other length) has different timing.
-      .filter(v => (!wantDur || Math.abs(v.dur - wantDur) <= 4) && words.filter(w => norm(v.name).includes(" " + w + " ")).length >= Math.ceil(words.length / 2) && v.score > -30)
+      .filter(v => (!wants.length || v.gap <= 4) && words.filter(w => norm(v.name).includes(" " + w + " ")).length >= Math.ceil(words.length / 2) && v.score > -30)
       .sort((a, b) => b.score - a.score)[0] || null;
   }
 
