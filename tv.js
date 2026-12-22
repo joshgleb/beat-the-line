@@ -1,6 +1,6 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
-  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, fetchLyrics, findVideo, tone, keepAwake } = BTL;
+  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, keepAwake } = BTL;
   const REPORT_KEY = "btl-reports", CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
 
@@ -90,14 +90,20 @@ window.TV = (() => {
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
   function modeUi() {
     const kids = prefs.mode === "kids";
-    $("answerField").hidden = kids; $("levelField").hidden = kids || prefs.cat === "xmas";
+    $("answerField").hidden = kids;
     $("catMain").textContent = kids ? "Disney, Pixar and pop hits" : "90s pop";
     document.querySelectorAll("#cat .grown").forEach(o => { o.hidden = kids; o.disabled = kids; });
     if (kids && !["main", "xmas"].includes(prefs.cat)) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
-    $("levelField").hidden = kids || prefs.cat !== "main";
+    $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
     document.body.dataset.theme = themeName();
+    const label = id => $(id).selectedOptions[0]?.text || "";
+    const SHORT = { main: kids ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" };
+    $("setSummary").textContent = [kids && "Kids", SHORT[prefs.cat] || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
   }
+  // On a sideways phone / TV the settings live in a pop-up, so the QR code and players can be big.
+  $("setBtn").addEventListener("click", () => document.body.classList.add("set-open"));
+  $("setDone").addEventListener("click", () => document.body.classList.remove("set-open"));
   // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids).
   const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : "kids") : prefs.cat;
   $("mode").addEventListener("change", savePrefs);
@@ -110,28 +116,32 @@ window.TV = (() => {
     const has = !!store.get(KEY_KEY, "");
     $("keyStatus").textContent = has ? "YouTube key saved on this device ✓" : "No key saved yet.";
     $("keyBox").classList.toggle("saved", has); // tuck the key box away once it's done
+    if (!has) document.body.classList.add("set-open"); // the key is needed first, so show it
   }
   $("changeKey").addEventListener("click", () => { $("keyBox").classList.remove("saved"); $("ytKey").focus(); });
   $("saveKey").addEventListener("click", () => { const k = $("ytKey").value.trim(); if (k) { store.set(KEY_KEY, k); $("ytKey").value = ""; } keyStatus(); });
 
   // ---------- preparing a game ----------
+  const skip = (song, why) => console.info("skipped", song.id, why);
   async function prepare() {
     savePrefs();
     const key = store.get(KEY_KEY, "");
     // Demo: the person holding the device always plays, even if they forgot to tap Join.
     if (window.BTL_DEMO && !players.has("tv")) { if (!$("tvName").value.trim()) $("tvName").value = "You"; $("tvPlayForm").requestSubmit(); }
     if (!players.size) { $("setupMsg").textContent = "No players yet: tap Join or scan the code."; return; }
-    if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; return; }
+    if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; document.body.classList.add("set-open"); return; }
     $("setupMsg").textContent = "";
     keepAwake();
+    document.body.classList.remove("set-open");
     show("loading");
     const want = prefs.rounds, cache = store.get(CACHE_KEY, {}), rounds = [];
     loadAbort = new AbortController();
-    let problem = "";
+    let problem = "", noSearch = false;
     const used = new Set();
     const kids = prefs.mode === "kids";
     const xmas = prefs.cat === "xmas", other = !kids && CATS[prefs.cat];
-    for (const song of xmas ? shuffle(window.XMAS_SONGS) : other ? shuffle(other()) : kids ? shuffle(window.KIDS_SONGS) : pickOrder(prefs.level)) {
+    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? window.KIDS_SONGS : window.SONGS;
+    for (const song of pickOrder(pool, prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
       if (reportedIds().has(song.id)) continue; // reported as broken on this device
@@ -140,32 +150,50 @@ window.TV = (() => {
       try {
         let c = cache[song.id];
         if (window.BTL_DEMO) c = demoRound(song);
-        else if (!c || c.a !== song.a || (!c.fail && !c.hits)) { // (older saves lack the list of every time it's sung)
+        else if (!c || c.a !== song.a || (!c.fail && !c.dur) || (c.fail && Date.now() - (c.when || 0) > 14 * 864e5)) {
+          // (saves from before the video length check are checked again; songs that failed are retried after two weeks)
+          if (noSearch && !cache["v:" + song.title + "|" + song.artist]) { skip(song, "search limit used up"); continue; }
+          await sleep(350); // pace lookups so the lyrics site doesn't turn us away
           const ly = await fetchLyrics(song, loadAbort.signal);
-          if (!ly) { cache[song.id] = { a: song.a, fail: true }; continue; }
-          const vkey = "v:" + song.title + "|" + song.artist; // easy and hard questions share one video lookup
-          // Reuse a video already found for this song (by any of its questions) before searching YouTube again.
+          if (!ly) { cache[song.id] = { a: song.a, fail: true, when: Date.now() }; skip(song, "no lyrics match"); continue; }
+          // Check the countdown works before spending one of the day's YouTube searches on it.
+          if (!pickHit(contextHits(ly.lines, song, ly.hits), prefs.lead, MIN_COUNTDOWN)) { skip(song, "line too early"); continue; }
+          const vkey = "v:" + song.title + "|" + song.artist; // every question about a song shares one video
+          const nokey = "nv:" + song.title + "|" + song.artist;
+          if (cache[nokey] && Date.now() - cache[nokey] < 14 * 864e5) { skip(song, "no good video (remembered)"); continue; }
           const known = cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
-          const vid = known ? { id: known } : await findVideo(song, ly.duration, key, loadAbort.signal);
-          if (!vid) continue;
-          cache[vkey] = vid.id;
-          c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits };
+          let vid = null;
+          // A video found before: confirm it is the right recording with a cheap lookup instead of a new search.
+          if (known && (cache["ok:" + known] || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
+          else if (noSearch) { skip(song, "search limit used up"); continue; }
+          else vid = await findVideo(song, ly.duration, key, loadAbort.signal);
+          if (!vid) { cache[nokey] = Date.now(); store.set(CACHE_KEY, cache); skip(song, "no matching video"); continue; }
+          cache[vkey] = vid.id; cache["ok:" + vid.id] = 1;
+          c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
           store.set(CACHE_KEY, cache);
         }
-        if (c.fail || !pickHit(c.hits || [c], prefs.lead, MIN_COUNTDOWN)) continue;
+        if (c.fail) { skip(song, "failed before"); continue; }
+        if (!pickHit(contextHits(c.lines, song, c.hits || [c]), prefs.lead, MIN_COUNTDOWN)) { skip(song, "line too early"); continue; }
+        if (rounds.some(x => x.videoId === c.videoId)) { skip(song, "same video"); continue; } // never the same music twice in a game
         rounds.push({ song, ...c }); used.add(song.title);
       } catch (err) {
         if (err.name === "AbortError") return;
-        if (err.yt === "quotaExceeded") { problem = "YouTube's daily search limit is used up. Songs already found still work; new ones can be found tomorrow."; break; }
+        if (err.yt === "quotaExceeded") { noSearch = true; problem = "YouTube's daily search limit is used up, so only songs found in earlier games are available. New ones can be found tomorrow."; continue; }
         if (err.yt === "keyInvalid" || err.yt === "forbidden" || /API key/i.test(err.message)) { problem = "YouTube didn't accept the key. Check it was copied fully and YouTube Data API v3 is enabled."; break; }
-        console.warn(song.title, err);
+        console.warn(song.title, err); skip(song, "error " + err.message);
         await sleep(200);
       }
     }
     store.set(CACHE_KEY, cache);
-    if (!rounds.length) { show("lobby"); $("setupMsg").textContent = problem || "Couldn't load any songs. Check the internet connection and try again."; return; }
+    if (rounds.length < Math.min(3, want)) { // too few for a real game: say why instead of starting a one-song game
+      show("lobby");
+      $("setupMsg").textContent = noSearch ? `YouTube's daily search limit is used up${rounds.length ? ` (only ${rounds.length} song${rounds.length > 1 ? "s" : ""} in this category saved)` : ""}. Try a category you've played before, or again tomorrow.`
+        : problem || "Couldn't load enough songs. Check the internet connection and try again.";
+      return;
+    }
     players.forEach(p => { p.score = 0; p.streak = 0; });
-    if (!kids && !xmas && !other && prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
+    store.set("btl-recent", [...rounds.map(r => r.song.id), ...store.get("btl-recent", [])].slice(0, 60));
+    if (prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
     game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
@@ -174,11 +202,13 @@ window.TV = (() => {
   // Extra grown-up categories (always shuffled; no levels).
   const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS };
   const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
-  // Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
-  function pickOrder(level) {
-    const by = n => shuffle(window.SONGS.filter(s => (s.lv || 2) === n));
-    if (level === 1) return [...by(1), ...by(2)];
-    if (level === 3) return [...by(3), ...by(2)];
+  // Every category has levels. Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
+  // (Small categories top up from the next level so a game always has enough songs.)
+  function pickOrder(list, level) {
+    const recent = new Set(store.get("btl-recent", [])); // songs from the last few games go to the back of the line
+    const by = n => { const l = shuffle(list.filter(s => (s.lv || 2) === n)); return [...l.filter(s => !recent.has(s.id)), ...l.filter(s => recent.has(s.id))]; };
+    if (level === 1) return [...by(1), ...by(2), ...by(3)];
+    if (level === 3) return [...by(3), ...by(2), ...by(1)];
     if (level === 4) { // Mixtape: an even mix of all three, shuffled after loading
       const lists = [by(1), by(2), by(3)], out = [];
       while (lists.some(l => l.length)) lists.forEach(l => l.length && out.push(l.pop()));
@@ -238,7 +268,7 @@ window.TV = (() => {
     $("songInfo").textContent = game.note || ""; game.note = "";
     $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
     panel("ready");
-    Object.assign(r, pickHit(r.hits || [{ i: r.i, at: r.at }], prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
+    Object.assign(r, pickHit(contextHits(r.lines, r.song, r.hits || [{ i: r.i, at: r.at }]), prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
@@ -316,7 +346,11 @@ window.TV = (() => {
   }
 
   // ---------- answers: everyone gets one, locked in until the reveal ----------
-  function onPlayerMsg(p, m) { if (m.t === "answer") answer(p, m.text); else if (m.t === "emote") emote(p); }
+  function onPlayerMsg(p, m) {
+    if (m.t === "answer") answer(p, m.text);
+    else if (m.t === "emote") emote(p);
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); renderPlayers(); broadcast(); } // new character between games
+  }
   const pointsFor = a => (a.ok ? WIN + a.bonus : a.miss) * (a.double ? 2 : 1); // kids lose nothing for a wrong answer
   function answer(p, text) {
     text = String(text || "").trim().slice(0, 60);
@@ -402,6 +436,7 @@ window.TV = (() => {
   }
   $("scoresBtn").addEventListener("click", () => { clearTimeout(chatTimer); document.body.classList.remove("chatting"); panel("reveal"); $("nextBtn").focus(); });
   $("chatNext").addEventListener("click", () => nextRound());
+  $("fixClose").addEventListener("click", () => { document.querySelector(".fix").open = false; $("nextBtn").focus(); });
   $("chatMusic").addEventListener("click", () => $("musicBtn").click());
   document.querySelector(".fix").addEventListener("toggle", () => clearTimeout(chatTimer));
   function pickFastest() {
@@ -457,6 +492,7 @@ window.TV = (() => {
     list.push({ id: r.song.id, song: `${r.song.title} · ${r.song.artist}`, q: r.song.q, a: r.song.a, reason, video: r.videoId, at: Math.round(deadline(r)), date: new Date().toISOString().slice(0, 10) });
     store.set(REPORT_KEY, list);
     $("reportMsg").innerHTML = `Reported. Thanks! This question won't come up again. <button class="linkbtn inline" id="undoReport" type="button">Undo</button>`;
+    setTimeout(() => { if (document.querySelector(".fix").open && /^Reported/.test($("reportMsg").textContent)) document.querySelector(".fix").open = false; }, 2500);
     $("undoReport").onclick = () => { store.set(REPORT_KEY, reports().filter(x => x.id !== r.song.id)); $("reportMsg").textContent = "Report removed."; renderReports(); };
     renderReports();
   });
@@ -553,12 +589,13 @@ window.TV = (() => {
     const key = store.get(KEY_KEY, ""); if (!key || window.BTL_DEMO) return;
     const cache = store.get(CACHE_KEY, {});
     for (const av of new Set([...players.values()].map(p => p.avatar))) {
-      const s = themeSong(av); if (!s || cache[s.id]?.videoId) continue;
+      const s = themeSong(av); if (!s || cache[s.id]?.dur) continue;
       try {
         const ly = await fetchLyrics(s); if (!ly) continue;
-        const vid = await findVideo(s, ly.duration, key); if (!vid) continue;
-        cache[s.id] = { a: s.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits };
-        cache["v:" + s.title + "|" + s.artist] = vid.id;
+        const known = cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
+        const vid = known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
+        cache[s.id] = { a: s.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
+        cache["v:" + s.title + "|" + s.artist] = vid.id; cache["ok:" + vid.id] = 1;
         store.set(CACHE_KEY, cache);
       } catch {}
     }

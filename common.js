@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "20"; // keep in step with sw.js (btl-v20)
+const APP_VERSION = "21"; // keep in step with sw.js (btl-v21)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -9,6 +9,8 @@ window.BTL = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Outside requests give up after 12 seconds so a stuck connection can't freeze the loading screen.
+  const timed = (signal, ms = 12000) => AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(ms)].filter(Boolean)) : signal;
   const show = id => { document.body.dataset.screen = id; document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); };
 
   // Lyrics text normaliser: lower case, no punctuation, "nothing" == "nothin'", digits as words.
@@ -77,9 +79,24 @@ window.BTL = (() => {
         break;
       }
     }
-    return hits;
+    return contextHits(lines, song, hits);
   }
   const locateAnswer = (lines, song) => locateAll(lines, song)[0] || null;
+  // Keep only the moments that match what the question describes. The answer word can be sung in other
+  // lines too ("snow" all through a Christmas song); those would stop the countdown at the wrong line.
+  // Each moment is scored by how many of the question's own words are sung around it.
+  const CTX_STOP = new Set("what who whom where when why how which does do did is are was were be been and but so or if then than that this these those there here i im me my you youre your he hes him his she shes her they them their we our us it its a an the of to in on at for with from by as up out about into over all just not no yes oh ooh yeah says say sings sing sang wants want will would can could cant wont dont gonna got get gets like one".split(" "));
+  function contextHits(lines, song, hits) {
+    if (!hits || hits.length < 2 || !lines) return hits;
+    const ans = new Set(norm([song.a, ...(song.alt || [])].join(" ")).trim().split(" "));
+    const q = [...new Set(norm(song.q.replace(/^\(.*?\)/, "")).trim().split(" ").filter(w => w.length > 2 && !CTX_STOP.has(w) && !ans.has(w)))];
+    if (!q.length) return hits;
+    // The answer's own line counts double, the line before once (questions often quote the set-up line).
+    const score = h => { const own = norm(lines[h.i]?.text || ""), prev = norm(lines[h.i - 1]?.text || ""); return q.reduce((n, w) => n + (own.includes(" " + w + " ") ? 2 : prev.includes(" " + w + " ") ? 1 : 0), 0); };
+    const scored = hits.map(h => ({ h, s: score(h) })), best = Math.max(...scored.map(x => x.s));
+    if (!best) return hits; // question is all paraphrase: nothing to go on
+    return scored.filter(x => x.s >= Math.ceil(best * 0.75)).map(x => x.h);
+  }
   // Pick when to stop the countdown. With music starting `lead` seconds early, any earlier time
   // the answer is sung must come before the music starts, or it would give the answer away.
   // Among the moments that work, prefer ones well into the song, and vary which one is used.
@@ -93,8 +110,14 @@ window.BTL = (() => {
   async function fetchLyrics(song, signal) {
     const artist = song.artist.replace(/^\*/, "");
     const url = "https://lrclib.net/api/search?" + new URLSearchParams({ track_name: song.title.replace(/\(.*?\)/g, "").trim(), artist_name: artist });
-    const res = await fetch(url, { signal });
-    if (!res.ok) throw new Error("lyrics " + res.status);
+    // The lyrics site turns away quick bursts of requests: wait and try again (up to 4 times) instead of skipping the song.
+    let res = null;
+    for (let t = 0; t < 4; t++) {
+      try { res = await fetch(url, { signal: timed(signal) }); if (res.ok) break; if (res.status < 429 && res.status !== 408) break; }
+      catch (e) { if (signal?.aborted) throw e; res = null; }
+      await sleep(1500 * (t + 1));
+    }
+    if (!res?.ok) throw new Error("lyrics " + (res?.status || "network"));
     const aN = norm(artist).trim();
     const list = (await res.json()).filter(r => r.syncedLyrics && !r.instrumental)
       .sort((a, b) => norm(b.artistName).includes(aN) - norm(a.artistName).includes(aN));
@@ -110,10 +133,20 @@ window.BTL = (() => {
   // ---------- YouTube search (needs the user's key) ----------
   const isoSecs = iso => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || ""); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
   async function ytGet(path, params, signal) {
-    const r = await fetch("https://www.googleapis.com/youtube/v3/" + path + "?" + new URLSearchParams(params), { signal });
+    const r = await fetch("https://www.googleapis.com/youtube/v3/" + path + "?" + new URLSearchParams(params), { signal: timed(signal) });
     const j = await r.json();
-    if (j.error) throw Object.assign(new Error(j.error.message), { yt: j.error.errors?.[0]?.reason || "error" });
+    if (j.error) {
+      let yt = j.error.errors?.[0]?.reason || "error";
+      // A used-up daily search limit comes back as 429 / rateLimitExceeded, not only quotaExceeded.
+      if (j.error.code === 429 || /quota|rateLimit|dailyLimit/i.test(yt) || j.error.status === "RESOURCE_EXHAUSTED") yt = "quotaExceeded";
+      throw Object.assign(new Error(j.error.message), { yt });
+    }
     return j;
+  }
+  async function checkVideo(id, wantDur, key, signal) {
+    const vj = await ytGet("videos", { part: "contentDetails,status", id, key }, signal);
+    const it = vj.items?.[0];
+    return !!it && it.status?.embeddable !== false && (!wantDur || Math.abs(isoSecs(it.contentDetails.duration) - wantDur) <= 5);
   }
   async function findVideo(song, wantDur, key, signal) {
     const q = `${song.artist.replace(/^\*/, "")} ${song.title} audio`;
@@ -121,6 +154,7 @@ window.BTL = (() => {
     const ids = (sj.items || []).map(i => i.id.videoId).filter(Boolean);
     if (!ids.length) return null;
     const vj = await ytGet("videos", { part: "contentDetails,status,snippet", id: ids.join(","), key }, signal);
+    const nameWords = norm(song.title.replace(/\(.*?\)/g, "")).trim().split(" ").filter(w => w.length > 2 && !["the", "and", "you", "your"].includes(w)).slice(0, 3);
     const bad = /\b(live|cover|remix|karaoke|instrumental|sped|slowed|8d|nightcore|reaction|acoustic|tutorial|extended)\b/i;
     return (vj.items || []).filter(it => it.status?.embeddable).map(it => {
       const dur = isoSecs(it.contentDetails.duration), title = it.snippet.title, ch = it.snippet.channelTitle || "";
@@ -130,7 +164,11 @@ window.BTL = (() => {
       if (/lyric/i.test(title)) score -= 15;          // would show the answer
       if (/official (music )?video/i.test(title)) score -= 4; // often adds intros
       return { id: it.id, title, dur, score };
-    }).sort((a, b) => b.score - a.score)[0] || null;
+    })
+      // Accuracy over speed: a different recording (other length) has different timing, and a video without
+      // the song's name in its title may be a compilation or another song. Skip those; the game picks another song.
+      .filter(v => (!wantDur || Math.abs(v.dur - wantDur) <= 5) && nameWords.filter(w => norm(v.title).includes(" " + w + " ")).length >= Math.ceil(nameWords.length / 2))
+      .sort((a, b) => b.score - a.score)[0] || null;
   }
 
   // ---------- small extras ----------
@@ -149,7 +187,7 @@ window.BTL = (() => {
   async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wake) { wake = null; keepAwake(); } });
 
-  return { $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, pickHit, fetchLyrics, findVideo, isoSecs, tone, keepAwake };
+  return { $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
 })();
 
 // Home screen routing

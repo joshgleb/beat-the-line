@@ -75,7 +75,7 @@
       </form>
       <div id="tvAv" class="av-grid small"></div>
     </div>
-    <div class="card">
+    <div class="card" id="setCard">
       <h2>Game</h2>
       <label class="field">Who's playing
         <select id="mode"><option value="adults">Grown-ups</option><option value="kids">Kids</option></select>
@@ -87,7 +87,7 @@
         <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
       </label>
       <label class="field" id="levelField">Level
-        <select id="level"><option value="1">Easy: the big hooks</option><option value="2">Medium: other chorus lines</option><option value="3">Hard: verses and deep cuts</option><option value="4">Mixtape: a bit of everything</option></select>
+        <select id="level"><option value="1">Easy: the big hooks</option><option value="2">Medium: a bit trickier</option><option value="3">Hard: deeper lines</option><option value="4">Mixtape: a bit of everything</option></select>
       </label>
       <label class="field">Rounds
         <select id="roundCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
@@ -128,10 +128,12 @@
         </ol>
       </details>
       </div>
+      <button id="setDone" class="btn small set-done" type="button">Done</button>
     </div>
   </div>
   <div class="start-bar">
     <button id="startGame" class="btn big">Start game</button>
+    <button id="setBtn" class="set-btn" type="button"><span id="setSummary"></span><b>Settings</b></button>
     <p id="setupMsg" class="muted small"></p>
     <p class="muted small">The code stays the same each time, so players who've joined before get back in on their own.</p>
     <button class="linkbtn" data-home type="button">This device is a player instead</button>
@@ -212,6 +214,7 @@
           <button class="btn tiny ghost" data-report="other">Something else…</button>
         </div>
         <p id="reportMsg" class="muted small"></p>
+        <button id="fixClose" class="btn small fix-close" type="button">Close</button>
       </details>
     </div>
 
@@ -247,16 +250,22 @@
 <!-- PHONE: join -->
 <section id="pjoin" class="screen phone">
   <h1 class="phone-brand">Beat the Line</h1>
-  <form id="joinForm" class="card stack">
-    <label class="field">Game code
-      <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
-    </label>
-    <label class="field">Your name
-      <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
-    </label>
-    <p class="field-label">Pick your character</p>
-    <div id="joinAv" class="av-grid"></div>
-    <button class="btn big" type="submit">Join</button>
+  <form id="joinForm" class="card stack" data-step="1">
+    <div class="step1">
+      <label class="field">Game code
+        <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
+      </label>
+      <label class="field">Your name
+        <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
+      </label>
+      <button class="btn big" type="submit">Next</button>
+    </div>
+    <div class="step2">
+      <p class="pick-title">Pick your character<small id="joinWho"></small></p>
+      <div id="joinAv" class="av-grid"></div>
+      <button class="btn big" type="submit">Join the game</button>
+      <button id="joinBack" class="linkbtn" type="button">Back</button>
+    </div>
     <p id="joinMsg" class="muted small"></p>
   </form>
   <button class="linkbtn" data-home type="button">This device is the TV instead</button>
@@ -280,6 +289,7 @@
 
     <div id="pChoices" class="choice-grid phone-choices" hidden></div>
     <p id="pStatus" class="pstatus"></p>
+    <div id="pPickBox" class="p-pick" hidden><p>Tap to change your character<small>Tap yours to make it dance on the TV</small></p><div id="pPick" class="av-grid"></div></div>
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
     <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
   </div>
@@ -307,6 +317,7 @@
 <script src="songs-eighties.js"></script>
 <script src="songs-rock.js"></script>
 <script src="songs-screen.js"></script>
+<script src="songs-levels.js"></script>
 <script src="avatars.js"></script>
 <script src="net.js"></script>
 <script src="common.js"></script>

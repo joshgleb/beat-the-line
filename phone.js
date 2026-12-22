@@ -16,11 +16,29 @@ window.Phone = (() => {
     $("joinName").value = store.get(NAME_KEY, "");
     avatar = AV.isValid(store.get("btl-avatar", "")) || AV.random();
     AV.picker($("joinAv"), avatar, id => { avatar = id; store.set("btl-avatar", id); });
-    if ((c || auto) && $("joinCode").value && $("joinName").value) connect();
+    step(1);
+    // Reopening the app mid-game: rejoin quietly. Scanning the code: pick a character every time.
+    // (this tab already joined this game, e.g. the page reloaded: rejoin quietly too)
+    const sameTab = c && sessionStorage.getItem("btl-joined") === c.toUpperCase();
+    if ((auto || sameTab) && $("joinCode").value && $("joinName").value) connect();
+    else if (c && $("joinName").value) step(2);
     else ($("joinCode").value ? $("joinName") : $("joinCode")).focus();
   }
-
-  $("joinForm").addEventListener("submit", e => { e.preventDefault(); auto = false; connect(); });
+  function step(n) {
+    $("joinForm").dataset.step = n; $("joinMsg").textContent = "";
+    if (n === 2) $("joinWho").textContent = `${$("joinName").value.trim()} · game ${$("joinCode").value.trim().toUpperCase()}`;
+  }
+  $("joinBack").addEventListener("click", () => step(1));
+  $("joinForm").addEventListener("submit", e => {
+    e.preventDefault(); auto = false;
+    if ($("joinForm").dataset.step === "1") {
+      const code = $("joinCode").value.trim(), name = $("joinName").value.trim();
+      if (code.length !== 4) { $("joinMsg").textContent = "The code is the 4 letters on the TV."; return; }
+      if (!name) { $("joinMsg").textContent = "Add your name."; $("joinName").focus(); return; }
+      $("joinName").blur(); return step(2);
+    }
+    connect();
+  });
   function connect() {
     code = $("joinCode").value.trim().toUpperCase();
     const name = $("joinName").value.trim();
@@ -34,6 +52,7 @@ window.Phone = (() => {
     link = Net.join(code, {
       onOpen(c) {
         conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
+        try { sessionStorage.setItem("btl-joined", code); } catch {}
         c.send({ t: "hello", name, cid, avatar });
         c.onData(onState);
         c.onClose(lost);
@@ -98,6 +117,16 @@ window.Phone = (() => {
       pc.innerHTML = key ? s.choices.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
     }
 
+    const pick = s.phase === "lobby" || s.phase === "end";
+    $("pPickBox").hidden = !pick;
+    if (pick && $("pPick").dataset.av !== s.you.avatar) {
+      $("pPick").dataset.av = s.you.avatar;
+      // Tap a new character to switch; tap your own to make it dance on the TV.
+      AV.picker($("pPick"), s.you.avatar, id => {
+        if (id === avatar) { conn?.send({ t: "emote" }); return; }
+        avatar = id; store.set("btl-avatar", id); conn?.send({ t: "avatar", avatar: id }); navigator.vibrate?.(20);
+      });
+    }
     switch (s.phase) {
       case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
       case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
