@@ -126,6 +126,17 @@
         </div>
         <p class="muted small">Send them to whoever's fixing the questions, like pasting them into your chat with Claude.</p>
       </details>
+      <details id="amBox" class="am-box">
+        <summary>Apple Music <span id="amStatus" class="am-status"></span></summary>
+        <p class="muted small">Pick the key file you downloaded from Apple (its name ends in .p8). It stays on this phone: the game makes a sign-in pass from it and saves only that.</p>
+        <input id="amFile" type="file">
+        <div class="row">
+          <input id="amKeyId" placeholder="Key ID" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <input id="amTeam" placeholder="Team ID" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <button id="amMake" class="btn small" type="button">Connect Apple Music</button>
+        <p id="amMsg" class="muted small"></p>
+      </details>
       <div id="keyBox">
       <h2 class="mt">YouTube key</h2>
       <div class="row">

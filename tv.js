@@ -23,7 +23,7 @@ window.TV = (() => {
     $("lead").value = String(prefs.lead);
     $("level").value = String(prefs.level);
     $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; $("cat").value = prefs.cat; modeUi();
-    keyStatus(); renderReports();
+    keyStatus(); amStatus(); renderReports();
     loadYouTube();
     if (!game) setupFirst();
     if (hosting) return;
@@ -163,6 +163,37 @@ window.TV = (() => {
   $("level").addEventListener("change", savePrefs);
   $("roundCount").addEventListener("change", savePrefs);
   $("lead").addEventListener("change", savePrefs);
+  // ---------- Apple Music: sign a developer token on this phone from the .p8 key (the key itself is never saved or sent) ----------
+  const AM_KEY = "btl-amtoken";
+  function amStatus() {
+    const t = store.get(AM_KEY, null), ok = t?.token && t.exp > Date.now() / 1000 + 86400;
+    $("amStatus").textContent = ok ? `connected ✓ until ${new Date(t.exp * 1000).toLocaleDateString()}` : "";
+  }
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const b64uText = s => b64u(new TextEncoder().encode(s));
+  async function makeAmToken(pem, kid, iss) {
+    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    const iat = Math.floor(Date.now() / 1000), exp = iat + 15777000; // Apple's longest: about 6 months
+    const body = b64uText(JSON.stringify({ alg: "ES256", kid })) + "." + b64uText(JSON.stringify({ iss, iat, exp }));
+    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(body));
+    return { token: body + "." + b64u(sig), exp };
+  }
+  $("amMake").addEventListener("click", async () => {
+    const f = $("amFile").files[0], kid = $("amKeyId").value.trim().toUpperCase(), iss = $("amTeam").value.trim().toUpperCase(), msg = $("amMsg");
+    if (!f) return msg.textContent = "Pick the .p8 key file first.";
+    if (!/^[A-Z0-9]{10}$/.test(kid) || !/^[A-Z0-9]{10}$/.test(iss)) return msg.textContent = "The Key ID and Team ID are each 10 letters and numbers.";
+    let t;
+    try { t = await makeAmToken(await f.text(), kid, iss); }
+    catch { return msg.textContent = "That file didn't work. Pick the .p8 key file you downloaded from Apple."; }
+    msg.textContent = "Checking with Apple…";
+    try {
+      const r = await fetch("https://api.music.apple.com/v1/catalog/us/search?types=songs&limit=1&term=wannabe", { headers: { Authorization: "Bearer " + t.token } });
+      if (r.status === 401 || r.status === 403) return msg.textContent = "Apple didn't accept it. Check the Key ID and Team ID, and that the key has MusicKit turned on.";
+      store.set(AM_KEY, t); msg.textContent = r.ok ? "Apple Music is connected and working ✓ You can delete the key file now if you like." : "Saved. Apple's check didn't answer properly, so we'll try again when the game uses it.";
+    } catch { store.set(AM_KEY, t); msg.textContent = "Saved, but Apple couldn't be reached to check it. It'll be checked when the game uses it."; }
+    $("amFile").value = ""; amStatus();
+  });
   function keyStatus() {
     const has = !!store.get(KEY_KEY, "");
     $("keyStatus").textContent = has ? "YouTube key saved on this device ✓" : "No key saved yet.";

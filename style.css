@@ -1069,3 +1069,8 @@ body:has(#bonus[data-phase=bonus]:not([hidden])) #miniScores{display:none}
   #end .final li{padding:6px 14px}
 }
 .bonus .seconds{background:#0006;border-radius:14px;padding:2px 12px;margin-left:14px}
+.am-box{margin:10px 0}
+.am-box summary{font-weight:800;cursor:pointer}
+.am-status{color:var(--teal);font-weight:700;font-size:14px;margin-left:6px}
+.am-box input[type=file]{width:100%;margin:6px 0;font-size:14px}
+.am-box .row{gap:8px;margin-bottom:8px}
