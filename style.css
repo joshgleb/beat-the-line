@@ -718,7 +718,7 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   #home.active{justify-content:center;gap:6px;padding-top:max(8px,env(safe-area-inset-top))}
   #home .brand{margin:0}
   #home .brand h1{font-size:clamp(28px,11vh,48px);text-shadow:3px 3px 0 var(--pink),5px 5px 0 #0008}
-  #home .tag{margin:4px 0 0;font-size:clamp(12px,3.4vh,15px)}
+  #home .tag{margin:16px 0 0;font-size:clamp(12px,3.4vh,15px)}
   #home .ask{font-size:clamp(16px,5vh,22px);margin:4px 0 0}
   #home .ask + .muted{margin:0;font-size:12px}
   #home .choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:980px}
@@ -911,8 +911,17 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .lk.hero.fire::after{content:'';position:absolute;inset:calc(var(--u)*-9);border-radius:22px;z-index:-1;background:conic-gradient(from 0deg,#ff7a00,#ffd23f,#ff2d55,#ff7a00,#ffd23f,#ff2d55,#ff7a00);filter:blur(9px);opacity:.9;animation:lkFire 1.4s linear infinite}
 @keyframes lkFire{to{filter:blur(9px) hue-rotate(40deg)}}
 .reveal-av:has(.lk){width:auto;height:auto;display:grid;place-items:center}
-.lk.champ{--s:min(200px,34vh);animation:lkHero 1s cubic-bezier(.2,1.3,.4,1)}
-.lk.podium{--s:min(96px,17vh)}
+.lk.lk-first{--s:min(200px,30vh);animation:lkHero 1s cubic-bezier(.2,1.3,.4,1)}
+.lk.lk-place{--s:min(96px,15vh)}
+/* sideways: the podium gets whatever height is left between the title and the buttons, and the pictures fit inside it */
+@media (orientation:landscape) and (max-height:620px){
+  #end > .podium{container-type:size;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:visible;height:100%}
+  #end .stands{align-items:flex-end}
+  .lk.lk-first{--s:min(190px,calc((100cqh - 112px) / 1.45),36vw)}
+  .lk.lk-place{--s:min(100px,calc((100cqh - 112px) / 1.45 * .55))}
+  .lk-xmas.lk-first{--s:min(190px,calc((100cqh - 120px) / 1.3))}
+  #end .stand .lk{margin-bottom:4px}
+}
 .stand .lk{margin:0 auto 6px}
 /* lobby stage */
 /* the stage: the fewer players, the bigger everyone is */
@@ -981,3 +990,15 @@ body.lookup::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   background:#150832fa;border:2px solid var(--pink);border-radius:22px;box-shadow:0 0 0 100vmax #0009;padding:14px 18px}
 #lobby .tv-look[hidden]{display:none !important}
 @media (orientation:landscape) and (max-height:620px){ #lobby .tv-look{display:grid} }
+#lobby #tvAv{display:none}
+/* last seconds: "Here it comes" gets the top bar to itself */
+body.incoming #roundNo{opacity:0;transition:opacity .3s}
+body.incoming #songInfo{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;z-index:5}
+/* final scores: leave room for the victory-song card in the top corner */
+@media (orientation:landscape) and (max-height:620px){ body.np #end > .final{margin-top:70px;max-height:calc(100% - 70px)} }
+@media (orientation:landscape) and (max-height:620px){
+  #end .final:has(li:nth-child(6)) li{padding:1px 14px;font-size:clamp(13px,3.6vh,17px);min-height:0}
+  #end .final:has(li:nth-child(6)) .lk-thumb.av{width:24px}
+  #end .final:has(li:nth-child(6)){gap:3px}
+}
+@media (orientation:landscape) and (max-height:620px){ #pgame #pFig .lk{--s:min(120px,24vh)} }

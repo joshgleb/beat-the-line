@@ -500,6 +500,7 @@ window.TV = (() => {
   function pickFastest() {
     const right = [...game.answers.values()].filter(a => a.ok).sort((a, b) => b.left - a.left);
     game.fastest = right[0]?.id || null;
+    game.rounds[game.idx].fastest = game.fastest;
     const p = players.get(game.fastest);
     $("revealWho").textContent = p ? `${p.name} was fastest!` : "Nobody got it";
     $("revealAv").innerHTML = p ? LOOK.card(p, themeName(), "hero" + ((p.streak || 0) >= 2 ? " fire" : ""), false) : "";
@@ -584,7 +585,7 @@ window.TV = (() => {
     $("miniScores").innerHTML = ranked().map(p => {
       const a = game?.answers?.get(p.id), live = game?.phase === "live";
       const state = game?.phase === "reveal" && a ? (a.ok ? (game.fastest === p.id ? "win" : "move") : "out") : "";
-      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${p.photo ? LOOK.thumb(p, themeName(), "mini " + state) : AV.full(p.avatar, state, LOOK.propSvg(themeName(), p.prop))}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
+      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${LOOK.thumb(p, themeName(), "mini " + state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
     }).join("");
   }
   // a player's character does its signature move (tapped on their phone)
@@ -607,7 +608,7 @@ window.TV = (() => {
     document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused"); nowPlaying(null);
     const list = ranked(), top = list[0];
     // podium: 2nd, 1st, 3rd
-    const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "champ" : "podium")}<div class="block">${place}</div></div>` : "";
+    const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "lk-first" : "lk-place")}<div class="block">${place}</div></div>` : "";
     $("podium").innerHTML = top ? `<div class="stands">${stand(list[1], 2)}${stand(top, 1)}${stand(list[2], 3)}</div><p class="champ">${esc(top.name)} wins!</p>` : "";
     $("finalScores").innerHTML = list.map((p, i) => `<li style="--i:${i}"><span class="who">${LOOK.thumb(p, themeName(), "av md")}${esc(p.name)}</span><span class="count" data-to="${p.score}">0</span></li>`).join("");
     game.phase = "end"; updateTvAnswer(); broadcast();
@@ -651,7 +652,7 @@ window.TV = (() => {
       const s = themeSong(av); if (!s || cache[s.id]?.dur) continue;
       try {
         const ly = await fetchLyrics(s); if (!ly) continue;
-        const known = cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
+        const known = window.VIDEOS?.[s.title + "|" + s.artist] || cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
         const vid = known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
         cache[s.id] = { a: s.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
         cache["v:" + s.title + "|" + s.artist] = vid.id; cache["ok:" + vid.id] = 1;
@@ -660,8 +661,15 @@ window.TV = (() => {
     }
   }
   function playVictory(p) {
-    const s = themeSong(p.avatar), c = s && store.get(CACHE_KEY, {})[s.id], y = Y();
-    if (!c?.videoId || !y?.loadVideoById) return;
+    const y = Y(); if (!y?.loadVideoById) return;
+    let s = themeSong(p.avatar), c = s && store.get(CACHE_KEY, {})[s.id];
+    if (!c?.videoId && game?.rounds.length) {
+      // No walk-off track found yet (e.g. the day's YouTube searches ran out): replay the chorus of a song from this game,
+      // the last one the winner got fastest, or else the final round's song.
+      const r = [...game.rounds].reverse().find(x => x.fastest === p.id) || game.rounds[game.rounds.length - 1];
+      s = r.song; c = r;
+    }
+    if (!c?.videoId) return;
     const hook = (c.hits || [c])[0]?.at || 30;
     y.setVolume(100); y.loadVideoById({ videoId: c.videoId, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
