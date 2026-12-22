@@ -247,7 +247,7 @@ window.TV = (() => {
     players.forEach(p => { p.score = 0; p.streak = 0; });
     store.set("btl-recent", [...rounds.map(r => r.song.id), ...store.get("btl-recent", [])].slice(0, 60));
     if (prefs.level === 4) rounds.splice(0, rounds.length, ...shuffle(rounds));
-    game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
+    game = { rounds, kids, mc: kids || prefs.answer === "mc", idx: 0, bonusAt: bonusSlots(rounds.length), bonusDone: new Set(), trivia: pickTrivia(), note: problem || (rounds.length < want ? `Found ${rounds.length} songs this time.` : "") };
     show("round");
     setupRound();
     ensureThemes();
@@ -307,7 +307,7 @@ window.TV = (() => {
   const deadline = r => r.at + nudge(r);
   const cur = () => game.rounds[game.idx];
 
-  function panel(name) { for (const id of ["ready", "live", "reveal", "chat"]) $(id).hidden = id !== name; }
+  function panel(name) { for (const id of ["ready", "live", "reveal", "chat", "bonus"]) $(id).hidden = id !== name; }
 
   const isDouble = () => game.rounds.length > 1 && game.idx === game.rounds.length - 1;
   const WIN = 500, SPEED = 500, WRONG = -250;
@@ -316,7 +316,7 @@ window.TV = (() => {
     stopAll();
     const r = cur();
     Object.assign(game, { phase: "ready", answers: new Map(), fastest: null, prevRank: rankMap() });
-    document.body.classList.remove("revealing", "playing", "incoming", "chatting"); nowPlaying(null);
+    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "bonusing"); nowPlaying(null);
     $("roundNo").textContent = `Round ${game.idx + 1} of ${game.rounds.length}` + (isDouble() ? " · Double points!" : "");
     $("songInfo").textContent = game.note || ""; game.note = "";
     $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
@@ -402,6 +402,8 @@ window.TV = (() => {
   function onPlayerMsg(p, m) {
     if (m.t === "answer") answer(p, m.text);
     else if (m.t === "emote") emote(p);
+    else if (m.t === "bet") placeBet(p, m.amount);
+    else if (m.t === "pick") pickBonus(p, m.text);
     else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; renderPlayers(); broadcast(); } // new character between games
     else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
       if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
@@ -583,9 +585,11 @@ window.TV = (() => {
   const ranked = () => [...players.values()].sort((a, b) => b.score - a.score);
   function renderMini() {
     $("miniScores").innerHTML = ranked().map(p => {
-      const a = game?.answers?.get(p.id), live = game?.phase === "live";
-      const state = game?.phase === "reveal" && a ? (a.ok ? (game.fastest === p.id ? "win" : "move") : "out") : "";
-      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${LOOK.thumb(p, themeName(), "mini " + state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
+      const a = game?.answers?.get(p.id), ph = game?.phase, b = game?.bonus;
+      const isIn = (ph === "live" && a) || (ph === "bet" && b.bets.has(p.id)) || (ph === "trivia" && b.picks.has(p.id));
+      const br = ph === "bonus" && b.res.get(p.id);
+      const state = ph === "reveal" && a ? (a.ok ? (game.fastest === p.id ? "win" : "move") : "out") : br ? (br.ok ? "move" : br.pick ? "out" : "") : "";
+      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${isIn ? "in" : ""}">${LOOK.thumb(p, themeName(), "mini " + state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${isIn ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
     }).join("");
   }
   // a player's character does its signature move (tapped on their phone)
@@ -600,12 +604,13 @@ window.TV = (() => {
   function nextRound() {
     stopAll(); Y()?.pauseVideo?.();
     if (!game) return;
+    if (game.phase === "reveal" && game.bonusAt.has(game.idx) && !game.bonusDone.has(game.idx)) return startBonus();
     if (++game.idx >= game.rounds.length) return endGame();
     setupRound();
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
-    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused"); nowPlaying(null);
+    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused", "bonusing"); nowPlaying(null);
     const list = ranked(), top = list[0];
     // podium: 2nd, 1st, 3rd
     const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "lk-first" : "lk-place")}<div class="block">${place}</div></div>` : "";
@@ -616,6 +621,114 @@ window.TV = (() => {
     countUp(); fanfare(); confetti(140); setTimeout(() => game?.phase === "end" && confetti(100), 2600);
     if (top) playVictory(top);
   }
+
+  // ---------- lightning round: bet on a quick trivia question about a song from the category ----------
+  const BET_SECS = 20, PICK_SECS = 15;
+  let bonusTimer = 0;
+  // two per ten songs: after rounds 4, 8, 12, 16 (never right before the final double-points round's reveal)
+  function bonusSlots(n) { const s = new Set(); for (let k = 1; k <= Math.floor(n / 5); k++) if (4 * k < n) s.add(4 * k - 1); return s; }
+  function pickTrivia() {
+    const pool = window.TRIVIA?.[themeName()] || window.TRIVIA?.main || [], recent = store.get("btl-trivia-recent", []);
+    const list = [...shuffle(pool.filter(t => !recent.includes(t.id))), ...shuffle(pool.filter(t => recent.includes(t.id)))];
+    return list;
+  }
+  const round50 = n => Math.round(n / 50) * 50;
+  const maxBet = p => Math.max(500, round50(Math.max(0, p.score) / 2));
+  const betOptions = p => { const m = maxBet(p); return [...new Set([0, round50(m / 5), round50(m / 2), m])]; };
+  function startBonus() {
+    game.bonusDone.add(game.idx);
+    const t = game.trivia.shift();
+    if (!t) return nextRound();
+    store.set("btl-trivia-recent", [t.id, ...store.get("btl-trivia-recent", []).filter(x => x !== t.id)].slice(0, 40));
+    game.bonus = { t, bets: new Map(), picks: new Map(), res: new Map(), choices: shuffle([t.a, ...t.c]) };
+    game.phase = "bet";
+    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused"); document.body.classList.add("bonusing");
+    nowPlaying(null);
+    panel("bonus"); $("roundNo").textContent = ""; $("songInfo").textContent = "";
+    bonusMusic(t);
+    [660, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.07, "square", 0.08), i * 70)); // zap
+    renderBonus(); renderMini(); broadcast();
+    bonusClock(BET_SECS, askBonus);
+  }
+  function bonusMusic(t) { // the song the question is about plays softly underneath, if it has been found before
+    const y = Y(), cache = store.get(CACHE_KEY, {}), k = t.song + "|" + t.artist;
+    const s = allSongs().find(x => x.title === t.song && x.artist === t.artist), c = s && cache[s.id];
+    const vid = window.VIDEOS?.[k] || cache["v:" + k] || c?.videoId;
+    if (!vid || !y?.loadVideoById) return;
+    y.setVolume(45); y.loadVideoById({ videoId: vid, startSeconds: Math.max(0, ((c?.hits || [c])[0]?.at || 45) - 15) });
+    nowPlaying("Now playing", { title: t.song, artist: t.artist });
+  }
+  function bonusClock(secs, done) {
+    clearInterval(bonusTimer);
+    const end = Date.now() + secs * 1000; let last = -1;
+    const step = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); }
+      if (!left) { clearInterval(bonusTimer); done(); }
+    };
+    bonusTimer = setInterval(step, 200); step();
+  }
+  function placeBet(p, amount) {
+    const b = game?.bonus; if (game?.phase !== "bet" || b.bets.has(p.id)) return;
+    amount = Math.round(+amount || 0); if (!betOptions(p).includes(amount)) amount = Math.max(0, Math.min(maxBet(p), amount));
+    b.bets.set(p.id, amount); tone(520, .06, "sine", .12);
+    renderBonus(); renderMini(); broadcast();
+    if (b.bets.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "bet" && askBonus(), 700); }
+  }
+  function askBonus() {
+    if (game?.phase !== "bet") return;
+    game.phase = "trivia";
+    tone(880, 0.08, "sine", 0.12);
+    renderBonus(); renderMini(); broadcast();
+    bonusClock(PICK_SECS, revealBonus);
+  }
+  function pickBonus(p, text) {
+    const b = game?.bonus; if (game?.phase !== "trivia" || b.picks.has(p.id) || !b.choices.includes(text)) return;
+    b.picks.set(p.id, text); tone(520, .06, "sine", .12);
+    renderBonus(); renderMini(); broadcast();
+    if (b.picks.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "trivia" && revealBonus(), 700); }
+  }
+  function revealBonus() {
+    if (game?.phase !== "trivia") return;
+    const b = game.bonus; game.phase = "bonus"; clearInterval(bonusTimer);
+    for (const p of players.values()) {
+      const bet = b.bets.get(p.id) || 0, pick = b.picks.get(p.id) || null, ok = pick === b.t.a;
+      const pts = ok ? bet : pick && !game.kids ? -bet : 0; // kids never lose points; no answer costs nothing
+      p.score += pts; b.res.set(p.id, { bet, pick, ok, pts });
+    }
+    const winners = [...b.res.values()].filter(r => r.ok).length;
+    if (winners) { fanfare(); confetti(40); } else tone(196, 0.45);
+    renderBonus(); renderMini(); broadcast();
+    $("bonusNext").focus();
+  }
+  function renderBonus() {
+    const b = game.bonus, t = b.t, ph = game.phase, me = players.get("tv");
+    $("bonus").dataset.phase = ph;
+    $("bonusSong").innerHTML = `A question about <b>${esc(t.song)}</b> · ${esc(t.artist)}`;
+    $("bonusQ").textContent = ph === "bet" ? "Place your bets!" : t.q;
+    $("bonusHow").textContent = ph === "bet" ? (game.kids ? "Pick how many points to bet. Get it right and win them. Wrong costs nothing!" : "Bet on your phone. Get it right to win your bet, get it wrong and lose it.") : "";
+    $("bonusChoices").hidden = ph === "bet";
+    if (ph !== "bet") $("bonusChoices").innerHTML = b.choices.map((c, i) => `<button type="button" class="ch ch${i}${ph === "bonus" ? (c === t.a ? " right" : " wrong") : ""}" ${ph === "trivia" && me && !b.picks.has("tv") ? "" : "disabled"} data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("");
+    const hostBet = ph === "bet" && me && !b.bets.has("tv");
+    $("tvBet").hidden = !hostBet;
+    if (hostBet) $("tvBet").innerHTML = `<span>${esc(me.name)}, your bet:</span>` + betOptions(me).map(v => `<button type="button" class="btn small" data-bet="${v}">${v}</button>`).join("");
+    const n = ph === "bet" ? b.bets.size : b.picks.size;
+    $("bonusStatus").textContent = ph === "bet" ? `${n} of ${players.size} bets in` + (me && b.bets.has("tv") ? ` · your bet: ${b.bets.get("tv")} ✓` : "")
+      : ph === "trivia" ? `${n} of ${players.size} locked in` + (me && b.picks.has("tv") ? " · you're locked in ✓" : "") : "";
+    $("bonusTime").hidden = ph === "bonus";
+    $("bonusResults").hidden = $("bonusNext").hidden = ph !== "bonus";
+    if (ph === "bonus") {
+      $("bonusResults").innerHTML = ranked().map(p => {
+        const r = b.res.get(p.id) || { bet: 0, pts: 0 };
+        return `<li class="${r.ok ? "ok" : r.pick ? "no" : "none"}">${LOOK.thumb(p, themeName(), "av sm")}<span class="nm">${esc(p.name)}<small>${r.pick ? (r.ok ? "✓" : "✗") + " bet " + r.bet : "no answer"}</small></span><b class="${r.pts > 0 ? "plus" : r.pts < 0 ? "minus" : ""}">${r.pts > 0 ? "+" : ""}${r.pts || "–"}</b></li>`;
+      }).join("");
+      const left = game.rounds.length - game.idx - 1;
+      $("bonusNext").textContent = left === 1 ? "Final round" : "Next round";
+    }
+  }
+  $("tvBet").addEventListener("click", e => { const v = e.target.closest("[data-bet]"); const p = players.get("tv"); if (v && p) placeBet(p, +v.dataset.bet); });
+  $("bonusChoices").addEventListener("click", e => { const c = e.target.closest("[data-choice]"); const p = players.get("tv"); if (c && !c.disabled && p) pickBonus(p, c.dataset.choice); });
+  $("bonusNext").addEventListener("click", () => nextRound());
 
   // ---------- celebrations ----------
   function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -674,7 +787,7 @@ window.TV = (() => {
     y.setVolume(100); y.loadVideoById({ videoId: c.videoId, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
   }
-  function stopAll() { clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); Y()?.setVolume?.(100); }
+  function stopAll() { clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
 
   $("playBtn").addEventListener("click", startRound);
   $("nextBtn").addEventListener("click", nextRound);
@@ -701,6 +814,13 @@ window.TV = (() => {
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
       if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; }
       if (game) s.kids = game.kids;
+      if (game?.bonus && ["bet", "trivia", "bonus"].includes(game.phase)) {
+        const b = game.bonus;
+        s.round = 0; s.question = game.phase === "bet" ? "How much do you bet?" : b.t.q;
+        s.bonus = { song: `${b.t.song} · ${b.t.artist}`, options: betOptions(p), bet: b.bets.has(p.id) ? b.bets.get(p.id) : null, picked: b.picks.get(p.id) || null };
+        if (game.phase !== "bet") s.bonus.choices = b.choices;
+        if (game.phase === "bonus") { s.bonus.answer = b.t.a; s.bonus.res = b.res.get(p.id); }
+      }
       if (game?.phase === "reveal") {
         s.answer = r.song.a; s.song = `${r.song.title} · ${r.song.artist}`;
         s.fastest = players.get(game.fastest)?.name || "";

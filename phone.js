@@ -125,6 +125,10 @@ window.Phone = (() => {
       const b = document.body; b.classList.remove("lookup"); void b.offsetWidth; b.classList.add("lookup");
     }
     if (s.phase !== "live") document.body.classList.remove("lookup");
+    if (s.phase === "bet" && prev.phase !== "bet") { // lightning round: everyone look up
+      navigator.vibrate?.([60, 40, 60]); [660, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.06, "square", 0.06), i * 70));
+      const b = document.body; b.classList.remove("lookup"); void b.offsetWidth; b.classList.add("lookup");
+    }
     $("pName").textContent = s.you.name;
     const me = { name: s.you.name, avatar: s.you.avatar, prop: s.you.prop, photo: s.you.photo ? photo : null };
     $("pAv").innerHTML = me.photo ? LOOK.thumb(me, s.theme, "av") : AV.svg(s.you.avatar);
@@ -133,7 +137,7 @@ window.Phone = (() => {
     const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = me.photo ? LOOK.card(me, s.theme, "phone-fig " + figState, false) : AV.full(s.you.avatar, figState, LOOK.propSvg(s.theme, s.you.prop)); }
     $("pScore").textContent = s.you.score;
-    $("pRound").textContent = s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
+    $("pRound").textContent = s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     const form = $("pAnswer"), status = $("pStatus");
     status.className = "pstatus";
@@ -143,13 +147,18 @@ window.Phone = (() => {
     if (s.locked) sending = false;
     const mc = canAnswer && !!s.choices;
     form.hidden = !canAnswer || sending || mc;
-    const pc = $("pChoices"), key = mc && !sending ? s.round + s.choices.join("|") : "";
+    const opts = mc && !sending ? s.choices : s.phase === "trivia" && !s.bonus?.picked ? s.bonus.choices : null;
+    const pc = $("pChoices"), key = opts ? s.phase + s.round + opts.join("|") : "";
     pc.hidden = !key;
     if (pc.dataset.key !== key) {
       pc.dataset.key = key;
-      pc.innerHTML = key ? s.choices.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
+      pc.innerHTML = key ? opts.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
     }
 
+    const bets = s.phase === "bet" && s.bonus?.bet == null ? s.bonus.options : null, pb = $("pBets");
+    pb.hidden = !bets;
+    if (bets && pb.dataset.key !== bets.join()) { pb.dataset.key = bets.join(); pb.innerHTML = bets.map((v, i) => `<button type="button" class="btn${i === bets.length - 1 ? " all-in" : " ghost"}" data-bet="${v}">${v ? v : "No bet"}${i === bets.length - 1 ? "<small>max</small>" : ""}</button>`).join(""); }
+    if (!bets) pb.dataset.key = "";
     lookPanel(s);
     switch (s.phase) {
       case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
@@ -165,6 +174,24 @@ window.Phone = (() => {
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}${fire}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
         if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
+        break;
+      }
+      case "bet":
+        status.innerHTML = s.bonus.bet == null
+          ? `A question about <b>${esc(s.bonus.song)}</b><br><small>${s.kids ? "Right wins your bet. Wrong costs nothing!" : "Right wins your bet. Wrong loses it."}</small>`
+          : `Bet locked in: <b>${s.bonus.bet}</b> ✓<br><small>The question is coming…</small>`;
+        if (s.bonus.bet != null) status.classList.add("x");
+        break;
+      case "trivia":
+        if (s.bonus.picked) { status.innerHTML = `Locked in ✓<br><small>Waiting for everyone…</small>`; status.classList.add("x"); }
+        else status.innerHTML = `Tap your answer. Your bet: <b>${s.bonus.bet ?? 0}</b>`;
+        break;
+      case "bonus": {
+        const r = s.bonus.res;
+        const head = !r?.pick ? "No answer" : r.ok ? `Right! +${r.pts}` : r.pts ? `Wrong −${Math.abs(r.pts)}` : "Not this time!";
+        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.bonus.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
+        status.classList.add(r?.ok ? "ok" : r?.pick ? "no" : "x");
+        if (prev.phase !== "bonus") navigator.vibrate?.(r?.ok ? 60 : [80, 60, 80]);
         break;
       }
       case "end":
@@ -183,9 +210,15 @@ window.Phone = (() => {
   // ---------- answering ----------
   $("pChoices").addEventListener("click", e => {
     const b = e.target.closest("[data-choice]");
+    if (b && state.phase === "trivia" && !state.bonus?.picked) { conn?.send({ t: "pick", text: b.dataset.choice }); state.bonus.picked = b.dataset.choice; navigator.vibrate?.(20); return onState(state); }
     if (!b || state.phase !== "live" || state.locked || sending) return;
     navigator.vibrate?.(20);
     submit(b.dataset.choice); onState(state);
+  });
+  $("pBets").addEventListener("click", e => {
+    const b = e.target.closest("[data-bet]");
+    if (!b || state.phase !== "bet" || state.bonus?.bet != null) return;
+    conn?.send({ t: "bet", amount: +b.dataset.bet }); state.bonus.bet = +b.dataset.bet; navigator.vibrate?.(20); onState(state);
   });
   let sending = false;
   $("pAnswer").addEventListener("submit", e => { e.preventDefault(); submit($("pAnswerText").value); });

@@ -235,6 +235,17 @@
       </details>
     </div>
 
+    <div id="bonus" class="bonus" hidden>
+      <p class="bonus-tag"><span class="bolt">⚡ Lightning round</span> <span id="bonusSong" class="bonus-song"></span></p>
+      <div class="bonus-head"><h2 id="bonusQ" class="bonus-q"></h2><span id="bonusTime" class="seconds"></span></div>
+      <p id="bonusHow" class="bonus-how"></p>
+      <div id="bonusChoices" class="choice-grid bonus-choices" hidden></div>
+      <div id="tvBet" class="tv-bet" hidden></div>
+      <p id="bonusStatus" class="muted lock-count"></p>
+      <ul id="bonusResults" class="bonus-results" hidden></ul>
+      <button id="bonusNext" class="btn big" hidden>Next round</button>
+    </div>
+
     <div id="chat" class="chat" hidden>
       <p class="chat-label">Still playing</p>
       <h2 id="chatTitle" class="chat-title"></h2>
@@ -297,6 +308,7 @@
     </form>
 
     <div id="pChoices" class="choice-grid phone-choices" hidden></div>
+    <div id="pBets" class="p-bets" hidden></div>
     <p id="pStatus" class="pstatus"></p>
     <div id="pLook" class="p-look" hidden data-mode="edit">
       <p id="lookTitle" class="look-title">Make your look</p>
@@ -346,6 +358,7 @@
 <script src="songs-screen.js"></script>
 <script src="songs-levels.js"></script>
   <script src="videos.js"></script>
+  <script src="trivia.js"></script>
 <script src="avatars.js"></script>
   <script src="looks.js"></script>
 <script src="net.js"></script>
