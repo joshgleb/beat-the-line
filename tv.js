@@ -1,7 +1,8 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
   const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, keepAwake } = BTL;
-  const REPORT_KEY = "btl-reports", CACHE_KEY = "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
+  const APPLE = !!window.BTL_APPLE; // the Apple Music beta (beta/ folder) shares all of this code
+  const REPORT_KEY = "btl-reports", CACHE_KEY = APPLE ? "btl-am-cache-v1" : "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
 
   const prefs = store.get(PREF_KEY, { rounds: 10, lead: 45, level: 1, v: 2 });
@@ -23,8 +24,8 @@ window.TV = (() => {
     $("lead").value = String(prefs.lead);
     $("level").value = String(prefs.level);
     $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; $("cat").value = prefs.cat; modeUi();
-    keyStatus(); amStatus(); renderReports();
-    loadYouTube();
+    keyStatus(); renderReports();
+    if (APPLE) loadApple(); else loadYouTube();
     if (!game) setupFirst();
     if (hosting) return;
     hosting = true;
@@ -163,37 +164,17 @@ window.TV = (() => {
   $("level").addEventListener("change", savePrefs);
   $("roundCount").addEventListener("change", savePrefs);
   $("lead").addEventListener("change", savePrefs);
-  // ---------- Apple Music: sign a developer token on this phone from the .p8 key (the key itself is never saved or sent) ----------
-  const AM_KEY = "btl-amtoken";
-  function amStatus() {
-    const t = store.get(AM_KEY, null), ok = t?.token && t.exp > Date.now() / 1000 + 86400;
-    $("amStatus").textContent = ok ? `connected ✓ until ${new Date(t.exp * 1000).toLocaleDateString()}` : "";
+  function amStatus() { // Apple Music beta: sign-in status in Settings
+    if (!APPLE) return;
+    const ok = AM.signedIn();
+    $("amAuthStatus").textContent = ok ? "Signed in to Apple Music ✓" : "Not signed in yet. You'll be asked when you start a game.";
+    $("amSignIn").hidden = ok;
   }
-  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const b64uText = s => b64u(new TextEncoder().encode(s));
-  async function makeAmToken(pem, kid, iss) {
-    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), c => c.charCodeAt(0));
-    const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-    const iat = Math.floor(Date.now() / 1000), exp = iat + 15777000; // Apple's longest: about 6 months
-    const body = b64uText(JSON.stringify({ alg: "ES256", kid })) + "." + b64uText(JSON.stringify({ iss, iat, exp }));
-    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(body));
-    return { token: body + "." + b64u(sig), exp };
+  if (APPLE) {
+    document.body.classList.add("apple");
+    $("amAuthBox").hidden = false; $("keyBox").hidden = true;
+    $("amSignIn").addEventListener("click", async () => { try { await AM.signIn(); } catch {} amStatus(); });
   }
-  $("amMake").addEventListener("click", async () => {
-    const f = $("amFile").files[0], kid = $("amKeyId").value.trim().toUpperCase(), iss = $("amTeam").value.trim().toUpperCase(), msg = $("amMsg");
-    if (!f) return msg.textContent = "Pick the .p8 key file first.";
-    if (!/^[A-Z0-9]{10}$/.test(kid) || !/^[A-Z0-9]{10}$/.test(iss)) return msg.textContent = "The Key ID and Team ID are each 10 letters and numbers.";
-    let t;
-    try { t = await makeAmToken(await f.text(), kid, iss); }
-    catch { return msg.textContent = "That file didn't work. Pick the .p8 key file you downloaded from Apple."; }
-    msg.textContent = "Checking with Apple…";
-    try {
-      const r = await fetch("https://api.music.apple.com/v1/catalog/us/search?types=songs&limit=1&term=wannabe", { headers: { Authorization: "Bearer " + t.token } });
-      if (r.status === 401 || r.status === 403) return msg.textContent = "Apple didn't accept it. Check the Key ID and Team ID, and that the key has MusicKit turned on.";
-      store.set(AM_KEY, t); msg.textContent = r.ok ? "Apple Music is connected and working ✓ You can delete the key file now if you like." : "Saved. Apple's check didn't answer properly, so we'll try again when the game uses it.";
-    } catch { store.set(AM_KEY, t); msg.textContent = "Saved, but Apple couldn't be reached to check it. It'll be checked when the game uses it."; }
-    $("amFile").value = ""; amStatus();
-  });
   function keyStatus() {
     const has = !!store.get(KEY_KEY, "");
     $("keyStatus").textContent = has ? "YouTube key saved on this device ✓" : "No key saved yet.";
@@ -211,7 +192,10 @@ window.TV = (() => {
     // Demo: the person holding the device always plays, even if they forgot to tap Join.
     if (window.BTL_DEMO && !players.has("tv")) { if (!$("tvName").value.trim()) $("tvName").value = "You"; $("tvPlayForm").requestSubmit(); }
     if (!players.size) { $("setupMsg").textContent = "No players yet: tap Join or scan the code."; return; }
-    if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; document.body.classList.add("set-open"); return; }
+    if (APPLE) { // full songs need you signed in to Apple Music (otherwise Apple only plays 30-second previews)
+      try { if (!(await AM.signIn())) throw 0; } catch { $("setupMsg").textContent = "Sign in to Apple Music to play full songs. If the sign-in window didn't open, open this page in Safari and try again."; amStatus(); return; }
+      amStatus();
+    } else if (!key && !window.BTL_DEMO) { $("setupMsg").textContent = "Add your YouTube key first."; document.body.classList.add("set-open"); return; }
     $("setupMsg").textContent = "";
     keepAwake();
     document.body.classList.remove("set-open");
@@ -248,12 +232,12 @@ window.TV = (() => {
           const known = ready || cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
           let vid = null;
           // A video found before: confirm it is the right recording with a cheap lookup instead of a new search.
-          if (known && (cache["ok:" + known] || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
+          if (known && (cache["ok:" + known] || APPLE || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
           else if (noSearch) { skip(song, "search limit used up"); continue; }
-          else vid = await findVideo(song, ly.duration, key, loadAbort.signal);
+          else vid = APPLE ? await AM.search(song, ly.duration, loadAbort.signal) : await findVideo(song, ly.duration, key, loadAbort.signal);
           if (!vid) { cache[nokey] = Date.now(); store.set(CACHE_KEY, cache); skip(song, "no matching video"); continue; }
-          cache[vkey] = vid.id; cache["ok:" + vid.id] = 1;
-          c = cache[song.id] = { a: song.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
+          cache[vkey] = vid.id; cache["ok:" + vid.id] = 1; if (vid.art) cache["art:" + vid.id] = vid.art;
+          c = cache[song.id] = { a: song.a, videoId: vid.id, art: cache["art:" + vid.id] || "", lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
           store.set(CACHE_KEY, cache);
         }
         if (c.fail) { skip(song, "failed before"); continue; }
@@ -262,6 +246,7 @@ window.TV = (() => {
         rounds.push({ song, ...c }); used.add(song.title);
       } catch (err) {
         if (err.name === "AbortError") return;
+        if (err.am === 401 || err.am === 403) { problem = "Apple Music didn't accept the game's pass. Tell Claude: it may need a new one."; break; }
         if (err.yt === "quotaExceeded") { noSearch = true; problem = "YouTube's daily search limit is used up, so only songs found in earlier games are available. New ones can be found tomorrow."; continue; }
         if (err.yt === "keyInvalid" || err.yt === "forbidden" || /API key/i.test(err.message)) { problem = "YouTube didn't accept the key. Check it was copied fully and YouTube Data API v3 is enabled."; break; }
         console.warn(song.title, err); skip(song, "error " + err.message);
@@ -320,13 +305,20 @@ window.TV = (() => {
     const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
     yt = "loading";
   }
+  function loadApple() {
+    if (yt || window.BTL_DEMO) return;
+    yt = "loading";
+    AM.load().then(() => { yt = AM.player(onError); ytReady = true; amStatus(); })
+      .catch(() => { yt = null; $("setupMsg").textContent = "Apple Music didn't load. Check the internet, then close and reopen the app."; });
+  }
+  if (APPLE) $("playerWrap").addEventListener("click", () => Y()?.playVideo());
   function setPlayer(p) { yt = p; ytReady = true; } // used by preview mode
   const Y = () => (ytReady && typeof yt === "object" ? yt : null);
   function onError() {
     const r = game?.rounds[game.idx];
     if (r) { const cache = store.get(CACHE_KEY, {}); delete cache[r.song.id]; store.set(CACHE_KEY, cache); }
     stopAll();
-    $("songInfo").textContent = "That video wouldn't play. Skipping…";
+    $("songInfo").textContent = APPLE ? "That song wouldn't play. Skipping…" : "That video wouldn't play. Skipping…";
     setTimeout(nextRound, 1500);
   }
   function checkPlaying() {
@@ -356,7 +348,7 @@ window.TV = (() => {
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
-    Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start });
+    Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
     renderMini(); updateTvAnswer(); broadcast();
     $("playBtn").focus();
   }
@@ -686,7 +678,7 @@ window.TV = (() => {
     const s = allSongs().find(x => x.title === t.song && x.artist === t.artist), c = s && cache[s.id];
     const vid = window.VIDEOS?.[k] || cache["v:" + k] || c?.videoId;
     if (!vid || !y?.loadVideoById) return;
-    y.setVolume(45); y.loadVideoById({ videoId: vid, startSeconds: Math.max(0, ((c?.hits || [c])[0]?.at || 45) - 15) });
+    y.setVolume(45); y.loadVideoById({ videoId: vid, art: cache["art:" + vid] || c?.art, startSeconds: Math.max(0, ((c?.hits || [c])[0]?.at || 45) - 15) });
     nowPlaying("Now playing", { title: t.song, artist: t.artist });
   }
   function bonusClock(secs, done) {
@@ -790,15 +782,16 @@ window.TV = (() => {
   const THEME = { popstar: "bomt", boyband: "everybody", girlpower: "wannabe", neonkid: "groove", grunge: "whatsup", hammer: "canttouch" };
   const themeSong = avatar => window.SONGS.find(s => s.id === THEME[avatar]);
   async function ensureThemes() { // look up victory songs for the characters in this game (once; saved after)
-    const key = store.get(KEY_KEY, ""); if (!key || window.BTL_DEMO) return;
+    const key = store.get(KEY_KEY, ""); if ((!key && !APPLE) || window.BTL_DEMO) return;
     const cache = store.get(CACHE_KEY, {});
     for (const av of new Set([...players.values()].map(p => p.avatar))) {
       const s = themeSong(av); if (!s || cache[s.id]?.dur) continue;
       try {
         const ly = await fetchLyrics(s); if (!ly) continue;
         const known = window.VIDEOS?.[s.title + "|" + s.artist] || cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
-        const vid = known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
-        cache[s.id] = { a: s.a, videoId: vid.id, lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
+        const vid = APPLE ? (known ? { id: known } : await AM.search(s, ly.duration)) : known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
+        if (vid.art) cache["art:" + vid.id] = vid.art;
+        cache[s.id] = { a: s.a, videoId: vid.id, art: cache["art:" + vid.id] || "", lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
         cache["v:" + s.title + "|" + s.artist] = vid.id; cache["ok:" + vid.id] = 1;
         store.set(CACHE_KEY, cache);
       } catch {}
@@ -815,7 +808,7 @@ window.TV = (() => {
     }
     if (!c?.videoId) return;
     const hook = (c.hits || [c])[0]?.at || 30;
-    y.setVolume(100); y.loadVideoById({ videoId: c.videoId, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
+    y.setVolume(100); y.loadVideoById({ videoId: c.videoId, art: c.art, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
   }
   function stopAll() { clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }

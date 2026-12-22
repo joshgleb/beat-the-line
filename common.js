@@ -187,7 +187,7 @@ window.BTL = (() => {
   async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wake) { wake = null; keepAwake(); } });
 
-  return { $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
+  return { timed, $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
 })();
 
 // Home screen routing
@@ -206,7 +206,7 @@ window.BTL = (() => {
   });
   document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => { BTL.store.set("btl-role", ""); location.href = location.pathname + (Net.local ? "?local=1" : ""); }));
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    navigator.serviceWorker.register((window.BTL_ROOT || "") + "sw.js", { updateViaCache: "none" }).then(reg => {
       // check for a new version whenever the app comes back to the front
       document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
