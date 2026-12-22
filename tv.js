@@ -152,7 +152,7 @@ window.TV = (() => {
         if (window.BTL_DEMO) c = demoRound(song);
         else if (!c || c.a !== song.a || (!c.fail && !c.dur) || (c.fail && Date.now() - (c.when || 0) > 14 * 864e5)) {
           // (saves from before the video length check are checked again; songs that failed are retried after two weeks)
-          if (noSearch && !cache["v:" + song.title + "|" + song.artist]) { skip(song, "search limit used up"); continue; }
+          if (noSearch && !cache["v:" + song.title + "|" + song.artist] && !window.VIDEOS?.[song.title + "|" + song.artist]) { skip(song, "search limit used up"); continue; }
           await sleep(350); // pace lookups so the lyrics site doesn't turn us away
           const ly = await fetchLyrics(song, loadAbort.signal);
           if (!ly) { cache[song.id] = { a: song.a, fail: true, when: Date.now() }; skip(song, "no lyrics match"); continue; }
@@ -160,8 +160,10 @@ window.TV = (() => {
           if (!pickHit(contextHits(ly.lines, song, ly.hits), prefs.lead, MIN_COUNTDOWN)) { skip(song, "line too early"); continue; }
           const vkey = "v:" + song.title + "|" + song.artist; // every question about a song shares one video
           const nokey = "nv:" + song.title + "|" + song.artist;
-          if (cache[nokey] && Date.now() - cache[nokey] < 14 * 864e5) { skip(song, "no good video (remembered)"); continue; }
-          const known = cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
+          const ready = window.VIDEOS?.[song.title + "|" + song.artist]; // checked ahead of time: no search needed
+          if (ready) cache["ok:" + ready] = 1;
+          if (!ready && cache[nokey] && Date.now() - cache[nokey] < 14 * 864e5) { skip(song, "no good video (remembered)"); continue; }
+          const known = ready || cache[vkey] || allSongs().filter(s => s.title === song.title && s.artist === song.artist).map(s => cache[s.id]?.videoId).find(Boolean);
           let vid = null;
           // A video found before: confirm it is the right recording with a cheap lookup instead of a new search.
           if (known && (cache["ok:" + known] || await checkVideo(known, ly.duration, key, loadAbort.signal))) vid = { id: known };
