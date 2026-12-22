@@ -162,9 +162,16 @@ window.AV = (() => {
   const art = a => cache[a.id] ??= a.draw();
 
   // Full body (dancing). cls can add: "move" (signature move), "win", "out".
-  const full = (id, cls = "") => {
+  // A prop (drawn for the 100x120 selfie, face at 50,55) placed on the character's head; it moves with the head.
+  const onHead = prop => prop ? `<g class="head"><g transform="translate(60 44) scale(.92) translate(-50 -55)">${prop}</g></g>` : "";
+  const full = (id, cls = "", prop = "") => {
     const a = pick(id);
-    return `<svg class="avf c-${a.id} ${cls}" viewBox="0 0 120 200" role="img" aria-label="${a.name}">${defs}<ellipse class="shadow" cx="60" cy="192" rx="30" ry="5" fill="#000" opacity=".25"/><g class="fig">${art(a)}</g></svg>`;
+    return `<svg class="avf c-${a.id} ${cls}" viewBox="0 0 120 200" role="img" aria-label="${a.name}">${defs}<ellipse class="shadow" cx="60" cy="192" rx="30" ry="5" fill="#000" opacity=".25"/><g class="fig">${art(a)}${onHead(prop)}</g></svg>`;
+  };
+  // Head and shoulders in a 5:6 box (same shape as a selfie), for picture frames
+  const bust = (id, prop = "") => {
+    const a = pick(id);
+    return `<svg class="avf lk-pic c-${a.id}" viewBox="10 -8 100 120" role="img" aria-label="${a.name}">${defs}<rect x="10" y="-8" width="100" height="120" fill="${a.bg}"/><circle cx="60" cy="46" r="40" fill="#fff" opacity=".18"/><g class="fig">${art(a)}${onHead(prop)}</g></svg>`;
   };
   // Head-and-shoulders portrait in a coloured circle, for small spots (lists, scores).
   const svg = (id, cls = "av") => {
@@ -186,5 +193,5 @@ window.AV = (() => {
     clearTimeout(svgEl._t); svgEl._t = setTimeout(() => svgEl.classList.remove(cls), ms);
   }
   const random = () => list[Math.random() * list.length | 0].id;
-  return { list, svg, full, picker, play, valid: id => valid(id) || list[0].id, isValid: valid, random };
+  return { list, svg, full, bust, picker, play, valid: id => valid(id) || list[0].id, isValid: valid, random };
 })();

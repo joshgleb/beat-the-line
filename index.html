@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -250,22 +250,14 @@
 <!-- PHONE: join -->
 <section id="pjoin" class="screen phone">
   <h1 class="phone-brand">Beat the Line</h1>
-  <form id="joinForm" class="card stack" data-step="1">
-    <div class="step1">
-      <label class="field">Game code
-        <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
-      </label>
-      <label class="field">Your name
-        <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
-      </label>
-      <button class="btn big" type="submit">Next</button>
-    </div>
-    <div class="step2">
-      <p class="pick-title">Pick your character<small id="joinWho"></small></p>
-      <div id="joinAv" class="av-grid"></div>
-      <button class="btn big" type="submit">Join the game</button>
-      <button id="joinBack" class="linkbtn" type="button">Back</button>
-    </div>
+  <form id="joinForm" class="card stack">
+    <label class="field">Game code
+      <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
+    </label>
+    <label class="field">Your name
+      <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
+    </label>
+    <button class="btn big" type="submit">Join</button>
     <p id="joinMsg" class="muted small"></p>
   </form>
   <button class="linkbtn" data-home type="button">This device is the TV instead</button>
@@ -289,7 +281,25 @@
 
     <div id="pChoices" class="choice-grid phone-choices" hidden></div>
     <p id="pStatus" class="pstatus"></p>
-    <div id="pPickBox" class="p-pick" hidden><p>Tap to change your character<small>Tap yours to make it dance on the TV</small></p><div id="pPick" class="av-grid"></div></div>
+    <div id="pLook" class="p-look" hidden data-mode="edit">
+      <p id="lookTitle" class="look-title">Make your look</p>
+      <div class="look-stage">
+        <div class="cam"><video id="lookVideo" playsinline muted autoplay></video><svg id="lookCamProp" viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice"></svg><i class="oval"></i></div>
+        <div id="lookPreview" class="look-preview"></div>
+      </div>
+      <div id="lookProps" class="look-props"></div>
+      <div id="pPick" class="av-grid"></div>
+      <p id="lookMsg" class="muted small"></p>
+      <div class="look-btns">
+        <button id="lookSnap" class="btn big" type="button">Snap</button>
+        <button id="lookPhoto" class="btn" type="button">Take my photo</button>
+        <button id="lookDone" class="btn big" type="button">I'm ready</button>
+        <button id="lookChange" class="btn" type="button">Change my look</button>
+      </div>
+      <button id="lookChar" class="linkbtn" type="button">Pick a character instead</button>
+      <button id="lookCancel" class="linkbtn" type="button">Back</button>
+      <p class="look-tip muted small">Tap your picture to make it dance on the TV</p>
+    </div>
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
     <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
   </div>
@@ -320,6 +330,7 @@
 <script src="songs-levels.js"></script>
   <script src="videos.js"></script>
 <script src="avatars.js"></script>
+  <script src="looks.js"></script>
 <script src="net.js"></script>
 <script src="common.js"></script>
 <script src="tv.js"></script>

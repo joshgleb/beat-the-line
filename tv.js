@@ -25,6 +25,7 @@ window.TV = (() => {
     $("mode").value = prefs.mode; $("answerMode").value = prefs.answer; $("cat").value = prefs.cat; modeUi();
     keyStatus(); renderReports();
     loadYouTube();
+    if (!game) setupFirst();
     if (hosting) return;
     hosting = true;
     store.set("btl-role", "tv");
@@ -51,7 +52,9 @@ window.TV = (() => {
             const name = String(m.name || "Player").slice(0, 16).trim() || "Player";
             me = players.get(m.cid) || [...players.values()].find(p => p.id !== "tv" && p.name.toLowerCase() === name.toLowerCase() && !p.online);
             if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = AV.valid(m.avatar); }
-            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: AV.valid(m.avatar), score: 0, conn, online: true }; players.set(me.id, me); }
+            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: AV.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
+            if ("prop" in m) me.prop = LOOK.slot(m.prop);
+            if (LOOK.okPhoto(m.photo)) me.photo = m.photo;
             renderPlayers(); broadcast();
           } else if (me) onPlayerMsg(me, m);
         });
@@ -64,7 +67,9 @@ window.TV = (() => {
 
   function renderPlayers() {
     const list = [...players.values()];
-    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"}">${AV.full(p.avatar)}<span>${esc(p.name)}${p.id === "tv" ? " (here)" : ""}</span><button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
+    const t = themeName(), fresh = renderPlayers.seen || (renderPlayers.seen = new Set());
+    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${fresh.has(p.id) ? "" : "joined"}">${LOOK.card({ ...p, name: p.name + (p.id === "tv" ? " (here)" : "") }, t, "on-stage")}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
+    list.forEach(p => fresh.add(p.id));
     $("noPlayers").hidden = list.length > 0;
     $("tvPlayForm").parentElement.classList.toggle("tv-in", players.has("tv"));
     renderMini();
@@ -96,14 +101,22 @@ window.TV = (() => {
     if (kids && !["main", "xmas"].includes(prefs.cat)) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
     $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
+    const was = document.body.dataset.theme;
     document.body.dataset.theme = themeName();
+    if (was && was !== themeName()) { renderPlayers(); broadcast(); } // everyone's frame and prop switch to the new category
     const label = id => $(id).selectedOptions[0]?.text || "";
     const SHORT = { main: kids ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" };
     $("setSummary").textContent = [kids && "Kids", SHORT[prefs.cat] || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
   }
   // On a sideways phone / TV the settings live in a pop-up, so the QR code and players can be big.
   $("setBtn").addEventListener("click", () => document.body.classList.add("set-open"));
-  $("setDone").addEventListener("click", () => document.body.classList.remove("set-open"));
+  $("setDone").addEventListener("click", () => { document.body.classList.remove("set-open", "setup-first"); $("setDone").textContent = "Done"; });
+  // Pick the category before anyone joins, so everyone's photo is dressed for it from the start.
+  function setupFirst() {
+    if (!matchMedia("(orientation:landscape) and (max-height:620px)").matches) return; // upright: settings are on the page already
+    document.body.classList.add("set-open", "setup-first");
+    $("setDone").textContent = "Open the lobby";
+  }
   // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids).
   const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : "kids") : prefs.cat;
   $("mode").addEventListener("change", savePrefs);
@@ -351,7 +364,12 @@ window.TV = (() => {
   function onPlayerMsg(p, m) {
     if (m.t === "answer") answer(p, m.text);
     else if (m.t === "emote") emote(p);
-    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
+      if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
+      if ("prop" in m) p.prop = LOOK.slot(m.prop);
+      renderPlayers(); broadcast(); if (game) renderMini();
+    }
   }
   const pointsFor = a => (a.ok ? WIN + a.bonus : a.miss) * (a.double ? 2 : 1); // kids lose nothing for a wrong answer
   function answer(p, text) {
@@ -425,7 +443,7 @@ window.TV = (() => {
     $("chatTitle").textContent = r.song.title; $("chatArtist").textContent = r.song.artist;
     $("chatLeader").textContent = top ? `Leader: ${top.name} · ${top.score}` : "";
     $("chatLeft").textContent = left > 1 ? `${left} rounds to go` : left === 1 ? "Last round next · double points!" : "Final results next";
-    $("chatCrowd").innerHTML = ranked().map((p, i) => `<span class="fan" style="--i:${i}">${AV.svg(p.avatar, "av md")}${flame(p)}</span>`).join("");
+    $("chatCrowd").innerHTML = ranked().map((p, i) => `<span class="fan" style="--i:${i}">${LOOK.thumb(p, themeName(), "av md")}${flame(p)}</span>`).join("");
     $("chatNext").textContent = left ? "Next round" : "See who won";
     panel("chat"); document.body.classList.add("chatting");
     $("chatNext").focus();
@@ -446,7 +464,7 @@ window.TV = (() => {
     game.fastest = right[0]?.id || null;
     const p = players.get(game.fastest);
     $("revealWho").textContent = p ? `${p.name} was fastest!` : "Nobody got it";
-    $("revealAv").innerHTML = p ? AV.full(p.avatar, "win") : "";
+    $("revealAv").innerHTML = p ? LOOK.card(p, themeName(), "hero" + ((p.streak || 0) >= 2 ? " fire" : ""), false) : "";
   }
   function rankMap() { const m = new Map(); ranked().forEach((p, i) => m.set(p.id, i)); return m; }
   function renderResults() {
@@ -456,7 +474,7 @@ window.TV = (() => {
       const pts = a ? a.pts : 0;
       return `<li style="--i:${i}" class="${a ? (a.ok ? "ok" : "no") : "none"}${game.fastest === p.id ? " star" : ""}">
         <span class="rk">${i + 1}${moved > 0 ? `<i class="up">▲${moved}</i>` : moved < 0 ? `<i class="down">▼${-moved}</i>` : ""}</span>
-        ${AV.svg(p.avatar, "av sm")}
+        ${LOOK.thumb(p, themeName(), "av sm")}
         <span class="nm"><span>${esc(p.name)} ${flame(p)}</span><small>${a ? (a.ok ? "✓ " : "✗ ") + "“" + esc(a.text) + "”" : "no answer"}</small></span>
         <span class="pts ${pts > 0 ? "plus" : pts < 0 ? "minus" : ""}">${pts > 0 ? "+" : ""}${pts || "–"}</span>
         <span class="tot">${p.score}</span></li>`;
@@ -528,7 +546,7 @@ window.TV = (() => {
     $("miniScores").innerHTML = ranked().map(p => {
       const a = game?.answers?.get(p.id), live = game?.phase === "live";
       const state = game?.phase === "reveal" && a ? (a.ok ? (game.fastest === p.id ? "win" : "move") : "out") : "";
-      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${AV.full(p.avatar, state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
+      return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${live && a ? "in" : ""}">${p.photo ? LOOK.thumb(p, themeName(), "mini " + state) : AV.full(p.avatar, state, LOOK.propSvg(themeName(), p.prop))}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${live && a ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
     }).join("");
   }
   // a player's character does its signature move (tapped on their phone)
@@ -537,6 +555,7 @@ window.TV = (() => {
     if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
     lastEmote[p.id] = Date.now();
     document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] .avf:not(.out)`).forEach(el => AV.play(el));
+    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
   }
   $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
@@ -550,9 +569,9 @@ window.TV = (() => {
     document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused"); nowPlaying(null);
     const list = ranked(), top = list[0];
     // podium: 2nd, 1st, 3rd
-    const stand = (p, place) => p ? `<div class="stand p${place}">${AV.full(p.avatar, place === 1 ? "win" : "move")}<b>${esc(p.name)}</b><div class="block">${place}</div></div>` : "";
+    const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "champ" : "podium")}<div class="block">${place}</div></div>` : "";
     $("podium").innerHTML = top ? `<div class="stands">${stand(list[1], 2)}${stand(top, 1)}${stand(list[2], 3)}</div><p class="champ">${esc(top.name)} wins!</p>` : "";
-    $("finalScores").innerHTML = list.map((p, i) => `<li style="--i:${i}"><span class="who">${AV.svg(p.avatar, "av md")}${esc(p.name)}</span><span class="count" data-to="${p.score}">0</span></li>`).join("");
+    $("finalScores").innerHTML = list.map((p, i) => `<li style="--i:${i}"><span class="who">${LOOK.thumb(p, themeName(), "av md")}${esc(p.name)}</span><span class="count" data-to="${p.score}">0</span></li>`).join("");
     game.phase = "end"; updateTvAnswer(); broadcast();
     show("end");
     countUp(); fanfare(); confetti(140); setTimeout(() => game?.phase === "end" && confetti(100), 2600);
@@ -629,7 +648,7 @@ window.TV = (() => {
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
-        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0 }, theme: themeName(),
+        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo }, theme: themeName(),
         round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
         rank: list.indexOf(p) + 1, ...extra,
       };

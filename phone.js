@@ -15,30 +15,13 @@ window.Phone = (() => {
     $("joinCode").value = (c || store.get("btl-lastcode", "") || "").toUpperCase();
     $("joinName").value = store.get(NAME_KEY, "");
     avatar = AV.isValid(store.get("btl-avatar", "")) || AV.random();
-    AV.picker($("joinAv"), avatar, id => { avatar = id; store.set("btl-avatar", id); });
-    step(1);
-    // Reopening the app mid-game: rejoin quietly. Scanning the code: pick a character every time.
-    // (this tab already joined this game, e.g. the page reloaded: rejoin quietly too)
+    $("joinMsg").textContent = "";
+    // Reopening the app mid-game (or this tab reloading): rejoin quietly. Scanning the code: make your look again.
     const sameTab = c && sessionStorage.getItem("btl-joined") === c.toUpperCase();
     if ((auto || sameTab) && $("joinCode").value && $("joinName").value) connect();
-    else if (c && $("joinName").value) step(2);
     else ($("joinCode").value ? $("joinName") : $("joinCode")).focus();
   }
-  function step(n) {
-    $("joinForm").dataset.step = n; $("joinMsg").textContent = "";
-    if (n === 2) $("joinWho").textContent = `${$("joinName").value.trim()} · game ${$("joinCode").value.trim().toUpperCase()}`;
-  }
-  $("joinBack").addEventListener("click", () => step(1));
-  $("joinForm").addEventListener("submit", e => {
-    e.preventDefault(); auto = false;
-    if ($("joinForm").dataset.step === "1") {
-      const code = $("joinCode").value.trim(), name = $("joinName").value.trim();
-      if (code.length !== 4) { $("joinMsg").textContent = "The code is the 4 letters on the TV."; return; }
-      if (!name) { $("joinMsg").textContent = "Add your name."; $("joinName").focus(); return; }
-      $("joinName").blur(); return step(2);
-    }
-    connect();
-  });
+  $("joinForm").addEventListener("submit", e => { e.preventDefault(); auto = false; $("joinName").blur(); connect(); });
   function connect() {
     code = $("joinCode").value.trim().toUpperCase();
     const name = $("joinName").value.trim();
@@ -53,7 +36,7 @@ window.Phone = (() => {
       onOpen(c) {
         conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
         try { sessionStorage.setItem("btl-joined", code); } catch {}
-        c.send({ t: "hello", name, cid, avatar });
+        c.send({ t: "hello", name, cid, avatar, prop, photo: photo || undefined });
         c.onData(onState);
         c.onClose(lost);
         $("pConn").textContent = "";
@@ -78,6 +61,61 @@ window.Phone = (() => {
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && joined && $("pConn").textContent) connect(); });
 
+  // ---------- your look: a selfie (or a character) dressed for the category ----------
+  let photo = LOOK.okPhoto(store.get("btl-photo", "")) ? store.get("btl-photo", "") : null;
+  let prop = LOOK.slot(store.get("btl-prop", 0)), stream = null, lookMode = "", lookKey = "";
+  const lookDone = () => sessionStorage.getItem("btl-look") === code; // made their look for this game (this tab)
+  function lookPanel(s) {
+    const show = s.phase === "lobby" || s.phase === "end";
+    $("pLook").hidden = !show;
+    if (!show) { stopCam(); return; }
+    if (!lookMode) lookMode = lookDone() ? "ready" : "edit";
+    const key = [lookMode, s.theme, prop, photo ? photo.length : 0, avatar].join();
+    if (key === lookKey) return; lookKey = key;
+    const me = { name: s.you.name, avatar, prop, photo };
+    const p = $("pLook"); p.dataset.mode = lookMode;
+    $("lookTitle").textContent = { edit: "Make your look", cam: "Put your face in the oval", chars: "Pick a character", ready: "Your look" }[lookMode];
+    $("lookPreview").innerHTML = lookMode === "cam" ? "" : LOOK.card(me, s.theme, "phone-card", false);
+    $("lookCamProp").innerHTML = LOOK.propSvg(s.theme, prop);
+    $("lookProps").innerHTML = [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === prop}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${LOOK.propSvg(s.theme, n)}</svg>`}<small>${n < 0 ? "None" : esc(LOOK.propNames(s.theme)[n])}</small></button>`).join("");
+    $("lookPhoto").textContent = photo ? "Retake photo" : "Take my photo";
+    if (lookMode === "chars") AV.picker($("pPick"), photo ? "" : avatar, id => {
+      avatar = id; photo = null; store.set("btl-avatar", id); store.set("btl-photo", "");
+      conn?.send({ t: "avatar", avatar: id }); conn?.send({ t: "look", photo: null, prop }); setMode("edit");
+    });
+  }
+  const setMode = m => { lookMode = m; lookKey = ""; if (m !== "cam") stopCam(); lookPanel(state); };
+  function sendLook() { conn?.send({ t: "look", photo: photo || null, prop }); }
+  $("lookProps").addEventListener("click", e => {
+    const b = e.target.closest("[data-prop]"); if (!b) return;
+    prop = +b.dataset.prop; store.set("btl-prop", prop); navigator.vibrate?.(15);
+    if (lookMode !== "cam") sendLook();
+    lookKey = ""; lookPanel(state);
+  });
+  $("lookPhoto").addEventListener("click", startCam);
+  $("lookChar").addEventListener("click", () => setMode("chars"));
+  $("lookCancel").addEventListener("click", () => setMode("edit"));
+  $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); setMode("ready"); });
+  $("lookChange").addEventListener("click", () => setMode("edit"));
+  $("lookPreview").addEventListener("click", () => { if (lookMode === "ready") { conn?.send({ t: "emote" }); const el = $("lookPreview").firstElementChild; el?.classList.remove("bump"); void el?.offsetWidth; el?.classList.add("bump"); } });
+  async function startCam() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
+      $("lookVideo").srcObject = stream; setMode("cam"); await $("lookVideo").play();
+    } catch { $("lookMsg").textContent = "The camera didn't open. Allow camera access for this site, or pick a character instead."; setMode("edit"); }
+  }
+  function stopCam() { stream?.getTracks().forEach(t => t.stop()); stream = null; }
+  $("lookSnap").addEventListener("click", () => {
+    const v = $("lookVideo"), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+    // same 5:6 crop the preview shows, mirrored like the preview, shrunk to 200x240 (a small photo, sent only to the TV)
+    let sw = vw, sh = vw * 6 / 5; if (sh > vh) { sh = vh; sw = vh * 5 / 6; }
+    const c = document.createElement("canvas"); c.width = 200; c.height = 240;
+    const x = c.getContext("2d"); x.translate(200, 0); x.scale(-1, 1);
+    x.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 200, 240);
+    photo = c.toDataURL("image/jpeg", 0.72); store.set("btl-photo", photo); $("lookMsg").textContent = "";
+    tone(1400, 0.05, "sine", 0.1); sendLook(); setMode("edit");
+  });
+
   // ---------- show what the TV says ----------
   const ord = n => n + (["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]);
   function onState(s) {
@@ -94,11 +132,12 @@ window.Phone = (() => {
     }
     if (s.phase !== "live") document.body.classList.remove("lookup");
     $("pName").textContent = s.you.name;
-    $("pAv").innerHTML = AV.svg(s.you.avatar);
+    const me = { name: s.you.name, avatar: s.you.avatar, prop: s.you.prop, photo: s.you.photo ? photo : null };
+    $("pAv").innerHTML = me.photo ? LOOK.thumb(me, s.theme, "av") : AV.svg(s.you.avatar);
     const res = s.phase === "reveal" ? s.result : null;
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
-    const figKey = s.you.avatar + figState;
-    if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = AV.full(s.you.avatar, figState); }
+    const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo].join();
+    if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = me.photo ? LOOK.card(me, s.theme, "phone-fig " + figState, false) : AV.full(s.you.avatar, figState, LOOK.propSvg(s.theme, s.you.prop)); }
     $("pScore").textContent = s.you.score;
     $("pRound").textContent = s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
@@ -117,16 +156,7 @@ window.Phone = (() => {
       pc.innerHTML = key ? s.choices.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
     }
 
-    const pick = s.phase === "lobby" || s.phase === "end";
-    $("pPickBox").hidden = !pick;
-    if (pick && $("pPick").dataset.av !== s.you.avatar) {
-      $("pPick").dataset.av = s.you.avatar;
-      // Tap a new character to switch; tap your own to make it dance on the TV.
-      AV.picker($("pPick"), s.you.avatar, id => {
-        if (id === avatar) { conn?.send({ t: "emote" }); return; }
-        avatar = id; store.set("btl-avatar", id); conn?.send({ t: "avatar", avatar: id }); navigator.vibrate?.(20);
-      });
-    }
+    lookPanel(s);
     switch (s.phase) {
       case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
       case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
