@@ -55,6 +55,7 @@ window.TV = (() => {
             if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = AV.valid(m.avatar); }
             else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: AV.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
             if ("prop" in m) me.prop = LOOK.slot(m.prop);
+            if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
             if (LOOK.okPhoto(m.photo)) me.photo = m.photo;
             renderPlayers(); broadcast();
           } else if (me) onPlayerMsg(me, m);
@@ -83,23 +84,24 @@ window.TV = (() => {
   $("tvName").value = store.get(TVNAME_KEY, "");
   // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
   let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
-  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null;
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null));
   function hostLook(mode) {
     const box = $("tvLook"), me = players.get("tv");
     if (!mode) { box.hidden = true; stopHostCam(); return; }
     if (mode !== "cam") stopHostCam();
     box.hidden = false; box.dataset.mode = mode;
-    const t = themeName(), look = { name: me?.name || "", avatar: tvAvatar, prop: hostProp, photo: hostPhoto };
-    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character" }[mode];
+    const t = themeName(), look = { name: me?.name || $("tvName").value.trim() || "Host", avatar: tvAvatar, prop: hostProp, photo: hostPhoto, badge: hostBadge };
+    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge" }[mode];
     $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
     $("tvLookCamProp").innerHTML = LOOK.propSvg(t, hostProp);
     $("tvLookProps").innerHTML = LOOK.propRow(t, hostProp);
     $("tvLookPhoto").textContent = hostPhoto ? "Retake photo" : "Take my photo";
-    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto ? "" : tvAvatar, id => {
-      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto || hostBadge !== null ? "" : tvAvatar, id => {
+      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost(); hostLook("edit");
     });
+    if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
-  function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; renderPlayers(); broadcast(); } }
+  function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; renderPlayers(); broadcast(); } }
   function stopHostCam() { hostStream?.getTracks().forEach(t => t.stop()); hostStream = null; }
   $("tvLookProps").addEventListener("click", e => {
     const b = e.target.closest("[data-prop]"); if (!b) return;
@@ -111,9 +113,14 @@ window.TV = (() => {
   });
   $("tvLookSnap").addEventListener("click", () => {
     const shot = LOOK.snap($("tvLookVideo")); if (!shot) return;
-    hostPhoto = shot; store.set("btl-tvphoto", shot); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
+    hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
   });
   $("tvLookChar").addEventListener("click", () => hostLook("chars"));
+  $("tvLookBadge").addEventListener("click", () => hostLook("badges"));
+  $("tvLookBadges").addEventListener("click", e => {
+    const b = e.target.closest("[data-badge]"); if (!b) return;
+    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+  });
   $("tvLookCancel").addEventListener("click", () => hostLook("edit"));
   $("tvLookDone").addEventListener("click", () => hostLook(null));
   let tvAvatar = AV.isValid(store.get("btl-tvavatar", "")) || AV.random();
@@ -124,7 +131,7 @@ window.TV = (() => {
     store.set(TVNAME_KEY, n);
     const p = players.get("tv");
     const fresh = !p;
-    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto });
+    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge });
     renderPlayers(); broadcast();
     if (fresh) hostLook("edit"); // just like guests: make your look
   });
@@ -435,10 +442,11 @@ window.TV = (() => {
     else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
-    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
     else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
       if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
       if ("prop" in m) p.prop = LOOK.slot(m.prop);
+      if ("badge" in m) p.badge = LOOK.badgeSlot(m.badge);
       renderPlayers(); broadcast(); if (game) renderMini();
     }
   }
@@ -853,7 +861,7 @@ window.TV = (() => {
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
-        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo }, theme: themeName(),
+        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo, badge: LOOK.badgeSlot(p.badge) }, theme: themeName(),
         round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
         rank: list.indexOf(p) + 1, ...extra,
       };

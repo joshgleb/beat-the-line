@@ -168,10 +168,12 @@ window.AV = (() => {
     const a = pick(id);
     return `<svg class="avf c-${a.id} ${cls}" viewBox="0 0 120 200" role="img" aria-label="${a.name}">${defs}<ellipse class="shadow" cx="60" cy="192" rx="30" ry="5" fill="#000" opacity=".25"/><g class="fig">${art(a)}${onHead(prop)}</g></svg>`;
   };
-  // Head and shoulders in a 5:6 box (same shape as a selfie), for picture frames
+  // Head and shoulders in a 5:6 box (same shape as a selfie), for picture frames.
+  // Styled like an album cover: a vinyl record behind the head, studio light from above (the backdrop colour is in stage.css, from --av).
+  const record = `<circle cx="60" cy="45" r="39" fill="#100c1a"/>${[34, 29, 24].map(r => `<circle cx="60" cy="45" r="${r}" fill="none" stroke="#ffffff14" stroke-width="1"/>`).join("")}<path d="M29 30 A34 34 0 0 1 50 13" stroke="#ffffff38" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M91 60 A34 34 0 0 1 80 73" stroke="#ffffff22" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   const bust = (id, prop = "") => {
     const a = pick(id);
-    return `<svg class="avf lk-pic c-${a.id}" viewBox="10 -8 100 120" role="img" aria-label="${a.name}">${defs}<rect x="10" y="-8" width="100" height="120" fill="${a.bg}"/><circle cx="60" cy="46" r="40" fill="#fff" opacity=".18"/><g class="fig">${art(a)}${onHead(prop)}</g></svg>`;
+    return `<svg class="avf lk-pic cover c-${a.id}" viewBox="10 -8 100 120" role="img" aria-label="${a.name}" style="--av:${a.bg}">${defs}<rect x="10" y="-8" width="100" height="120" fill="${a.bg}" class="cover-bg"/>${record}<g class="fig">${art(a)}${onHead(prop)}</g></svg>`;
   };
   // Head-and-shoulders portrait in a coloured circle, for small spots (lists, scores).
   const svg = (id, cls = "av") => {

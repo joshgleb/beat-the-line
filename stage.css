@@ -347,6 +347,31 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
 .p-bets .btn{font-family:"BTL Display",sans-serif}
 body.lookup::after{box-shadow:inset 0 0 0 5px var(--second),inset 0 0 60px color-mix(in srgb,var(--accent) 60%,transparent)}
 
+/* ---------- the pictures themselves: album-cover characters, graded selfies, badges ---------- */
+.lk-pic.cover{background:radial-gradient(ellipse at 28% -4%,color-mix(in srgb,var(--av) 62%,#fff) 0,var(--av) 36%,color-mix(in srgb,var(--av) 42%,#120e1c) 100%)}
+.lk-pic.cover .cover-bg{fill:transparent}
+.lk-pic.photo{filter:contrast(1.07) saturate(1.12) brightness(1.02)}
+.lk-pic.badge{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--pc0) 34%,#1b1727),#0f0c17 80%)}
+body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 58%,#0000004d 100%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 24%,#0000) 100%)}
+/* choosing a badge (phones and the host's pop-up) */
+.p-look .look-badges{display:none}
+.look-alt{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
+.look-alt .linkbtn{margin-top:6px}
+.p-look:not([data-mode="edit"]) .look-alt{display:none}
+.p-look[data-mode="badges"] :is(.look-stage,.look-props,.look-btns){display:none}
+.p-look[data-mode="badges"] .look-cancel{display:block}
+.p-look[data-mode="badges"] .look-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.badge-pick{display:grid;justify-items:center;gap:4px;padding:6px 4px 5px;border-radius:14px;border:1px solid transparent;background:#ffffff08;color:var(--ink);font:700 12px/1.15 "BTL Text",sans-serif;cursor:pointer;min-height:44px}
+.badge-pick svg{display:block;width:100%;max-width:92px;aspect-ratio:5/6;height:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff1a}
+.badge-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#lobby .tv-look:is([data-mode="badges"],[data-mode="chars"]){display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (orientation:landscape) and (max-height:620px){
+  .look-alt{grid-area:links;justify-self:center}
+  .p-look[data-mode="badges"]{display:flex}
+  .p-look[data-mode="badges"] .look-badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .badge-pick svg{max-width:min(78px,22vh)}
+}
+
 /* =====================================================================
    Special moments
    ===================================================================== */
