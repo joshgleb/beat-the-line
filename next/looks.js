@@ -55,16 +55,36 @@ window.LOOK = (() => {
   const propNames = t => theme(t).props.map(p => p[1]);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const okPhoto = s => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s) && s.length < 150000;
-  // the picture inside a frame: the selfie, or the character's head and shoulders; then the prop on top
-  function picture(p, t) {
-    const prop = propSvg(t, p.prop);
-    if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${prop}</svg>`;
-    return AV.bust(p.avatar, prop);
-  }
   // Each player gets their own light colour (the strip above their portrait, their ring in the score list).
   // It comes from the name, so the TV and the player's phone always agree.
   const COLORS = ['#b395ff', '#59f2dd', '#ff7eb6', '#ffb86b', '#7cc4ff', '#c9ff3f', '#ff8f6b', '#e6a8ff'];
   const color = p => { let h = 7; for (const ch of String(p.name || '').replace(/ \(here\)$/, '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  // Badges: for anyone who'd rather not use a photo or a character. Their initial, big, on a music emblem in their own colour.
+  // Drawn on the same 100x120 "photo" as a selfie (the letter sits where a face would), so the category props still fit.
+  const BADGES = [['vinyl', 'Record'], ['phones', 'Headphones'], ['mic', 'Mic'], ['bolt', 'Bolt'], ['star', 'Star'], ['wave', 'Sound wave']];
+  const badgeSlot = n => (Number.isInteger(n) && n >= 0 && n < BADGES.length ? n : null);
+  const initial = p => ([...String(p.name || '?').replace(/ \(here\)$/, '').trim()][0] || '?').toUpperCase();
+  const EMBLEM = {
+    vinyl: `<circle cx="50" cy="58" r="41" fill="#0c0a12"/>${[35, 29, 23].map(r => `<circle cx="50" cy="58" r="${r}" fill="none" stroke="#ffffff16" stroke-width="1"/>`).join('')}<path d="M22 40 A34 34 0 0 1 44 25" stroke="#ffffff30" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="50" cy="58" r="16" fill="currentColor"/><circle cx="50" cy="58" r="1.8" fill="#0c0a12"/>`,
+    phones: `<circle cx="50" cy="60" r="26" fill="currentColor" opacity=".16"/><path d="M19 70 Q19 21 50 21 Q81 21 81 70" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="11" y="60" width="15" height="27" rx="7" fill="currentColor"/><rect x="74" y="60" width="15" height="27" rx="7" fill="currentColor"/>`,
+    mic: `<circle cx="50" cy="58" r="31" fill="currentColor" opacity=".2"/><g transform="translate(77 88) rotate(28)" fill="currentColor"><rect x="-7" y="-18" width="14" height="22" rx="7"/><path d="M-10.5 -2 Q-10.5 11 0 11 Q10.5 11 10.5 -2" stroke="currentColor" stroke-width="2.6" fill="none"/><rect x="-1.4" y="11" width="2.8" height="11"/></g>`,
+    bolt: `<path d="M60 12 L24 68 H45 L37 110 L77 50 H55 Z" fill="currentColor"/>`,
+    star: `<path d="${Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 19 : 44, a = Math.PI * (i / 5) - Math.PI / 2; return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (60 + r * Math.sin(a)).toFixed(1); }).join(' ')}Z" fill="currentColor"/>`,
+    wave: `<circle cx="50" cy="56" r="28" fill="currentColor" opacity=".16"/>${[10, 22, 14, 30, 18, 34, 20, 26, 12].map((h, i) => `<rect x="${13 + i * 8.4}" y="${112 - h}" width="5" height="${h}" rx="2.5" fill="currentColor"/>`).join('')}`,
+  };
+  function badge(p, n, prop = '') {
+    const b = BADGES[badgeSlot(n) ?? 0][0], c = color(p);
+    return `<svg viewBox="0 0 100 120" class="lk-pic badge b-${b}" style="--pc0:${c};color:${c}" role="img" aria-label="${esc(initial(p))} badge">${EMBLEM[b]}<text x="50" y="78" text-anchor="middle" font-family="'BTL Display',sans-serif" font-weight="900" font-size="54" letter-spacing="-2" fill="#fff" stroke="#0c0a12" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(initial(p))}</text>${prop}</svg>`;
+  }
+  // the row of badge choices, showing the player's own initial and colour
+  const badgeRow = (p, sel) => BADGES.map(([, label], n) => `<button type="button" class="badge-pick" data-badge="${n}" aria-pressed="${n === sel}">${badge(p, n)}<span>${label}</span></button>`).join('');
+  // the picture inside a frame: the selfie, a badge, or the character's head and shoulders; then the prop on top
+  function picture(p, t) {
+    const prop = propSvg(t, p.prop);
+    if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic photo"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${prop}</svg>`;
+    if (badgeSlot(p.badge) !== null) return badge(p, p.badge, prop);
+    return AV.bust(p.avatar, prop);
+  }
   // Framed look for big spots (lobby stage, round winner, final winner). size = width in px or a CSS length.
   function card(p, t, cls = '', name = true) {
     const f = theme(t).frame;
@@ -89,5 +109,5 @@ window.LOOK = (() => {
   }
   // The row of prop choices (None + the category's four)
   const propRow = (t, sel) => [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === sel}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${propSvg(t, n)}</svg>`}<small>${n < 0 ? "None" : esc(propNames(t)[n])}</small></button>`).join("");
-  return { card, thumb, color, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
+  return { card, thumb, color, badge, badgeSlot, badgeRow, hasLook: p => okPhoto(p.photo) || badgeSlot(p.badge) !== null, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
 })();

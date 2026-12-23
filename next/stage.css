@@ -347,6 +347,115 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
 .p-bets .btn{font-family:"BTL Display",sans-serif}
 body.lookup::after{box-shadow:inset 0 0 0 5px var(--second),inset 0 0 60px color-mix(in srgb,var(--accent) 60%,transparent)}
 
+/* ---------- the pictures themselves: album-cover characters, graded selfies, badges ---------- */
+.lk-pic.cover{background:radial-gradient(ellipse at 28% -4%,color-mix(in srgb,var(--av) 62%,#fff) 0,var(--av) 36%,color-mix(in srgb,var(--av) 42%,#120e1c) 100%)}
+.lk-pic.cover .cover-bg{fill:transparent}
+.lk-pic.photo{filter:contrast(1.07) saturate(1.12) brightness(1.02)}
+.lk-pic.badge{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--pc0) 34%,#1b1727),#0f0c17 80%)}
+body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 58%,#0000004d 100%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 24%,#0000) 100%)}
+/* choosing a badge (phones and the host's pop-up) */
+.p-look .look-badges{display:none}
+.look-alt{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
+.look-alt .linkbtn{margin-top:6px}
+.p-look:not([data-mode="edit"]) .look-alt{display:none}
+.p-look[data-mode="badges"] :is(.look-stage,.look-props,.look-btns){display:none}
+.p-look[data-mode="badges"] .look-cancel{display:block}
+.p-look[data-mode="badges"] .look-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.badge-pick{display:grid;justify-items:center;gap:4px;padding:6px 4px 5px;border-radius:14px;border:1px solid transparent;background:#ffffff08;color:var(--ink);font:700 12px/1.15 "BTL Text",sans-serif;cursor:pointer;min-height:44px}
+.badge-pick svg{display:block;width:100%;max-width:92px;aspect-ratio:5/6;height:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff1a}
+.badge-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#lobby .tv-look:is([data-mode="badges"],[data-mode="chars"]){display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (orientation:landscape) and (max-height:620px){
+  .look-alt{grid-area:links;justify-self:center}
+  .p-look[data-mode="badges"]{display:flex}
+  .p-look[data-mode="badges"] .look-badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .badge-pick svg{max-width:min(78px,22vh)}
+}
+
+/* ---------- host screen held upright: score chips in tidy rows (picture over name and score) ---------- */
+@media (orientation:portrait){
+  #round .mini-scores{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px 4px;overflow:visible}
+  #round .mini-scores li{flex:none;display:flex;flex-direction:column;align-items:center;width:62px;gap:3px}
+  #round .mini-scores .lk-thumb{width:clamp(32px,9.5vw,44px);height:auto}
+  #round .mini-scores span{display:flex;flex-direction:column;align-items:center;padding:0;font-size:12px;line-height:1.15;white-space:normal;text-align:center}
+  #round .mini-scores .n{display:block;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #round .mini-scores span em{display:none}
+  #round .mini-scores .flame{position:absolute;top:-4px;right:6px;font-size:12px;line-height:1}
+  body.revealing #round .mini-scores{display:none}
+}
+@media (orientation:portrait){
+  /* 7+ players: a tighter reveal so the board and buttons sit above the music tile */
+  #reveal:has(.results li:nth-child(7)) .lk.hero{--s:min(80px,21vw)}
+  #reveal:has(.results li:nth-child(7)) .answer{font-size:clamp(24px,7.5vw,36px)}
+  #reveal:has(.results li:nth-child(7)) .results li{padding-block:0;font-size:14px}
+  #reveal:has(.results li:nth-child(7)) .results{gap:3px}
+  body.revealing:not(.chatting):has(.results li:nth-child(7)) .player-wrap{width:56px}
+  /* lightning results: two neat columns once there are 5 or more players */
+  #bonusResults:not([hidden]):has(li:nth-child(5)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+  #bonusResults:has(li:nth-child(5)) li{min-width:0;padding:2px 10px 2px 2px}
+  #bonusResults:has(li:nth-child(5)) .nm{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #bonusResults:has(li:nth-child(5)) .lk-thumb.av{width:30px}
+  #bonusResults:has(li:nth-child(5)) b{font-size:16px}
+  /* winner screen: the scores list scrolls inside itself so Play again is always on screen */
+  #end.active{height:100dvh;min-height:0;justify-content:flex-start;gap:12px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  #end > h2,#end > .podium,#end > .row{flex:none}
+  #end > .final{flex:0 1 auto;min-height:0;overflow-y:auto;width:100%;gap:6px;grid-auto-rows:max-content;overscroll-behavior:contain}
+  /* a long list fades at the bottom edge, a hint that it scrolls */
+  #end:has(.final li:nth-child(6)) > .final{padding-bottom:22px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}
+  #end:has(.final li:nth-child(6)) .final li{padding:3px 14px}
+  #end:has(.final li:nth-child(6)) .lk.lk-first{--s:min(112px,30vw)}
+  #end:has(.final li:nth-child(6)) .lk.lk-place{--s:min(66px,18vw)}
+  /* the victory-song box and the music tile sit side by side across the top, so they never cover the title */
+  body[data-screen=end] .dock{flex-direction:row;align-items:flex-start;gap:8px}
+  body.np #end{padding-top:calc(var(--tile,72px) + 26px)}
+}
+@media (orientation:portrait){
+  /* the round screen is exactly the window: a long scoreboard scrolls inside itself, clear of the music tile */
+  #round.active{height:100dvh;min-height:0;overflow:hidden}
+  /* …except while "Fix a mistake" is open: then the page scrolls as normal */
+  #round.active:has(.fix[open]){height:auto;min-height:100dvh;overflow:visible}
+  #round:has(.fix[open]) #reveal{max-height:none}
+  #round:has(.fix[open]) #reveal > .results{overflow:visible;-webkit-mask-image:none;mask-image:none}
+  #round .stage{min-height:0}
+  body.revealing:not(.chatting) #round .stage{padding-bottom:calc(var(--tile,72px) + 6px)}
+  body.revealing:not(.chatting):has(.results li:nth-child(7)) #round .stage{padding-bottom:62px}
+  #round #reveal:not([hidden]){max-height:100%;min-height:0;align-self:stretch;justify-content:center}
+  #reveal > *{flex:none}
+  #reveal > .results{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content}
+  #round .mini-scores{padding-top:8px}
+  .chat-actions{margin-top:6px}
+  /* the chat crowd stays on one row, however many are playing */
+  .chat-crowd{flex-wrap:nowrap;gap:6px;max-width:100%}
+  .chat-crowd .fan{flex:0 1 auto;min-width:0}
+  .chat-crowd .lk-thumb.av.md{width:min(40px,calc((100vw - 90px) / 9))}
+  /* a long scoreboard fades at the bottom edge, a hint that it scrolls */
+  #reveal:has(.results li:nth-child(7)) > .results{padding-bottom:18px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}
+}
+@media (orientation:portrait) and (max-height:760px){
+  .chat{--art:min(56vw,24vh)}
+  body.chatting .dock{left:calc(50% - min(56vw,24vh) / 2);top:76px}
+  body.chatting .dock .player-wrap{width:min(56vw,24vh)}
+  .chat{padding-top:calc(var(--art) + 18px)}
+  #reveal .lk.hero{--s:min(84px,22vw)}
+  #reveal:has(.results li:nth-child(5)) .lk.hero{--s:min(64px,18vw)}
+  #round .answer{font-size:clamp(26px,8vw,40px)}
+  #reveal .aline{font-size:13px}
+  /* lots of players: smaller score chips */
+  #round .mini-scores:has(li:nth-child(5)){gap:6px 2px}
+  #round .mini-scores:has(li:nth-child(5)) li{width:54px}
+  #round .mini-scores:has(li:nth-child(5)) .lk-thumb{width:28px}
+  #round .mini-scores:has(li:nth-child(5)) span{font-size:10.5px}
+  .bonus-q{font-size:clamp(17px,5vw,22px)}
+  #live .question{font-size:clamp(20px,6.4vw,26px)}
+  #live .lyrics p{font-size:14px}
+  #live .lyrics .lnow{font-size:17px}
+  #live .choice-grid .ch{min-height:44px;padding-block:6px}
+  #end .lk.lk-first{--s:min(108px,29vw)}
+  #end .lk.lk-place{--s:min(64px,17vw)}
+  #end > h2{font-size:28px}
+  #end .final li{padding:3px 14px}
+}
+
 /* =====================================================================
    Special moments
    ===================================================================== */
