@@ -33,19 +33,30 @@ window.BTL = (() => {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[m][n];
   }
-  const close = (g, t) => g === t || (t.length >= 4 && lev(g, t) <= (t.length >= 7 ? 2 : 1));
+  // Spelling shouldn't cost anyone a point: about one slip per 3-4 letters, plus spellings that sound the same.
+  const tol = n => n <= 3 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : 3;
+  const sound = w => w.replace(/ph/g, "f").replace(/(.)\1+/g, "$1").replace(/[ckq]+/g, "k").replace(/[sz]+/g, "s").replace(/[gj]/g, "j")
+    .replace(/(?!^)[aeiouyhw]+/g, "");
+  const close = (g, t) => g === t || lev(g, t) <= tol(t.length) ||
+    (t.length >= 4 && sound(g) === sound(t)) || (t.length >= 7 && lev(sound(g), sound(t)) <= 1);
   // Right if every important word of the answer is in the guess (small typos and
   // sound-alikes allowed; extra words are fine, so singing the whole line counts).
   function judge(guess, song) {
     const g = words(guess);
     if (!g.length) return false;
-    const gJoined = g.join("");
-    return [song.a, ...(song.alt || [])].some(ans => {
+    const gJoined = g.join(""), rights = [song.a, ...(song.alt || [])];
+    const ok = rights.some(ans => {
       const t = words(ans);
       if (!t.length) return norm(guess) === norm(ans);
       if (t.every(tw => g.some(gw => close(gw, tw)))) return true;
-      const tj = t.join(""); return gJoined === tj || (tj.length >= 6 && lev(gJoined, tj) <= 1); // "backstreets back" vs "back streets back"
+      const tj = t.join(""); return gJoined === tj || lev(gJoined, tj) <= tol(tj.length); // "backstreets back" vs "back streets back"
     });
+    if (!ok) return false;
+    // Loose spelling must never turn a wrong answer into a right one: a guess nearer one of the
+    // song's wrong choices than to the real answer doesn't count.
+    const gap = x => lev(gJoined, words(x).join(""));
+    const best = Math.min(...rights.map(gap));
+    return !(song.c || []).some(c => words(c).join("") === gJoined || gap(c) < best);
   }
 
   // ---------- lyrics (lrclib.net, free, no key) ----------
