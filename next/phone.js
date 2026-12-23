@@ -145,7 +145,7 @@ window.Phone = (() => {
     // the same special looks as the TV: lightning round, final round, and the winner's phone
     document.body.classList.toggle("bonusing", ["bet", "trivia", "bonus"].includes(s.phase));
     document.body.classList.toggle("finale", !!s.double && ["ready", "live", "reveal"].includes(s.phase));
-    document.body.classList.toggle("top-player", s.phase === "end" && s.rank === 1);
+    document.body.classList.toggle("top-player", s.phase === "end" && s.rank === 1 && !s.suspense);
     // 5 seconds before the line: buzz (where the phone allows it), flash and beep so everyone looks up.
     if (s.phase === "live" && s.left > 0 && s.left <= 5 && !(prev.phase === "live" && prev.round === s.round && prev.left <= 5)) {
       navigator.vibrate?.([120, 80, 120]);
@@ -197,11 +197,12 @@ window.Phone = (() => {
         else status.textContent = s.choices ? "Tap your answer. Faster scores more!" : "Faster answers score more. You get one try.";
         break;
       case "reveal": {
+        if (s.suspense) { status.innerHTML = `<b class="big">Time's up!</b><br>Eyes on the TV…`; status.classList.add("x"); break; } // the TV is revealing it
         const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : res.pts ? `Wrong −${Math.abs(res.pts)}` : "Not this time!";
         const fire = res?.ok && s.you.streak >= 3 ? `<br><b class="flame">🔥 ${s.you.streak} in a row! You're on fire</b>` : "";
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}${fire}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
-        if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
+        if (prev.phase !== "reveal" || prev.suspense) navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
         break;
       }
       case "bet":
@@ -223,6 +224,7 @@ window.Phone = (() => {
         break;
       }
       case "end":
+        if (s.suspense) { status.innerHTML = `<b class="big">And the winner is…</b><br>Eyes on the TV!`; status.classList.add("x"); break; }
         status.innerHTML = `Game over. You came <b>${ord(s.rank)}</b><br>` + s.board.map(b => `${boardPic(b)} ${esc(b.name)} ${b.score}`).join(" · ");
         break;
     }
