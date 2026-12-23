@@ -17,7 +17,8 @@ body{
 }
 h1,h2,.huge,.song,.answer,.seconds{font-family:"BTL Display","BTL Text",sans-serif;font-weight:400;line-height:1.05;margin:0}
 .screen{display:none;min-height:100vh;min-height:100dvh;padding:20px clamp(16px,4vw,48px)}
-.screen.active{display:flex;flex-direction:column}
+.screen.active{display:flex;flex-direction:column;animation:screenIn .35s ease-out backwards} /* backwards: no lasting layer once it has faded in */
+@keyframes screenIn{from{opacity:0}}
 .muted{color:var(--muted)} .small{font-size:14px} .center{justify-content:center;text-align:center}
 .row{display:flex;gap:10px;align-items:center} .wrap{flex-wrap:wrap}
 
@@ -487,7 +488,8 @@ body[data-screen=end] .dock{top:clamp(10px,2vw,24px);bottom:auto;align-items:fle
 }
 
 /* ---------- celebrations ---------- */
-.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1} /* falls behind the words and buttons, in front of the stage art */
+.confetti.snow i{width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%}
 .confetti i{position:absolute;top:-24px;left:var(--x);width:calc(10px * var(--s));height:calc(15px * var(--s));background:var(--c);border-radius:2px;transform:rotate(var(--r));animation:fall var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(calc(var(--r) + 900deg))}}
 .reveal-av{position:relative;isolation:isolate}

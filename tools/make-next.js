@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path");
 const src = path.join(__dirname, ".."), out = process.argv[2];
 if (!out) throw new Error("usage: node tools/make-next.js <folder>");
-const SKIP = new Set([".git", "tools", "README.md", "next", "node_modules"]);
+const SKIP = new Set([".git", "tools", "README.md", "CLAUDE.md", "next", "node_modules"]);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 for (const f of fs.readdirSync(src)) if (!SKIP.has(f) && !f.startsWith(".")) fs.cpSync(path.join(src, f), path.join(out, f), { recursive: true });

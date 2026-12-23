@@ -292,6 +292,34 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
   .fix[open] > summary{background:#15121f}
 }
 
+/* ---------- the reveal build-up (tv.js buildUp): time's up → the answer → right and wrong, row by row → new places ---------- */
+#round .answer.tu{color:var(--ink);text-shadow:none;letter-spacing:.01em;font-size:clamp(30px,5.4vw,72px)!important;white-space:nowrap;animation:tuIn .42s cubic-bezier(.2,.8,.2,1.15) both}
+@media (orientation:landscape) and (max-height:620px){#round .answer.tu{font-size:clamp(24px,8.5vh,48px)!important}}
+@keyframes tuIn{0%{opacity:0;transform:scale(1.28)}55%{opacity:1}100%{transform:none}}
+@keyframes seqFade{from{opacity:0;transform:translateY(6px)}}
+@keyframes markIn{from{opacity:0;transform:scale(1.35)}}
+#reveal[data-step="0"] .aline,#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .winrow{visibility:hidden}
+#reveal:not([data-step="0"]) .aline{animation:seqFade .4s .3s both}
+/* the rows start in last round's order with last round's totals, nothing marked, no ranks */
+#reveal[data-step] .results li{animation:rowIn .35s both;animation-delay:calc(var(--o,0) * 45ms);transition:translate .65s cubic-bezier(.25,.85,.25,1)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li{background:linear-gradient(180deg,#ffffff0e,#ffffff07)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown){border-color:var(--line);box-shadow:none;opacity:1}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:first-child:not(.ok){border-color:var(--line)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) :is(.pts,.nm small,.flame),
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) .nm::before,
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results .rk{visibility:hidden}
+#reveal .results li.shown:is(.ok,.no) :is(.pts,.nm small){animation:markIn .35s cubic-bezier(.2,.8,.2,1.3) both}
+#reveal[data-step="3"] .results .rk{animation:seqFade .35s .3s both}
+#reveal[data-step="3"] .results li:has(.rk .up){animation:rankUp .9s .45s both}
+
+/* ---------- the podium build (tv.js endGame): 3rd, 2nd, a breath, then the winner and the scores ---------- */
+#end.build .stand{animation-delay:0s}
+#end.build .stand:not(.up),#end.build:not(.won) .champ,#end.build:not(.won) .final li{opacity:0;animation:none}
+#end.build .stand.p1.up{animation:rise .8s cubic-bezier(.2,1.4,.4,1) both}
+#end.build.won .champ{animation:slideUp .6s .45s both,shine 2.4s 1.4s ease-in-out infinite}
+#end.build.won .final li{animation:rowIn .45s both;animation-delay:calc(var(--i,0) * 90ms + .5s)}
+body:has(#end.build.active:not(.won)) #nowPlaying{visibility:hidden} /* "Josh's victory song" would give it away */
+
 /* ---------- between rounds ---------- */
 .chat-title{color:var(--ink);letter-spacing:-.03em}
 .chat-artist{color:var(--accent)}
