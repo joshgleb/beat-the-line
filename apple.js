@@ -68,6 +68,7 @@ window.AM = (() => {
   //    through, or a tap while it was still loading, used to start the song from the top);
   //  - while it's loading, a second play() is not sent (that restarted it);
   //  - getPlayerState() says "buffering" (3) while it loads, so the game waits instead of asking for a tap.
+  const dlog = t => { try { window.BTL_LOG?.("song: " + t); } catch {} }; // on screen with ?debug=1
   function player(onError) {
     let target = null, volume = 1, want = false, fixing = false, queuing = null;
     const PS = () => window.MusicKit?.PlaybackStates || { loading: 1, playing: 2, seeking: 6, waiting: 8, stalled: 9 };
@@ -81,14 +82,15 @@ window.AM = (() => {
       Promise.resolve(music.seekToTime(t)).catch(() => {}).finally(() => { fixing = false; music.volume = volume; });
     };
     music.addEventListener("playbackStateDidChange", () => {
+      const S = window.MusicKit?.PlaybackStates || {}; dlog(`${Object.keys(S).find(k => S[k] === music.playbackState) || music.playbackState} at ${(music.currentPlaybackTime || 0).toFixed(1)}s`);
       if (!music.isPlaying) return;
       document.getElementById("tapHint").hidden = true; document.getElementById("playerWrap").classList.remove("big"); document.body.classList.remove("need-tap");
       toTarget();
     });
-    music.addEventListener("mediaPlaybackError", () => onError?.());
+    music.addEventListener("mediaPlaybackError", e => { dlog(`error ${e?.errorCode || e?.reason || e?.name || ""} ${e?.description || e?.message || ""}`.slice(0, 110)); onError?.(); });
     const P = {
       async cueVideoById({ videoId, startSeconds = 0, art: a }) {
-        target = startSeconds; want = false; art(a);
+        target = startSeconds; want = false; art(a); dlog(`queue ${videoId} at ${Math.round(startSeconds)}s${music.isAuthorized ? "" : " (not signed in)"}`);
         // startTime: newer MusicKit starts the song there; otherwise it's moved there once it plays
         const q = queuing = Promise.resolve(music.setQueue({ song: videoId, startPlaying: false, startTime: startSeconds })).catch(() => { onError?.(); });
         await q; if (queuing === q) queuing = null;
@@ -100,7 +102,8 @@ window.AM = (() => {
         if (music.isPlaying) return toTarget();
         if (loading() && !tapped) return; // already on its way: asking again restarts it from the top (a tap on a stuck song still tries)
         if (target != null && Math.abs((music.currentPlaybackTime || 0) - target) > 1.5) music.volume = 0; // don't let the intro be heard before the jump
-        const go = () => Promise.resolve(music.play()).catch(() => {}); // turned down? the game asks for a tap
+        dlog("play" + (tapped ? " (tap)" : ""));
+        const go = () => Promise.resolve(music.play()).catch(err => dlog("play refused: " + (err?.name || err))); // turned down? the game asks for a tap
         if (queuing) queuing.then(go); else go(); // straight away, while the tap still counts as a tap
       },
       pauseVideo() { want = false; try { music.pause(); } catch {} },
@@ -112,5 +115,17 @@ window.AM = (() => {
     return P;
   }
 
-  return { load, signIn, signedIn, search, player };
+  // ---------- Apple's 30-second preview of a song: plain audio, no sign-in, no MusicKit (the opening plays it) ----------
+  async function previewUrl(id, song, lengths) {
+    const get = async sid => {
+      const r = await fetch(`${API}${storefront()}/songs/${sid}`, { headers: { Authorization: "Bearer " + token() }, signal: BTL.timed(undefined, 12000) });
+      if (!r.ok) throw new Error("Apple Music " + r.status);
+      return (await r.json()).data?.[0]?.attributes?.previews?.[0]?.url || "";
+    };
+    try { const u = await get(id); if (u) return u; } catch {}
+    const v = song && await search(song, lengths); // not in this country's catalog under that number: the same recording by name and length
+    return v ? get(v.id) : "";
+  }
+
+  return { load, signIn, signedIn, search, player, previewUrl };
 })();

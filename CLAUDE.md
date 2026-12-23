@@ -45,6 +45,7 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
   - players' phones: 375×667 to 430×932
   - nothing cut off or overlapping; check with `tools/test` before calling anything done
 - **iPhone audio:** it only starts from a tap. Music must start inside the host's tap, or the game shows a tap prompt (`needTap`). Never move a song's start out of the tap that triggers it.
+- **The opening (`intro.js`, Apple copy) never uses MusicKit.** Its music is Apple's 30-second preview, played with Web Audio. MusicKit dropped the opening song about 10 s in and was then left unable to start the game's first song. MusicKit is for the game's songs only.
 - **Accuracy over load speed.** No new runtime libraries without a strong reason; the browser's own features come first.
 - **Look, motion and artwork:** follow the `btl-design` skill (`.claude/skills/btl-design/SKILL.md`). Never replace approved artwork without a reason the owner agrees to.
 - **Scope:** don't rebuild working features, and don't add features just because they're possible.

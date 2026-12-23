@@ -6,8 +6,15 @@
   await tv.addInitScript(m => { window.__mk = m; }, JSON.parse(process.env.MK || '{"slowQueue":2500,"block":0,"playDelay":900}'));
   await mocks(tv);
   const port = process.env.PORT || 8766;
-  await tv.goto(`http://localhost:${port}/beta/?local=1`);
-  await tv.click('#goAdults');
+  await tv.goto(`http://localhost:${port}/beta/?local=1${process.env.INTRO ? '&intro=1' : ''}`);
+  if (process.env.INTRO) { // the opening first, with its music (Apple's preview, played by the browser), as a host sees it
+    await tv.waitForFunction(() => document.querySelector('.i-note')?.textContent.includes('Sound on'), null, { timeout: 10000 });
+    await tv.click('.i-wait'); await tv.waitForSelector('#intro', { state: 'detached', timeout: 20000 });
+    const s = await tv.evaluate(() => ({ ...window.BTL_INTRO_STATE(), queued: !!window.__queued, plays: window.__plays || 0 }));
+    console.log(`opening done: its music plays on ${s.playing} (gain ${s.gain}) | MusicKit untouched: ${!s.queued && !s.plays}`);
+    if (!s.playing || s.queued || s.plays) console.log('FAIL opening');
+  }
+  await tv.click(process.env.KIDS ? '#goKids' : '#goAdults');
   await tv.waitForFunction(() => /^[A-Z]{4}$/.test(document.getElementById('code').textContent));
   const code = await tv.textContent('#code');
   if (await tv.isVisible('#setDone')) await tv.click('#setDone');
@@ -16,9 +23,11 @@
   await ph.fill('#joinName', 'Sam'); await ph.click('#joinForm .btn.big');
   await ph.waitForSelector('#pLook:not([hidden])'); if (!(await ph.isVisible('#pPick .cp'))) await ph.click('#lookChar'); await ph.click('#pPick .cp-card >> nth=1'); await ph.click('#pWins [data-win] >> nth=0'); await ph.click('#lookDone');
   const sideways = await tv.isVisible('#setBtn'); if (sideways) await tv.click('#setBtn');
-  await tv.selectOption('#cat', 'rock'); await tv.selectOption('#lead', process.env.LEAD || '30'); await tv.selectOption('#answerMode', 'mc');
+  if (!process.env.KIDS) { await tv.selectOption('#cat', 'rock'); await tv.selectOption('#answerMode', 'mc'); }
+  await tv.selectOption('#lead', process.env.LEAD || '30');
   if (sideways) await tv.click('#setDone');
   await tv.click('#startGame'); await tv.waitForSelector('#round.active', { timeout: 60000 });
+  if (process.env.INTRO) { const s = await tv.evaluate(() => window.BTL_INTRO_STATE()); console.log(`game started: the opening's music has stopped: ${!s.playing}`); if (s.playing) console.log('FAIL opening music still playing'); }
   await tv.evaluate(() => window.__setRate(1));
   const lead = +(process.env.LEAD || 30);
   let fails = 0;
