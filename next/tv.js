@@ -992,15 +992,15 @@ window.TV = (() => {
   // ---------- telling the phones what's happening ----------
   function broadcast(extra = {}) {
     const r = game && game.rounds[game.idx];
-    // During a build-up the phones wait with the room: old totals, no result yet.
-    const hold = !!game?.hold && (game.phase === "reveal" || game.phase === "end"), was = p => hold && game.phase === "reveal" ? game.before?.get(p.id) ?? p.score : p.score;
-    const list = ranked(), board = list.map(p => ({ name: p.name, score: was(p), avatar: p.avatar, badge: LOOK.badgeSlot(p.badge), photo: !!p.photo }));
+    // During a build-up the phones wait with the room (suspense): they get the full result, as older versions expect, and hold it back on screen.
+    const hold = !!game?.hold && (game.phase === "reveal" || game.phase === "end");
+    const list = ranked(), board = list.map(p => ({ name: p.name, score: p.score, avatar: p.avatar, badge: LOOK.badgeSlot(p.badge), photo: !!p.photo }));
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
-        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: was(p), avatar: p.avatar, streak: hold ? p.prevStreak || 0 : p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo, badge: LOOK.badgeSlot(p.badge) }, theme: themeName(),
+        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo, badge: LOOK.badgeSlot(p.badge) }, theme: themeName(),
         round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
-        rank: hold && game.phase === "reveal" ? (game.prevRank?.get(p.id) ?? 0) + 1 : list.indexOf(p) + 1, ...extra,
+        rank: list.indexOf(p) + 1, ...extra,
       };
       if (hold) s.suspense = true;
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
@@ -1013,7 +1013,7 @@ window.TV = (() => {
         if (game.phase !== "bet") s.bonus.choices = b.choices;
         if (game.phase === "bonus") { s.bonus.answer = b.t.a; s.bonus.res = b.res.get(p.id); }
       }
-      if (game?.phase === "reveal" && !hold) {
+      if (game?.phase === "reveal") {
         s.answer = r.song.a; s.song = `${r.song.title} · ${r.song.artist}`;
         s.fastest = players.get(game.fastest)?.name || "";
         const a = game.answers.get(p.id); s.result = a ? { ok: a.ok, pts: a.pts, text: a.text } : null;
