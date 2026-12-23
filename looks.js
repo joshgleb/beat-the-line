@@ -61,13 +61,17 @@ window.LOOK = (() => {
     if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${prop}</svg>`;
     return AV.bust(p.avatar, prop);
   }
+  // Each player gets their own light colour (the strip above their portrait, their ring in the score list).
+  // It comes from the name, so the TV and the player's phone always agree.
+  const COLORS = ['#b395ff', '#59f2dd', '#ff7eb6', '#ffb86b', '#7cc4ff', '#c9ff3f', '#ff8f6b', '#e6a8ff'];
+  const color = p => { let h = 7; for (const ch of String(p.name || '').replace(/ \(here\)$/, '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
   // Framed look for big spots (lobby stage, round winner, final winner). size = width in px or a CSS length.
   function card(p, t, cls = '', name = true) {
     const f = theme(t).frame;
-    return `<div class="lk lk-${f} ${cls}">${f === 'xmas' ? '<i class="cap"></i>' : ''}<div class="win">${picture(p, t)}</div>${name ? `<b class="nm">${esc(p.name)}</b>` : ''}</div>`;
+    return `<div class="lk lk-${f} ${cls}" style="--pc0:${color(p)}">${f === 'xmas' ? '<i class="cap"></i>' : ''}<div class="win">${picture(p, t)}</div>${name ? `<b class="nm">${esc(p.name)}</b>` : ''}</div>`;
   }
   // Small square look for lists (scores, results)
-  const thumb = (p, t, cls = '') => `<span class="lk-thumb lk-t-${theme(t).frame} ${cls}">${picture(p, t)}</span>`;
+  const thumb = (p, t, cls = '') => `<span class="lk-thumb lk-t-${theme(t).frame} ${cls}" style="--pc0:${color(p)}">${picture(p, t)}</span>`;
   // Camera, shared by guests' phones and the host's device. Front camera, shown mirrored like a mirror.
   async function startCam(video) {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
@@ -85,5 +89,5 @@ window.LOOK = (() => {
   }
   // The row of prop choices (None + the category's four)
   const propRow = (t, sel) => [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === sel}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${propSvg(t, n)}</svg>`}<small>${n < 0 ? "None" : esc(propNames(t)[n])}</small></button>`).join("");
-  return { card, thumb, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
+  return { card, thumb, color, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
 })();

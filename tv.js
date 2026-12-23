@@ -394,9 +394,11 @@ window.TV = (() => {
     if (game?.phase !== "live") return;
     const r = cur(), y = Y();
     const t = y?.getCurrentTime?.() || r.start, dl = deadline(r), left = dl - t;
-    $("timeBar").style.width = Math.max(0, Math.min(100, left / Math.max(dl - r.start, 1) * 100)) + "%";
+    const pct = Math.max(0, Math.min(100, left / Math.max(dl - r.start, 1) * 100)), timer = document.querySelector("#live .timer");
+    $("timeBar").style.width = pct + "%";
+    timer.style.setProperty("--p", pct.toFixed(2)); // the countdown ring
     $("timeLeft").textContent = Math.max(0, Math.ceil(left));
-    document.querySelector(".timer").classList.toggle("hurry", left <= 5);
+    timer.classList.toggle("hurry", left <= 5);
     // Last 5 seconds: the screen edges pulse, the number beats, a soft tick each second.
     const incoming = left <= 5 && left > 0;
     if (document.body.classList.contains("incoming") !== incoming) {

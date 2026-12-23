@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Beat the Line Beta</title>
 <meta name="description" content="A party music game: the song plays, a question appears, and players answer on their phones before the answer is sung.">
-<meta name="theme-color" content="#1b0b3a">
+<meta name="theme-color" content="#100e19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,17 +13,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/inter-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../stage.css">
 </head>
 <body>
 
 <!-- HOME: pick a role -->
 <section id="home" class="screen active">
   <header class="brand">
-    <h1>Beat the Line</h1>
+    <h1>Beat the <em>Line</em></h1>
     <p class="tag">Apple Music beta</p>
   </header>
   <h2 class="ask">Who's playing?</h2>
@@ -66,7 +66,7 @@
       <p id="netStatus" class="muted small">Connecting…</p>
     </div>
     <div class="card">
-      <h2>Players</h2>
+      <h2>The lineup</h2>
       <ul id="lobbyPlayers" class="lineup"></ul>
       <p id="noPlayers" class="muted small">Nobody yet. Scan the code to join.</p>
       <form id="tvPlayForm" class="row">
@@ -281,7 +281,7 @@
 
 <!-- PHONE: join -->
 <section id="pjoin" class="screen phone">
-  <h1 class="phone-brand">Beat the Line</h1>
+  <h1 class="phone-brand">Beat the <em>Line</em></h1>
   <form id="joinForm" class="card stack">
     <label class="field">Game code
       <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
@@ -340,6 +340,7 @@
 </section>
 
 <!-- music: the player tile and the song's name, shown on the round and final screens -->
+<div id="atmo" aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="dock" class="dock">
