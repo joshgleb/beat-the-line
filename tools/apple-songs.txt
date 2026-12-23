@@ -1,0 +1,423 @@
+m1|Wonderwall|Oasis|You're gonna be the one that... what?|saves me|needs me;holds me;finds me
+m1|Just a Girl|No Doubt|Oh, I've had it up to... where?|here|there;my ears;the top
+m1|No Scrubs|TLC|Hangin' out the passenger side of his best friend's... what?|ride|car;truck;house
+m1|Mr. Jones|Counting Crows|Yeah, we stare at the beautiful... what?|women|people;faces;lights
+m1|Fantasy|Mariah Carey|But it's just a sweet, sweet... what, baby?|fantasy|melody;memory;dream
+m1|No Diggity|Blackstreet|I like the way you... what?|work it|move it;shake it;do it
+m1|Say My Name|Destiny's Child|You acting kind of shady, ain't callin' me... what?|baby|honey;back;boo
+m1|Gonna Make You Sweat (Everybody Dance Now)|C+C Music Factory|Let the music take... what?|control|you higher;over;your soul
+m1|The Boy Is Mine|Brandy|It's not hard to... what?|see|tell;know;believe
+m1|Whoomp! (There It Is)|Tag Team|Whoomp! There... what?|it is|he goes;she goes;you go
+m1|Remember the Time|Michael Jackson|Do you remember the time when we fell in... what?|love|line;step;place
+m1|Gettin' Jiggy Wit It|Will Smith|Na na na na nana, gettin'... what?|jiggy wit it|busy with it;down with it;funky with it
+m1|Jump|Kris Kross|Kris Kross'll make ya... what?|jump|shout;dance;bounce
+m1|Steal My Sunshine|Len|So I missed a million miles of... what?|fun|sun;road;time
+m1|Two Princes|Spin Doctors|And if you like to talk for... how long?|hours|days;ages;miles
+m1|The Rhythm of the Night|Corona|This is the rhythm of the... what?|night|heart;beat;dance
+m1|Gangsta's Paradise|Coolio|Tell me why are we so blind to... what?|see|feel;know;care
+m1|Spice Up Your Life|Spice Girls|Slam it to the... what?|left|right;floor;beat
+m1|One Week|Barenaked Ladies|I'm the kind of guy who laughs at a... what?|funeral|wedding;party;birthday
+m1|We Like to Party! (The Vengabus)|Vengaboys|The Venga bus is... what?|coming|leaving;rolling;waiting
+m2|Pony|Ginuwine|Ride it, my... what?|pony|baby;lady;honey
+m2|That's the Way Love Goes|Janet Jackson|Like a moth to a flame, burned by the... what?|fire|light;heat;sun
+m2|Poison|Bell Biv DeVoe|It's drivin' me out of my... what?|mind|head;way;league
+m2|Real Love|Mary J. Blige|Someone to set my heart... what?|free|on fire;alight;right
+m2|Walking in Memphis|Marc Cohn|I was walking with my feet, ten feet off of... what?|Beale|Main;Elm;Broad
+m2|Summertime|DJ Jazzy Jeff & The Fresh Prince|Time to sit back and... what?|unwind|relax;rewind;chill
+m2|Freedom! '90|George Michael|All we have to do now is take these lies and... what?|make them true|make them right;leave them behind;throw them away
+m2|Hey Jealousy|Gin Blossoms|And let the cops chase us... what?|around|down;home;away
+m2|You Were Meant for Me|Jewel|Dreams last so long, even after you're... what?|gone|home;grown;old
+m2|Bailamos|Enrique Iglesias|Bailamos, let the rhythm take you... what?|over|higher;away;home
+m2|Finally|CeCe Peniston|Finally, it has happened to me, right in front of my... what?|face|eyes;door;heart
+m2|Motownphilly|Boyz II Men|Not too hard, not too... what?|soft|slow;fast;loud
+m2|I Love You Always Forever|Donna Lewis|Near or far, closer... what?|together|forever;than ever;tonight
+m2|How Bizarre|OMC|Everytime I look around, it's in my... what?|face|head;way;mind
+m2|Whatta Man|Salt-N-Pepa|Whatta man, whatta man, whatta mighty good... what?|man|guy;friend;love
+m2|I Want You|Savage Garden|Ooh, I'd die to find... what?|out|you;love;home
+m2|Thank You|Dido|For giving me the best day of my... what?|life|year;week;time
+m2|Hand in My Pocket|Alanis Morissette|'Cause I've got one hand in my... what?|pocket|hair;jacket;glove
+m2|3AM|Matchbox Twenty|And she only sleeps when it's... what?|raining|snowing;quiet;dark
+m2|(I Can't Help) Falling in Love with You|UB40|Only fools... what?|rush in|fall in;give in;run in
+m3|Back & Forth|Aaliyah|Back, back, forth and... what?|forth|back;around;down
+m3|The Power|Snap!|You could break my heart, you could break my heart... what?|apart|in two;open;again
+m3|Missing|Everything but the Girl|And I miss you like the deserts miss the... what?|rain|sun;sea;snow
+m3|Intergalactic|Beastie Boys|Intergalactic, planetary, planetary... what?|intergalactic|galactic;interstellar;universal
+m3|Here Comes the Hotstepper|Ini Kamoze|Here comes the hotstepper... what?|murderer|superstar;troublemaker;heartbreaker
+m3|Fastlove|George Michael|Gotta get up to get... what?|down|around;going;out
+m3|I Adore Mi Amor|Color Me Badd|Dream on, dream... what?|away|again;tonight;of me
+m3|Enjoy the Silence|Depeche Mode|All I ever needed is here in my... what?|arms|heart;hands;life
+m3|I Wish|Skee-Lo|Wish I had a rabbit in a hat with a... what?|bat|cat;bow;rat
+m3|C'est la Vie|B*Witched|Say you will, say you... what?|won't|can't;might;don't
+m3|Informer|Snow|A licky boom-boom... what?|down|up;round;boom
+m3|When I Come Around|Green Day|'Cause you know where I'll be... what?|found|around;waiting;staying
+m3|Praise You|Fatboy Slim|We've come a long, long way... what?|together|forever;since then;so far
+m3|You Gotta Be|Des'ree|You gotta be cool, you gotta be calm, you gotta stay... what?|together|forever;strong;alive
+m3|Come Undone|Duran Duran|Who do you need? Who do you... what?|love|trust;want;know
+m3|Dreamlover|Mariah Carey|Dreamlover, come... what?|rescue me|save me;find me;hold me
+m3|Where Have All the Cowboys Gone?|Paula Cole|Where is my John... who?|Wayne|Lennon;Denver;Cash
+m3|I'm Every Woman|Whitney Houston|I'll do it... how?|naturally|happily;perfectly;gladly
+m3|Diamonds and Pearls|Prince|Would you be a happy boy or a... what?|girl|toy;pearl;fool
+m3|Right Here|SWV|No tears, love is... where?|here|near;real;clear
+m3|Constant Craving|k.d. lang|Constant craving has always... what?|been|won;stayed;grown
+m3|Moving On Up|M People|Moving on up, you're moving on... what?|out|through;down;by
+m3|Ray of Light|Madonna|Quicker than a ray of... what?|light|sun;hope;day
+c1|Whenever, Wherever|Shakira|I'll be there and you'll be... where?|near|here;home;mine
+c1|Lady Marmalade|Christina Aguilera|Voulez-vous coucher avec moi, ce... what?|soir|matin;jour;nuit
+c1|Hot in Herre|Nelly|It's gettin' hot in here, so take off all your... what?|clothes|shoes;coats;hats
+c1|Promiscuous|Nelly Furtado|I'm all alone, and it's you that I... what?|want|need;see;love
+c1|Gasolina|Daddy Yankee|A ella le gusta la... what?|gasolina|gasolinera;música;fiesta
+c1|Can't Get You Out of My Head|Kylie Minogue|Boy, your loving is all I think... what?|about|of;over;through
+c1|It Wasn't Me|Shaggy|Honey came in and she caught me... what?|red-handed|off guard;sleeping;dancing
+c1|Who Let the Dogs Out|Baha Men|Last year in the dance you had a... what?|ball|blast;fight;fall
+c1|Hot N Cold|Katy Perry|You're in, then you're... what?|out|gone;down;done
+c1|This Love|Maroon 5|She said goodbye too many times... when?|before|tonight;today;again
+c1|Milkshake|Kelis|My milkshake brings all the boys to the... what?|yard|bar;door;park
+c1|Paparazzi|Lady Gaga|I'm your biggest... what?|fan|star;friend;mess
+c1|Get the Party Started|P!nk|I'm comin' up so you better get this party... what?|started|going;rolling;rocking
+c1|Crazy|Gnarls Barkley|Does that make me... what?|crazy|lazy;happy;wrong
+c1|Survivor|Destiny's Child|I'm a survivor, I'm not gon' give... what?|up|in;out;away
+c1|It's Gonna Be Me|NSYNC|Every little thing I do never seems... what?|enough for you|good for you;right for you;fair to you
+c1|SOS|Rihanna|This time, please someone come and... what?|rescue me|save me;find me;help me
+c1|Pon de Replay|Rihanna|Come, Mr. DJ, won't you turn the music... what?|up|on;loud;down
+c1|Don't Stop the Music|Rihanna|Let's escape into the music, DJ, let it... what?|play|ride;flow;go
+c1|Maneater|Nelly Furtado|She's a maneater, make you buy... what?|cars|rings;drinks;clothes
+c2|1 Thing|Amerie|This one thing, your soul made me... what?|feel it|need it;see it;want it
+c2|Get Ur Freak On|Missy Elliott|Listen to me now, I'm lastin' 20... what?|rounds|minutes;seconds;miles
+c2|Lip Gloss|Lil Mama|My lip gloss is... what?|poppin'|shinin';cool;sticky
+c2|Glamorous|Fergie|If you ain't got no money, take your broke, broke... what?|home|self;car;friends
+c2|Family Affair|Mary J. Blige|Don't need no hateration... what?|holleration|complication;conversation;aggravation
+c2|Love Don't Cost a Thing|Jennifer Lopez|Even if you were broke, my love don't cost a... what?|thing|dime;cent;penny
+c2|Music|Madonna|Do you like to boogie... what?|woogie|down;tonight;woo
+c2|Get Busy|Sean Paul|Let's get it on 'til a early... what?|morn|dawn;night;day
+c2|Thong Song|Sisqó|Girl, I know you wanna... what?|show|go;dance;know
+c2|Ride wit Me|Nelly|Hey, must be the... what?|money|music;honey;party
+c2|Feel Good Inc.|Gorillaz|Windmill, windmill for the... what?|land|sand;hand;man
+c2|Girlfriend|Avril Lavigne|I think you need a new... what?|one|girl;love;look
+c2|Gimme More|Britney Spears|We keep on... what?|rockin'|rollin';dancin';movin'
+c2|Come On Over Baby (All I Want Is You)|Christina Aguilera|You better cross the... what?|line|street;room;floor
+c2|Burnin' Up|Jonas Brothers|Baby, who turned the temperature... what?|hotter|higher;up;louder
+c2|Lose Control|Missy Elliott|Music make you lose... what?|control|your mind;your soul;your cool
+c2|Temperature|Sean Paul|I got the right temperature to shelter you from the... what?|storm|cold;rain;wind
+c2|Smooth Criminal|Alien Ant Farm|He left the bloodstains on the... what?|carpet|wall;floor;curtains
+c3|Never Leave You (Uh Oooh, Uh Oooh)|Lumidee|Make me shine brighter than the... what?|sun|stars;moon;light
+c3|Freak Like Me|Sugababes|A freak in the... when?|evening|morning;night;daytime
+c3|Me & U|Cassie|Baby, tell me if you... what?|like it|want it;need it;feel it
+c3|Beggin'|Madcon|Put your lovin' hand out... what?|baby|lady;honey;sugar
+c3|Stars Are Blind|Paris Hilton|Even though the gods are crazy, even though the stars are... what?|blind|bright;falling;gone
+c3|Potential Breakup Song|Aly & AJ|You're not livin' 'til you're... what?|livin'|lovin';givin';winnin'
+c3|All for You|Janet Jackson|It's all for you if you make a... what?|move|wish;call;play
+c3|Romeo|Basement Jaxx|You used to be my... who?|Romeo|hero;Juliet;rodeo
+c3|D.A.N.C.E.|Justice|The way you move is a... what?|mystery|miracle;memory;melody
+c3|Who's That Girl|Robyn|I swear I can't take the... what?|pressure|pain;heat;blame
+c3|Paper Planes|M.I.A.|All I wanna do is... and take your... what?|money|heart;time;car
+c3|Young Folks|Peter Bjorn and John|And we don't care about the young... what?|folks|ones;kids;crowd
+c3|I Bet You Look Good on the Dancefloor|Arctic Monkeys|I said, I bet that you look good on the dance... what?|floor|stage;hall;club
+c3|Shut Up and Let Me Go|The Ting Tings|Now shut up and let me... what?|go|leave;be;in
+c3|Damaged|Danity Kane|I thought that I should let you... what?|know|go;in;down
+c3|Ooh La La|Goldfrapp|You're just made for... what?|love|fun;me;this
+c3|Call on Me|Eric Prydz|I'm the same boy I used to... what?|be|see;know;love
+c3|Better Off Alone|Alice Deejay|Do you think you're better off... what?|alone|at home;without;with me
+c3|I'm Not Alone|Calvin Harris|If I see a light... what?|flashing|shining;glowing;burning
+e1|Careless Whisper|George Michael|I should have known better than to cheat a... what?|friend|heart;girl;lover
+e1|Sweet Dreams (Are Made of This)|Eurythmics|I travel the world and the seven... what?|seas|skies;hills;suns
+e1|Don't You Want Me|The Human League|Don't you want me... what?|baby|darling;tonight;now
+e1|Super Freak|Rick James|The kind of girl you read about in new-wave... what?|magazines|novels;papers;comics
+e1|Love Is a Battlefield|Pat Benatar|No one can tell us we're... what?|wrong|right;done;young
+e1|Karma Chameleon|Culture Club|Red, gold and... what?|green|blue;white;black
+e1|Down Under|Men at Work|Where women glow and men... what?|plunder|wonder;thunder;wander
+e1|Love Shack|The B-52's|Bang, bang, bang on the door... what?|baby|lady;honey;tonight
+e1|Manic Monday|The Bangles|I wish it was... what day?|Sunday|Friday;Saturday;Tuesday
+e1|Tainted Love|Soft Cell|Once I ran to you, now I'll run from... whom?|you|me;home;love
+e1|When Doves Cry|Prince|How can you just leave me... what?|standing|crying;waiting;lonely
+e1|Working for the Weekend|Loverboy|You better start from the... what?|start|top;heart;end
+e1|867-5309/Jenny|Tommy Tutone|Jenny, don't change your... what?|number|mind;name;phone
+e1|Video Killed the Radio Star|The Buggles|Pictures came and broke your... what?|heart|world;voice;mind
+e1|We Built This City|Starship|We built this city on rock and... what?|roll|soul;stone;love
+e1|Don't Worry, Be Happy|Bobby McFerrin|Here's a little song I... what?|wrote|sang;know;love
+e1|You Spin Me Round (Like a Record)|Dead or Alive|You spin me right round, baby, right round like a... what?|record|carousel;wheel;top
+e1|Like a Prayer|Madonna|I'm down on my knees, I wanna take you... where?|there|home;higher;away
+e2|Let's Go Crazy|Prince|Are we gonna let the elevator bring us... what?|down|up;home;back
+e2|My Prerogative|Bobby Brown|I don't need permission, make my own... what?|decisions|choices;rules;money
+e2|I Can't Go for That (No Can Do)|Daryl Hall & John Oates|No, no... what?|can do|way out;more for you;not today
+e2|Call Me|Blondie|Call me, call me any... what?|anytime|day;night;way
+e2|Faith|George Michael|Before this river becomes an... what?|ocean|island;sea;flood
+e2|Nothing Compares 2 U|Sinéad O'Connor|I go out every night and sleep all... what?|day|week;night;alone
+e2|Sunglasses at Night|Corey Hart|I wear my sunglasses at... when?|night|noon;dawn;dusk
+e2|Jack & Diane|John Cougar Mellencamp|Oh yeah, life goes... what?|on|by;around;fast
+e2|Little Red Corvette|Prince|Baby, you're much too... what?|fast|cool;young;wild
+e2|Venus|Bananarama|I'm your Venus, I'm your... what?|fire|light;star;heart
+e2|Whip It|Devo|Go forward, move... what?|ahead|along;forward;faster
+e2|Electric Avenue|Eddy Grant|And then we'll take it... what?|higher|faster;slower;home
+e2|Centerfold|The J. Geils Band|My blood runs cold, my memory has just been... what?|sold|told;stole;wrong
+e2|1999|Prince|So tonight I'm gonna party like it's... what?|1999|1989;2000;the weekend
+e2|Raspberry Beret|Prince|The kind you find in a second-hand... what?|store|shop;show;drawer
+e2|Addicted to Love|Robert Palmer|Might as well face it, you're addicted to... what?|love|you;fame;life
+e2|I Want to Know What Love Is|Foreigner|I know you can... what?|show me|hold me;tell me;teach me
+e2|I'm So Excited|The Pointer Sisters|I'm about to lose control and I think I... what?|like it|need it;want it;love it
+e2|With or Without You|U2|And you give yourself... what?|away|up;in;over
+e3|Voices Carry|'Til Tuesday|Hush, hush, keep it down now, voices... what?|carry|travel;echo;rise
+e3|Dancing with Myself|Generation X|If I had the chance, I'd ask the world to... what?|dance|stay;sing;stop
+e3|Always Something There to Remind Me|Naked Eyes|Well, how can I forget you... what?|girl|now;love;babe
+e3|You Might Think|The Cars|All I want is... whom?|you|her;more;love
+e3|The NeverEnding Story|Limahl|Rhymes that keep their... what?|secrets|promises;stories;magic
+e3|Rock This Town|Stray Cats|Rock it inside... what?|out|down;up;through
+e3|Our House|Madness|Our house, in the middle of our... what?|street|town;block;road
+e3|Everybody Have Fun Tonight|Wang Chung|Everybody Wang Chung... when?|tonight|today;all night;right now
+e3|All Out of Love|Air Supply|I'm all out of love, I'm so lost without... whom?|you|her;love;hope
+e3|Shout|Tears for Fears|These are the things I can do... what?|without|with you;without you;for you
+e3|She Blinded Me with Science|Thomas Dolby|As deep as any... what?|ocean|river;canyon;sea
+e3|Bette Davis Eyes|Kim Carnes|She knows just what it takes to make a pro... what?|blush|cry;smile;run
+e3|Keep On Loving You|REO Speedwagon|And I meant every word I... what?|said|wrote;sang;meant
+e3|I Want Candy|Bow Wow Wow|He's so fine, he can't be... what?|beat|seen;true;mine
+e3|One Thing Leads to Another|The Fixx|You tell me something wrong, I know I listen too... what?|long|close;hard;much
+e3|Holding Back the Years|Simply Red|Thinkin' of the fear I've had so... what?|long|much;bad;near
+e3|Missing You|John Waite|I ain't missing you at... what?|all|home;night;first
+e3|Let's Hear It for the Boy|Deniece Williams|Let's hear it for my... what?|baby|man;guy;honey
+e3|Owner of a Lonely Heart|Yes|So much better than a owner of a broken... what?|heart|home;dream;soul
+e3|Hold On Loosely|38 Special|And a whole lot of space to breathe... what?|in|out;free;deep
+e3|I Want a New Drug|Huey Lewis & The News|One that won't make me... what?|nervous|anxious;sleepy;restless
+e3|Talking in Your Sleep|The Romantics|I hear the secrets that you... what?|keep|hide;tell;speak
+e3|Harden My Heart|Quarterflash|I'm gonna swallow my... what?|tears|pride;fears;words
+e3|If You Leave|Orchestral Manoeuvres in the Dark|I won't let go at any... what?|price|cost;time;rate
+r1|Fortunate Son|Creedence Clearwater Revival|I ain't no fortunate... what?|one|son;man;soul
+r1|Crazy Train|Ozzy Osbourne|I'm going off the rails on a crazy... what?|train|ride;track;night
+r1|Another One Bites the Dust|Queen|Out of the doorway the bullets... what?|rip|fly;flash;fire
+r1|The Boys Are Back in Town|Thin Lizzy|The boys are back in... where?|town|style;the house;the game
+r1|Born in the U.S.A.|Bruce Springsteen|I was born in the... where?|U.S.A.|old Kentucky;city;summer
+r1|Smoke on the Water|Deep Purple|Smoke on the water, a fire in the... what?|sky|night;hall;bay
+r1|Back in Black|AC/DC|Well, I'm back in... what?|black|town;style;action
+r1|Born to Be Wild|Steppenwolf|Fire all of your guns at... when?|once|night;dawn;will
+r1|Old Time Rock & Roll|Bob Seger|That kinda music just soothes my... what?|soul|mind;heart;head
+r1|Bad Moon Rising|Creedence Clearwater Revival|Well, it's bound to take your... what?|life|soul;heart;breath
+r1|Go Your Own Way|Fleetwood Mac|You can call it another lonely... what?|day|night;way;time
+r1|Every Breath You Take|The Police|Every game you... what?|play|win;make;lose
+r1|Here Comes the Sun|The Beatles|Here comes the sun, and I say it's... what?|alright|so bright;a new day;on time
+r1|Under Pressure|Queen|This is our last... what?|dance|chance;song;night
+r1|Another Brick in the Wall, Pt. 2|Pink Floyd|We don't need no thought... what?|control|police;at all;patrol
+r1|Highway to Hell|AC/DC|I'm on the highway to... where?|hell|heaven;home;nowhere
+r1|School's Out|Alice Cooper|No more pencils, no more... what?|books|teachers;rules;desks
+r1|I Won't Back Down|Tom Petty|Hey baby, there ain't no easy way... what?|out|in;home;back
+r1|Takin' Care of Business|Bachman-Turner Overdrive|Take the eight-fifteen into the... what?|city|station;office;country
+r2|Gimme Shelter|The Rolling Stones|It's just a shot... what?|away|in the dark;too far;to go
+r2|All Along the Watchtower|The Jimi Hendrix Experience|Businessmen, they drink my... what?|wine|beer;water;whiskey
+r2|Wish You Were Here|Pink Floyd|Can you tell a green field from a cold steel... what?|rail|wall;sky;road
+r2|All Right Now|Free|I took her home to my... what?|place|house;room;car
+r2|Barracuda|Heart|You better make up something... what?|quick|fast;new;soon
+r2|Sympathy for the Devil|The Rolling Stones|Pleased to meet you, hope you guess my... what?|name|game;face;age
+r2|American Girl|Tom Petty and the Heartbreakers|Take it easy, baby, make it last all... what?|night|day;year;time
+r2|Whole Lotta Love|Led Zeppelin|I'm gonna give you my... what?|love|heart;soul;word
+r2|Gimme All Your Lovin'|ZZ Top|All your hugs and kisses... what?|too|now;please;today
+r2|Surrender|Cheap Trick|But don't give yourself... what?|away|up;in;over
+r2|Comfortably Numb|Pink Floyd|A distant ship, smoke on the... what?|horizon|water;ocean;sky
+r2|Separate Ways (Worlds Apart)|Journey|True love won't... what?|desert you|leave you;wait for you;forget you
+r2|Juke Box Hero|Foreigner|That boy has got to stay on... what?|top|track;stage;the road
+r2|Sweet Emotion|Aerosmith|You talk about things that nobody... what?|cares|wears;shares;knows
+r2|Money for Nothing|Dire Straits|We've got to move these... what?|refrigerators|color TVs;microwaves;amplifiers
+r2|Born to Run|Bruce Springsteen|Baby, we were born to... what?|run|ride;win;be wild
+r2|Jump|Van Halen|I got my back against the record... what?|machine|player;store;wall
+r2|Any Way You Want It|Journey|Any way you want it, that's the way you... what?|need it|want it;get it;like it
+r2|Hurts So Good|John Mellencamp|Sometimes love don't feel like it... what?|should|could;would;used to
+r2|Walk This Way|Aerosmith|Seesaw swingin' with the boys in the... what?|school|yard;park;pool
+r3|Hard to Handle|The Black Crowes|Hey little thing, let me light your... what?|candle|fire;way;smoke
+r3|Ramblin' Man|The Allman Brothers Band|Tryin' to make a livin' and doin' the best I... what?|can|know;could;am
+r3|Ain't Talkin' 'Bout Love|Van Halen|My love is rotten to the... what?|core|bone;floor;end
+r3|Where the Streets Have No Name|U2|I go there with... whom?|you|her;love;them
+r3|Simple Man|Lynyrd Skynyrd|Baby, be a simple kind of... what?|man|guy;soul;son
+r3|Don't Bring Me Down|Electric Light Orchestra|I'll tell you once more before I get off the... what?|floor|stage;phone;train
+r3|Rockin' in the Free World|Neil Young|Keep on rockin' in the free... what?|world|land;state;way
+r3|Mississippi Queen|Mountain|You know she was a dancer, she moved better on... what?|wine|whiskey;stage;air
+r3|Tom Sawyer|Rush|What you say about his company is what you say about... what?|society|the city;his family;the world
+r3|Me and Bobby McGee|Janis Joplin|Freedom's just another word for nothin' left to... what?|lose|give;say;take
+r3|Black Hole Sun|Soundgarden|Won't you come and wash away the... what?|rain|pain;sun;night
+r3|You Ain't Seen Nothing Yet|Bachman-Turner Overdrive|So I took what I could... what?|get|take;find;give
+r3|Black Betty|Ram Jam|Whoa, Black Betty... what?|bam-ba-lam|ram-a-lam;ding-a-ling;rock-a-bye
+r3|Reelin' in the Years|Steely Dan|Are you gatherin' up the... what?|tears|years;pieces;pain
+r3|Rebel Yell|Billy Idol|In the midnight hour, she cried more, more... what?|more|now;yeah;please
+r3|Just What I Needed|The Cars|It's not the perfume that you... what?|wear|buy;chose;spray
+r3|Night Moves|Bob Seger|Workin' on our night... what?|moves|shift;dreams;songs
+r3|(Don't Fear) The Reaper|Blue Öyster Cult|Here, but now they're... what?|gone|home;free;here
+r3|Heart of Gold|Neil Young|I've been a miner for a heart of... what?|gold|stone;steel;glass
+r3|The Chain|Fleetwood Mac|We would never break the... what?|chain|line;spell;bond
+r3|Rhiannon|Fleetwood Mac|Woman taken by the... what?|wind|night;storm;sea
+r3|Bang a Gong (Get It On)|T. Rex|Get it on, bang a... what?|gong|drum;bell;song
+r3|Baba O'Riley|The Who|It's only teenage... what?|wasteland|wonderland;heartland;fairyland
+s1|I Don't Want to Miss a Thing|Aerosmith|I don't wanna close my eyes, I don't wanna fall... what?|asleep|apart;in love;behind
+s1|A Thousand Years|Christina Perri|I'll love you for a thousand... what?|more|years;nights;lives
+s1|9 to 5|Dolly Parton|It's all takin' and no... what?|givin'|livin';lovin';trying
+s1|Stuck in the Middle with You|Stealers Wheel|Clowns to the left of me, jokers to the... what?|right|front;side;back
+s1|Live and Let Die|Paul McCartney & Wings|You used to say live and let... what?|live|go;be;love
+s1|Unchained Melody|The Righteous Brothers|And time can do so... what?|much|little;fast;wrong
+s1|See You Again|Wiz Khalifa|It's been a long day without you, my... what?|friend|love;brother;baby
+s1|I'm a Believer|Smash Mouth|I couldn't leave her if I... what?|tried|could;wanted;wished
+s1|Mr. Blue Sky|Electric Light Orchestra|You had to hide away for so... what?|long|far;much;cold
+s1|Take My Breath Away|Berlin|My love, take my breath... what?|away|now;tonight;again
+s1|Fame|Irene Cara|I'm gonna learn how to... what?|fly|sing;dance;shine
+s1|Independent Women, Pt. 1|Destiny's Child|Throw your hands up at... whom?|me|us;them;him
+s1|Running Up That Hill (A Deal with God)|Kate Bush|I'd make a deal with... whom?|God|you;the Devil;fate
+s1|Nothing's Gonna Stop Us Now|Starship|We'll still have each... what?|other|night;day;dream
+s1|Kokomo|The Beach Boys|Bermuda, Bahama, come on, pretty... what?|mama|lady;baby;darling
+s1|Holding Out for a Hero|Bonnie Tyler|He's gotta be strong, and he's gotta be... what?|fast|tall;brave;smart
+s1|Hungry Eyes|Eric Carmen|Now I've got you in my... what?|sights|arms;heart;dreams
+s1|La Bamba|Los Lobos|Para bailar la... what?|bamba|salsa;rumba;samba
+s1|Maniac|Michael Sembello|And she's dancing like she's never danced... when?|before|again;tonight;alone
+s2|Bitter Sweet Symphony|The Verve|But I'm here in my... what?|mold|room;mind;home
+s2|Young and Beautiful|Lana Del Rey|Will you still love me when I'm no longer young and... what?|beautiful|wild;free;in love
+s2|What Was I Made For?|Billie Eilish|I don't know how to... what?|feel|cry;breathe;sleep
+s2|Where Is My Mind?|Pixies|Way out in the water, see it... what?|swimmin'|sinkin';shinin';driftin'
+s2|Stay (I Missed You)|Lisa Loeb|And you say I only hear what I want... what?|to|now;more;less
+s2|Mad World|Michael Andrews & Gary Jules|The dreams in which I'm dying are the best I've ever... what?|had|seen;known;felt
+s2|Sunflower|Post Malone & Swae Lee|Or you'll be left in the... what?|dust|dark;cold;rain
+s2|A Hard Day's Night|The Beatles|And I've been working like a... what?|dog|horse;mule;slave
+s2|Love Me Like You Do|Ellie Goulding|What are you waiting... what?|for|now;there;again
+s2|In Your Eyes|Peter Gabriel|Without a noise, without my... what?|pride|voice;eyes;heart
+s2|Streets of Philadelphia|Bruce Springsteen|I was unrecognizable to... whom?|myself|my friends;the world;my family
+s2|Writing's on the Wall|Sam Smith|When you're not here, I'm... what?|suffocating|celebrating;waiting;falling
+s2|Bang Bang (My Baby Shot Me Down)|Nancy Sinatra|Bang bang, that awful... what?|sound|day;song;night
+s2|Son of a Preacher Man|Dusty Springfield|The only boy who could ever... what?|teach me|reach me;love me;hold me
+s2|Lift Me Up|Rihanna|Keep me in the warmth of your... what?|love|arms;heart;smile
+s2|No Time to Die|Billie Eilish|Are you death or... what?|paradise|destiny;a dream;the devil
+s2|The Goonies 'R' Good Enough|Cyndi Lauper|It's good enough for... whom?|me|you;us;now
+s2|St. Elmo's Fire (Man in Motion)|John Parr|I'll be where the eagle's flying higher and... what?|higher|faster;farther;freer
+s2|Glory of Love|Peter Cetera|I'll be the hero you're dreaming... what?|of|about;tonight;for
+s2|Against All Odds (Take a Look at Me Now)|Phil Collins|When all I can do is watch you... what?|leave|go;cry;smile
+s3|Earned It|The Weeknd|'Cause I hate when the moment's... what?|expected|rejected;perfected;connected
+s3|Lose Yourself|Eminem|You own it, you better never let it... what?|go|slip;show;end
+s3|Fight the Power|Public Enemy|We've got to fight the powers that... what?|be|lead;rule;stay
+s3|Falling Slowly|Glen Hansard & Markéta Irglová|Take this sinking boat and point it... where?|home|north;away;out
+s3|Again|Janet Jackson|That I'll never fall in love with you... when?|again|tonight;forever;today
+s3|Save Me|Aimee Mann|From the ranks of the... what?|freaks|weak;fools;lost
+s3|Yellow Flicker Beat|Lorde|This is the start of how it all... what?|ends|begins;feels;goes
+s3|New Slang|The Shins|And the rest of our lives would've fared... what?|well|fine;better;on
+s3|Try Again|Aaliyah|Dust yourself off and try... what?|again|harder;it out;once more
+s3|Girl, You'll Be a Woman Soon|Urge Overkill|Soon, you'll need a... what?|man|plan;friend;home
+s3|The Harder They Come|Jimmy Cliff|The harder they fall, one and... what?|all|two;more;done
+s3|Pretty in Pink|The Psychedelic Furs|Pretty in pink, isn't... whom?|she|he;it;we
+s3|The Other Side|SZA & Justin Timberlake|But the grass ain't always greener on the other... what?|side|hill;street;field
+s3|I Don't Wanna Live Forever|ZAYN & Taylor Swift|What is happening to... whom?|me|you;us;them
+s3|You're the Best|Joe Esposito|Nothing's gonna ever keep you... what?|down|back;out;up
+s3|Pet Sematary|Ramones|I don't want to live my life... when?|again|alone;forever;today
+s3|Kiss|Prince|You don't have to be cool to rule my... what?|world|life;heart;town
+s3|Mystery of Love|Sufjan Stevens|Blessed be the mystery of... what?|love|life;night;faith
+s3|Playground Love|Air|And you're my favorite... what?|flavor|color;teacher;song
+x1|Step into Christmas|Elton John|Eat, drink and be... what?|merry|happy;jolly;bright
+x1|This Christmas|Donny Hathaway|Fireside is blazing... what?|bright|warm;high;all night
+x1|Santa Baby|Eartha Kitt|Santa baby, so hurry down the chimney... when?|tonight|right now;tomorrow;today
+x1|Merry Christmas|Ed Sheeran & Elton John|Pour out the wine, let's toast and pray for December... what?|snow|nights;skies;stars
+x1|Baby, It's Cold Outside|John Legend & Kelly Clarkson|So really I'd better... what?|scurry|hurry;go home;run along
+x1|Little Saint Nick|The Beach Boys|Christmas comes this time each... what?|year|night;day;week
+x1|Run Rudolph Run|Chuck Berry|Santa, make him hurry, tell him he can take the... what?|freeway|highway;subway;shortcut
+x1|Up on the House Top|Gene Autry|Up on the house top, click, click... what?|click|clack;tick;tap
+x1|(There's No Place Like) Home for the Holidays|Perry Como|You can't beat home, sweet... what?|home|treat;song;dreams
+x1|I Saw Mommy Kissing Santa Claus|The Jackson 5|Oh, what a laugh it would have been if daddy had only... what?|seen|known;been;heard
+x1|Do They Know It's Christmas?|Band Aid|Throw your arms around the... what?|world|tree;town;sky
+x1|Do You Hear What I Hear?|Whitney Houston|With a voice as big as the... what?|sea|sky;moon;world
+x1|The Twelve Days of Christmas|Perry Como|And a partridge in a pear... what?|tree|bush;pie;dish
+x1|Silver Bells|Michael Bublé|Soon it will be Christmas... what?|day|eve;time;night
+x1|Mele Kalikimaka|Bing Crosby|Here we know that Christmas will be green and... what?|bright|white;warm;sunny
+x1|I Want a Hippopotamus for Christmas|Kacey Musgraves|Only a hippopotamus will... what?|do|go;stay;fit
+x1|Mary, Did You Know?|Pentatonix|Mary, did you know that your baby... what?|boy|king;son;child
+x1|Grandma Got Run Over by a Reindeer|Elmo & Patsy|Walking home from our house Christmas... what?|Eve|Day;night;morning
+x1|I'll Be Home for Christmas|Rascal Flatts|If only in my... what?|dreams|heart;mind;prayers
+x1|My Only Wish (This Year)|Britney Spears|Underneath my Christmas... what?|tree|lights;wreath;stars
+x2|Please Come Home for Christmas|Eagles|Choirs will be singing... what?|Silent Night|Jingle Bells;Joy to the World;White Christmas
+x2|What Christmas Means to Me|Stevie Wonder|Whoa, that's what Christmas means to me, my... what?|love|friend;dear;baby
+x2|Like It's Christmas|Jonas Brothers|I can't deny what I'm feelin'... where?|inside|tonight;outside;for you
+x2|Officially Christmas|Dan + Shay|And I'm officially... what?|yours|home;free;in love
+x2|Cozy Little Christmas|Katy Perry|I don't need diamonds, no sparkly... what?|things|rings;gifts;lights
+x2|Santa, Can't You Hear Me|Kelly Clarkson|I don't need a... what?|thing|gift;ring;sleigh
+x2|You Make It Feel Like Christmas|Gwen Stefani|Sweet gingerbread made with... what?|molasses|honey;sugar;spices
+x2|Someday at Christmas|Stevie Wonder|Someday in a world where men are... what?|free|kind;home;one
+x2|Under the Mistletoe|Kelly Clarkson & Brett Eldredge|You're walkin' towards me... when?|now|tonight;again;slowly
+x2|My Favorite Things|Tony Bennett|Snowflakes that stay on my nose and... what?|eyelashes|eyebrows;fingers;mittens
+x2|Oh Santa!|Mariah Carey|Santa's gon' come and make you mine this... when?|Christmas|winter;evening;season
+x2|Merry Christmas Baby|Bruce Springsteen|You surely treat me... what?|nice|right;well;kind
+x2|Christmas Wrapping|The Waitresses|Couldn't miss this one this... what?|year|time;night;week
+x2|Snowman|Sia|You are my home, my home for all... what?|seasons|reasons;time;my life
+x2|One More Sleep|Leona Lewis|Three more wishes, I can barely... what?|breathe|wait;sleep;see
+x2|Grown-Up Christmas List|David Foster & Natalie Cole|No more lives torn... what?|apart|in two;away;down
+x2|(Everybody's Waitin' for) The Man with the Bag|Kay Starr|'Cause Christmas is coming... what?|again|tonight;soon;home
+x2|santa doesn't know you like i do|Sabrina Carpenter|Kiss all your tears away... what?|babe|now;tonight;love
+x2|Christmas All Over Again|Tom Petty and the Heartbreakers|Underneath the mistletoe we... what?|go|stand;kiss;meet
+x2|Maybe This Christmas|Michael Bublé|Fallin' down on the city and the good souls... where?|below|tonight;outside;at home
+x3|1 Wish|Ava Max|Making angels out in the... what?|snow|yard;cold;park
+x3|We Wish You the Merriest|Frank Sinatra & Bing Crosby|And the happiest new... what?|year|day;start;cheer
+x3|The First Noel|Josh Groban & Faith Hill|Born is the King of... where?|Israel|Judea;Bethlehem;Nazareth
+x3|O Holy Night|Luke Bryan|Fall on your knees, oh hear the angel... what?|voices|singing;choirs;trumpets
+x3|take me home (4 christmas)|Olivia Rodrigo|And not so we can make... what?|out|up;plans;cookies
+x3|Merry Christmas, Happy New Year|Ingrid Michaelson|Here's a toast to me and you... what?|dear|friend;love;babe
+x3|Christmas Time Is Here|Vince Guaraldi Trio|Sleigh bells in the... what?|air|snow;night;town
+x3|River|Joni Mitchell|I wish I had a river I could skate away... what?|on|from;to;in
+x3|8 Days of Christmas|Destiny's Child|Doesn't it feel like Christmas? It feels... what?|lovely|lonely;cozy;magic
+x3|Silent Night|Lauren Daigle|Sleep in heavenly... what?|peace|light;arms;rest
+x3|Hark! The Herald Angels Sing|Amy Grant|Christ is born in... where?|Bethlehem|Nazareth;Jerusalem;Galilee
+x3|White Winter Hymnal|Fleet Foxes|With scarves of red tied 'round their... what?|throats|coats;necks;heads
+x3|Christmas Don't Be Late|Norah Jones|Want a plane that loops the... what?|loop|sky;clouds;world
+x3|Wintersong|Sarah McLachlan|Love and happiness surround... whom?|you|me;us;them
+x3|Christmas Lights|Coldplay|May all your troubles soon be... what?|gone|done;small;light
+x3|Auld Lang Syne|Jennifer Hudson|We'll take a cup of kindness... what?|yet|now;again;tonight
+x3|Take Me Home for Christmas|Dan + Shay|Show me 'round your... what?|town|house;room;world
+x3|Wrapped in Red|Kelly Clarkson|I'm not afraid to... what?|fall|fly;try;cry
+x3|Winter Things|Ariana Grande|Hey-oh, I wanna pretend we're at the North... what?|Pole|Star;Sea;Shore
+x3|Christmas Eve|Kelly Clarkson|Just to see that sleigh flying to the... what?|night|moon;sky;stars
+x3|I Need You Christmas|Jonas Brothers|Seasons change, come and... what?|go|stay;turn;pass
+x3|Snow|Leslie Odom Jr.|I just wanna be where the love... what?|is|goes;lives;grows
+x3|Feels Like Christmas|Brett Eldredge|Ho, ho, ho, where's the... what?|mistletoe|snow;cookie jar;sleigh
+k1|Circle of Life|Carmen Twillie & Lebo M.|Through despair and... what?|hope|joy;love;tears
+k1|You'll Be in My Heart|Phil Collins|Just look over your... what?|shoulder|head;back;window
+k1|Beauty and the Beast|Angela Lansbury|Tale as old as... what?|time|rhyme;stone;night
+k1|Go the Distance|Roger Bart|I know every mile will be worth my... what?|while|time;smile;trip
+k1|I Just Can't Wait to Be King|Jason Weaver|I'm gonna be the mane... what?|event|attraction;lion;show
+k1|We're All in This Together|The Cast of High School Musical|Make our dreams come... what?|true|back;home;alive
+k1|The Climb|Miley Cyrus|There's always gonna be another... what?|mountain|river;story;mile
+k1|Un Poco Loco|Anthony Gonzalez|I'll count it as a... what?|blessing|lesson;present;yes
+k1|Zero to Hero|Lillias White|Now he's a... what?|honcho|hero;legend;winner
+k1|This Is Me|Demi Lovato|Now I've found who I... what?|am|want;need;know
+k1|Breaking Free|Zac Efron|Yeah, we're breaking... what?|free|through;out;away
+k1|The Family Madrigal|Stephanie Beatriz|So many stars, and everybody gets to... what?|shine|dance;sing;fly
+k1|Kiss the Girl|Samuel E. Wright|Go on and kiss the... what?|girl|frog;prince;fish
+k1|Friend Like Me|Will Smith|All you gotta do is rub that... what?|lamp|ring;bottle;stone
+k1|A Dream Is a Wish Your Heart Makes|Ilene Woods|If you keep on... what?|believing|dreaming;smiling;wishing
+k1|Poor Unfortunate Souls|Pat Carroll|Repented, seen the light, and made a... what?|switch|wish;change;deal
+k1|Supercalifragilisticexpialidocious|Julie Andrews|If you say it loud enough, you'll always sound... what?|precocious|ferocious;delicious;atrocious
+k1|The Best of Both Worlds|Hannah Montana|Chill it out, take it... what?|slow|easy;low;home
+k1|A Spoonful of Sugar|Julie Andrews|Just a spoonful of sugar helps the medicine go... what?|down|in;away;round
+k1|When You Wish upon a Star|Cynthia Erivo|No request is too... what?|extreme|much;far;small
+k2|Zoo|Shakira|We're wild and we can't be... what?|tamed|caught;stopped;named
+k2|When Will My Life Begin|Mandy Moore|And so I'll read a... what?|book|poem;story;letter
+k2|I Knew It, I Knew You|Taylor Swift|Wearing that same... what?|smile|hat;coat;face
+k2|All I Want|Olivia Rodrigo|All I want is love that... what?|lasts|stays;grows;shines
+k2|What Dreams Are Made Of|Hilary Duff|I've got somebody to... what?|love|hold;call;trust
+k2|Just Around the Riverbend|Judy Kuhn|I look once more just around the... what?|riverbend|waterfall;mountain;corner
+k2|Beyond|Auli'i Cravalho|Leaving all I love... where?|behind|ashore;at home;below
+k2|Nobody Like U|4*TOWN|I've never met nobody like... whom?|you|me;her;him
+k2|Dig a Little Deeper|Jenifer Lewis|You got to dig a little... what?|deeper|harder;faster;longer
+k2|Almost There|Anika Noni Rose|People down here think I'm crazy, but I don't... what?|care|stop;mind;stare
+k2|We're Back|Auli'i Cravalho|Sailing from the... what?|horizon|island;ocean;harbor
+k2|Dos Oruguitas|Sebastián Yatra|El tiempo sigue... what?|cambiando|pasando;volando;corriendo
+k2|What Else Can I Do?|Diane Guerrero|Flor de mayo by the... what?|mile|yard;pile;hour
+k2|Happy Working Song|Amy Adams|Hosing down the garbage pail and scrubbing up the... what?|toilet|kitchen;floor;dishes
+k2|I Won't Say (I'm in Love)|Susan Egan|No chance, no... what?|way|how;more;thanks
+k2|Younger You|Miley Cyrus|We used to be so happy just... what?|because|for fun;like that;together
+k2|I've Got a Dream|Mandy Moore|'Cause way down deep inside I've got a... what?|dream|heart;wish;plan
+k2|Strangers Like Me|Phil Collins|I wanna know, can you... what?|show me|tell me;teach me;help me
+k2|That's How You Know|Amy Adams|How do you show her you... what?|love her|need her;miss her;like her
+k2|One Jump Ahead|Brad Kane|Gotta eat to live, gotta steal to... what?|eat|live;run;hide
+k3|I Always Wanted a Brother|Braelyn Rankins|One season after... what?|another|the next;tomorrow;today
+k3|I 2 I|Tevin Campbell|For the first time ever we're seeing it eye to... what?|eye|face;heart;mind
+k3|Steal the Show|Lauv|Then darlin' let me... what?|know|go;in;stay
+k3|Can I Get a Chee Hoo?|Dwayne Johnson|Come on-a, Moana, go get your... what?|destiny|boat;ocean;dreams
+k3|Gotta Find You|Joe Jonas|You're the voice I hear inside my... what?|head|heart;dreams;room
+k3|Down in New Orleans (Finale)|Anika Noni Rose|They got music, it's always... what?|playin'|stayin';swayin';sayin'
+k3|Save the Day|SZA|Caught in the friction, I'm on a... what?|mission|roll;journey;quest
+k3|When She Loved Me|Sarah McLachlan|Every hour we spent... what?|together|alone;outside;playing
+k3|If I Didn't Have You|Billy Crystal & John Goodman|Don't you dare dip... whom?|me|her;you;him
+k3|It's All Right|Jon Batiste|You've got soul, and everybody... what?|knows|sings;dances;cares
+k3|1 True Love|4*TOWN|And I can never survive a minute... what?|apart|alone;away;without you
+k3|The Time of Your Life|Randy Newman|It's the time of your life, so live it... what?|well|up;loud;now
+k3|Joy|Andy Grammer|I found joy in my... what?|life|heart;soul;friends
+k3|Ride|ZZ Ward|Yeah, I don't stop just 'cause it's... what?|red|late;dark;cold
+k3|Woody's Roundup|Riders in the Sky|He's the rootinest tootinest... what?|cowboy|sheriff;rider;cowpoke
+k3|The Ballad of the Lonesome Cowboy|Chris Stapleton|Now I got friends comin' out of my... what?|ears|pockets;boots;hat
+k3|Unforgettable|Sia|That's why, darling, it's... what?|incredible|unforgettable;impossible;magical
+k3|One More Sleep 'til Christmas|Kermit the Frog|The world has got a smile... when?|today|tonight;again;for you
+k3|Where You Are|Christopher Jackson|The water is sweet... where?|inside|outside;today;below
