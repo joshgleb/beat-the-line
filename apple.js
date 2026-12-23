@@ -25,7 +25,7 @@ window.AM = (() => {
 
   // ---------- catalog search: the studio recording whose length matches the synced lyrics ----------
   const norm = s => " " + String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim() + " ";
-  const BAD = /\b(live|cover|remix|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella)\b/i;
+  const BAD = /\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella)\b/i;
   async function search(song, wantDur, signal) {
     const title = song.title.replace(/\(.*?\)/g, "").trim(), artist = song.artist.replace(/^\*/, "");
     const url = `${API}${storefront()}/search?types=songs&limit=20&term=${encodeURIComponent(title + " " + artist)}`;
@@ -47,6 +47,9 @@ window.AM = (() => {
       let score = -gap * 2;
       if (BAD.test(name) || BAD.test(a.albumName || "")) score -= 60;
       if (/\b(edit|version|mix)\b/i.test(name)) score -= 3; // prefer the plain album cut when lengths tie
+      if (/\[|\bfeat\.|\(with /i.test(name)) score -= 3; // ...and the version without guest verses or extra tags
+      const an = norm(a.artistName || "").trim(), want = norm(artist).trim();
+      if (an === want || an.startsWith(want + " and ") || an.startsWith(want + ",")) score += 4; // "Band Aid", not "Band Aid II"
       if (who && norm(a.artistName || "").includes(" " + who)) score += 20; else score -= 40;
       return { id: it.id, dur, gap, name, artist: a.artistName, score, art: (a.artwork?.url || "").replace("{w}", "300").replace("{h}", "300") };
     })

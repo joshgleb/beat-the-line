@@ -7,7 +7,7 @@ m1|No Diggity|Blackstreet|I like the way you... what?|work it|move it;shake it;d
 m1|Say My Name|Destiny's Child|You acting kind of shady, ain't callin' me... what?|baby|honey;back;boo
 m1|Gonna Make You Sweat (Everybody Dance Now)|C+C Music Factory|Let the music take... what?|control|you higher;over;your soul
 m1|The Boy Is Mine|Brandy|It's not hard to... what?|see|tell;know;believe
-m1|Whoomp! (There It Is)|Tag Team|Whoomp! There... what?|it is|he goes;she goes;you go
+m1|Whoomp! There It Is|Tag Team|Whoomp! There... what?|it is|he goes;she goes;you go
 m1|Remember the Time|Michael Jackson|Do you remember the time when we fell in... what?|love|line;step;place
 m1|Gettin' Jiggy Wit It|Will Smith|Na na na na nana, gettin'... what?|jiggy wit it|busy with it;down with it;funky with it
 m1|Jump|Kris Kross|Kris Kross'll make ya... what?|jump|shout;dance;bounce
@@ -37,7 +37,7 @@ m2|I Want You|Savage Garden|Ooh, I'd die to find... what?|out|you;love;home
 m2|Thank You|Dido|For giving me the best day of my... what?|life|year;week;time
 m2|Hand in My Pocket|Alanis Morissette|'Cause I've got one hand in my... what?|pocket|hair;jacket;glove
 m2|3AM|Matchbox Twenty|And she only sleeps when it's... what?|raining|snowing;quiet;dark
-m2|(I Can't Help) Falling in Love with You|UB40|Only fools... what?|rush in|fall in;give in;run in
+m2|(I Can't Help) Falling in Love with You|UB40|Take my hand, take my whole life too, for I can't help... what?|fallin' in love with you|fallin' for you;lovin' you;missin' you
 m3|Back & Forth|Aaliyah|Back, back, forth and... what?|forth|back;around;down
 m3|The Power|Snap!|You could break my heart, you could break my heart... what?|apart|in two;open;again
 m3|Missing|Everything but the Girl|And I miss you like the deserts miss the... what?|rain|sun;sea;snow
@@ -71,7 +71,7 @@ c1|It Wasn't Me|Shaggy|Honey came in and she caught me... what?|red-handed|off g
 c1|Who Let the Dogs Out|Baha Men|Last year in the dance you had a... what?|ball|blast;fight;fall
 c1|Hot N Cold|Katy Perry|You're in, then you're... what?|out|gone;down;done
 c1|This Love|Maroon 5|She said goodbye too many times... when?|before|tonight;today;again
-c1|Milkshake|Kelis|My milkshake brings all the boys to the... what?|yard|bar;door;park
+c1|Milkshake|Kelis|I could teach you, but I'd have to... what?|charge|try;stop;go
 c1|Paparazzi|Lady Gaga|I'm your biggest... what?|fan|star;friend;mess
 c1|Get the Party Started|P!nk|I'm comin' up so you better get this party... what?|started|going;rolling;rocking
 c1|Crazy|Gnarls Barkley|Does that make me... what?|crazy|lazy;happy;wrong
@@ -109,7 +109,6 @@ c3|All for You|Janet Jackson|It's all for you if you make a... what?|move|wish;c
 c3|Romeo|Basement Jaxx|You used to be my... who?|Romeo|hero;Juliet;rodeo
 c3|D.A.N.C.E.|Justice|The way you move is a... what?|mystery|miracle;memory;melody
 c3|Who's That Girl|Robyn|I swear I can't take the... what?|pressure|pain;heat;blame
-c3|Paper Planes|M.I.A.|All I wanna do is... and take your... what?|money|heart;time;car
 c3|Young Folks|Peter Bjorn and John|And we don't care about the young... what?|folks|ones;kids;crowd
 c3|I Bet You Look Good on the Dancefloor|Arctic Monkeys|I said, I bet that you look good on the dance... what?|floor|stage;hall;club
 c3|Shut Up and Let Me Go|The Ting Tings|Now shut up and let me... what?|go|leave;be;in
@@ -245,7 +244,7 @@ s1|I Don't Want to Miss a Thing|Aerosmith|I don't wanna close my eyes, I don't w
 s1|A Thousand Years|Christina Perri|I'll love you for a thousand... what?|more|years;nights;lives
 s1|9 to 5|Dolly Parton|It's all takin' and no... what?|givin'|livin';lovin';trying
 s1|Stuck in the Middle with You|Stealers Wheel|Clowns to the left of me, jokers to the... what?|right|front;side;back
-s1|Live and Let Die|Paul McCartney & Wings|You used to say live and let... what?|live|go;be;love
+s1|Live and Let Die|Paul McCartney|You used to say live and let... what?|live|go;be;love
 s1|Unchained Melody|The Righteous Brothers|And time can do so... what?|much|little;fast;wrong
 s1|See You Again|Wiz Khalifa|It's been a long day without you, my... what?|friend|love;brother;baby
 s1|I'm a Believer|Smash Mouth|I couldn't leave her if I... what?|tried|could;wanted;wished
@@ -293,7 +292,7 @@ s3|Girl, You'll Be a Woman Soon|Urge Overkill|Soon, you'll need a... what?|man|p
 s3|The Harder They Come|Jimmy Cliff|The harder they fall, one and... what?|all|two;more;done
 s3|Pretty in Pink|The Psychedelic Furs|Pretty in pink, isn't... whom?|she|he;it;we
 s3|The Other Side|SZA & Justin Timberlake|But the grass ain't always greener on the other... what?|side|hill;street;field
-s3|I Don't Wanna Live Forever|ZAYN & Taylor Swift|What is happening to... whom?|me|you;us;them
+s3|I Don't Wanna Live Forever|ZAYN|What is happening to... whom?|me|you;us;them
 s3|You're the Best|Joe Esposito|Nothing's gonna ever keep you... what?|down|back;out;up
 s3|Pet Sematary|Ramones|I don't want to live my life... when?|again|alone;forever;today
 s3|Kiss|Prince|You don't have to be cool to rule my... what?|world|life;heart;town
@@ -329,7 +328,6 @@ x2|You Make It Feel Like Christmas|Gwen Stefani|Sweet gingerbread made with... w
 x2|Someday at Christmas|Stevie Wonder|Someday in a world where men are... what?|free|kind;home;one
 x2|Under the Mistletoe|Kelly Clarkson & Brett Eldredge|You're walkin' towards me... when?|now|tonight;again;slowly
 x2|My Favorite Things|Tony Bennett|Snowflakes that stay on my nose and... what?|eyelashes|eyebrows;fingers;mittens
-x2|Oh Santa!|Mariah Carey|Santa's gon' come and make you mine this... when?|Christmas|winter;evening;season
 x2|Merry Christmas Baby|Bruce Springsteen|You surely treat me... what?|nice|right;well;kind
 x2|Christmas Wrapping|The Waitresses|Couldn't miss this one this... what?|year|time;night;week
 x2|Snowman|Sia|You are my home, my home for all... what?|seasons|reasons;time;my life
@@ -372,7 +370,7 @@ k1|The Climb|Miley Cyrus|There's always gonna be another... what?|mountain|river
 k1|Un Poco Loco|Anthony Gonzalez|I'll count it as a... what?|blessing|lesson;present;yes
 k1|Zero to Hero|Lillias White|Now he's a... what?|honcho|hero;legend;winner
 k1|This Is Me|Demi Lovato|Now I've found who I... what?|am|want;need;know
-k1|Breaking Free|Zac Efron|Yeah, we're breaking... what?|free|through;out;away
+k1|Breaking Free|Troy|Yeah, we're breaking... what?|free|through;out;away
 k1|The Family Madrigal|Stephanie Beatriz|So many stars, and everybody gets to... what?|shine|dance;sing;fly
 k1|Kiss the Girl|Samuel E. Wright|Go on and kiss the... what?|girl|frog;prince;fish
 k1|Friend Like Me|Will Smith|All you gotta do is rub that... what?|lamp|ring;bottle;stone
