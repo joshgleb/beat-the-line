@@ -118,6 +118,10 @@ window.Phone = (() => {
     const prev = state;
     state = s;
     if (s.theme) document.body.dataset.theme = s.theme;
+    // the same special looks as the TV: lightning round, final round, and the winner's phone
+    document.body.classList.toggle("bonusing", ["bet", "trivia", "bonus"].includes(s.phase));
+    document.body.classList.toggle("finale", !!s.double && ["ready", "live", "reveal"].includes(s.phase));
+    document.body.classList.toggle("top-player", s.phase === "end" && s.rank === 1);
     // 5 seconds before the line: buzz (where the phone allows it), flash and beep so everyone looks up.
     if (s.phase === "live" && s.left > 0 && s.left <= 5 && !(prev.phase === "live" && prev.round === s.round && prev.left <= 5)) {
       navigator.vibrate?.([120, 80, 120]);
@@ -137,7 +141,7 @@ window.Phone = (() => {
     const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = me.photo ? LOOK.card(me, s.theme, "phone-fig " + figState, false) : AV.full(s.you.avatar, figState, LOOK.propSvg(s.theme, s.you.prop)); }
     $("pScore").textContent = s.you.score;
-    $("pRound").textContent = s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
+    $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     const form = $("pAnswer"), status = $("pStatus");
     status.className = "pstatus";
