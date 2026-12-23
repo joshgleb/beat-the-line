@@ -494,7 +494,6 @@
     {"id":"ax-snow","title":"Snow","artist":"Leslie Odom Jr.","q":"I just wanna be where the love... what?","a":"is","c":["goes","lives","grows"],"lv":3},
     {"id":"ax-feelslikechris","title":"Feels Like Christmas","artist":"Brett Eldredge","q":"Ho, ho, ho, where's the... what?","a":"mistletoe","c":["snow","cookie jar","sleigh"],"lv":3},
     {"id":"ax-lastchristmas","title":"Last Christmas","artist":"Wham!","q":"My God, I thought you were someone to rely... what?","a":"on","c":["upon","for","with"],"lv":3},
-    {"id":"ax-santaclausisco","title":"Santa Claus Is Comin' to Town","artist":"Michael Bublé","q":"I mean a big fat man with a long white... what?","a":"beard","c":["coat","hat","sack"],"lv":3},
     {"id":"ax-herecomessanta","title":"Here Comes Santa Claus","artist":"Gene Autry","q":"Hear those sleigh bells jingle jangle, oh what a beautiful... what?","a":"sight","c":["night","sound","time"],"lv":3},
     {"id":"ax-stepintochrist2","title":"Step into Christmas","artist":"Elton John","q":"Take care in all you do next... what?","a":"year","c":["time","week","day"],"lv":3},
     {"id":"ax-thischristmas2","title":"This Christmas","artist":"Donny Hathaway","q":"Your eyes outshine the town, they... what?","a":"do","c":["shine","glow","say"],"lv":3},
