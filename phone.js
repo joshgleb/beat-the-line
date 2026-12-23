@@ -14,7 +14,7 @@ window.Phone = (() => {
     auto = !!isAuto;
     $("joinCode").value = (c || store.get("btl-lastcode", "") || "").toUpperCase();
     $("joinName").value = store.get(NAME_KEY, "");
-    avatar = AV.isValid(store.get("btl-avatar", "")) || AV.random();
+    avatar = ART.isValid(store.get("btl-avatar", "")) || ART.random(); store.set("btl-avatar", avatar);
     $("joinMsg").textContent = "";
     // Reopening the app mid-game (or this tab reloading): rejoin quietly. Scanning the code: make your look again.
     const sameTab = c && sessionStorage.getItem("btl-joined") === c.toUpperCase();
@@ -75,7 +75,7 @@ window.Phone = (() => {
     const key = [lookMode, s.theme, prop, photo ? photo.length : 0, avatar, badge, s.you.name, win].join();
     if (key === lookKey) return; lookKey = key;
     const me = { name: s.you.name, avatar, prop, photo, badge, win };
-    const p = $("pLook"); p.dataset.mode = lookMode;
+    const p = $("pLook"); p.dataset.mode = lookMode; p.dataset.kind = photo ? "photo" : badge !== null ? "badge" : "char"; // characters wear their own outfits: no props
     $("lookTitle").textContent = { edit: "Make your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge", songs: "Pick your victory song", ready: "Your look" }[lookMode];
     $("lookWin").innerHTML = LOOK.winLabel(me);
     if (lookMode === "songs") $("pWins").innerHTML = LOOK.winRow(me);
@@ -83,10 +83,10 @@ window.Phone = (() => {
     $("lookCamProp").innerHTML = LOOK.propSvg(s.theme, prop);
     $("lookProps").innerHTML = LOOK.propRow(s.theme, prop);
     $("lookPhoto").textContent = photo ? "Retake photo" : "Take my photo";
-    if (lookMode === "chars") AV.picker($("pPick"), photo || badge !== null ? "" : avatar, id => {
+    if (lookMode === "chars") ART.picker($("pPick"), photo || badge !== null ? "" : avatar, id => {
       avatar = id; photo = null; badge = null; store.set("btl-avatar", id); store.set("btl-photo", ""); store.set("btl-badge", null);
       conn?.send({ t: "avatar", avatar: id }); conn?.send({ t: "look", photo: null, prop, badge: null }); setMode("edit");
-    });
+    }, s.theme);
     if (lookMode === "badges") $("pBadges").innerHTML = LOOK.badgeRow(me, photo ? null : badge);
   }
   const setMode = m => { lookMode = m; lookKey = ""; if (m !== "cam") stopCam(); lookPanel(state); };
@@ -152,11 +152,11 @@ window.Phone = (() => {
     }
     $("pName").textContent = s.you.name;
     const me = { name: s.you.name, avatar: s.you.avatar, prop: s.you.prop, photo: s.you.photo ? photo : null, badge: LOOK.badgeSlot(s.you.badge) };
-    $("pAv").innerHTML = LOOK.hasLook(me) ? LOOK.thumb(me, s.theme, "av") : AV.svg(s.you.avatar);
+    $("pAv").innerHTML = LOOK.thumb(me, s.theme, "av");
     const res = s.phase === "reveal" ? s.result : null;
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
     const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo, me.badge].join();
-    if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.hasLook(me) ? LOOK.card(me, s.theme, "phone-fig " + figState, false) : AV.full(s.you.avatar, figState, LOOK.propSvg(s.theme, s.you.prop)); }
+    if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.card(me, s.theme, "phone-fig " + figState, false); }
     $("pScore").textContent = s.you.score;
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
@@ -216,16 +216,18 @@ window.Phone = (() => {
         break;
       }
       case "end":
-        status.innerHTML = `Game over. You came <b>${ord(s.rank)}</b><br>` + s.board.map(b => `${AV.svg(b.avatar, "av xs")} ${esc(b.name)} ${b.score}`).join(" · ");
+        status.innerHTML = `Game over. You came <b>${ord(s.rank)}</b><br>` + s.board.map(b => `${boardPic(b, s.theme)} ${esc(b.name)} ${b.score}`).join(" · ");
         break;
     }
   }
 
 
+  // a small picture in the final scores: the character, the badge, or (selfies stay on the TV) the initial on a record
+  const boardPic = (b, t) => b.photo || LOOK.badgeSlot(b.badge) !== null ? `<span class="board-pic">${LOOK.badge(b, b.photo ? 0 : b.badge)}</span>` : ART.img(b.avatar, t, "av xs");
   $("pFig").addEventListener("click", () => {
-    const el = $("pFig").querySelector(".avf");
-    if (!el || el.classList.contains("out") || el.classList.contains("move")) return;
-    AV.play(el); conn?.send({ t: "emote" }); navigator.vibrate?.(20);
+    const el = $("pFig").querySelector(".lk");
+    if (!el || el.classList.contains("out") || el.classList.contains("bump")) return;
+    ART.play(el); conn?.send({ t: "emote" }); navigator.vibrate?.(20);
   });
 
   // ---------- answering ----------
