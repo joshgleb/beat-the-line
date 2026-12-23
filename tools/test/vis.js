@@ -156,7 +156,8 @@ async function playBonus(tv, phones, shot) {
   await tv.click('#startGame'); await tv.waitForSelector('#round.active');
   const P2 = () => phones[1] || phones[0];
   for (let round = 1; round <= 5; round++) {
-    if (round === 5) { await playBonus(tv, phones, shot); await shot(tv, 'tv-5-ready'); }
+    if (round === 2) { await tv.waitForTimeout(700); await shot(tv, 'tv-2-ready'); } // the round card has landed (Apple copy)
+    if (round === 5) { await playBonus(tv, phones, shot); await tv.waitForTimeout(700); await shot(tv, 'tv-5-ready'); }
     await tv.click('#playBtn');
     const s = await tv.evaluate(() => TV.song);
     const ans = async (ph, t) => { if (MC) { const x = ph.locator('#pChoices .ch', { hasText: t }).first(); await ph.waitForSelector('#pChoices:not([hidden])'); return (await x.count()) ? x.click() : ph.locator('#pChoices .ch').first().click(); } await ph.waitForSelector('#pAnswer:not([hidden])'); await ph.fill('#pAnswerText', t); await ph.click('#pAnswer button[type=submit]'); };

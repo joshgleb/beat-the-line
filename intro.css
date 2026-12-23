@@ -1,0 +1,107 @@
+/* The opening (Apple Music copy only, loaded by beta/index.html). intro.js sets --b, one beat (137 BPM).
+   Everything starts when .go is added, the moment the song is playing:
+   beats 0-3 four words · beats 4-15 the 12 characters · beat 16 the logo lands on the first sung line ·
+   beat 19 the intro clears, the logo glides into the screen's own logo and the screen rises in. */
+.intro{--b:438ms;position:fixed;inset:0;z-index:60;background:#07060b;color:var(--ink,#f8f7ff);overflow:hidden;font-family:"BTL Text",sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.intro *{box-sizing:border-box}
+.i-spot{position:absolute;left:50%;top:0;width:140vmax;height:120%;translate:-50% 0;background:radial-gradient(ellipse 26% 60% at 50% 0,#fff1d41f,transparent 72%);pointer-events:none}
+
+/* the tap screen: the whole screen is the button (an iPhone only plays music from a tap) */
+.i-wait{position:absolute;inset:0;width:100%;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;z-index:6}
+.i-wait .brand h1{font-size:clamp(26px,4.6vw,44px);opacity:.92}
+.i-pill{margin-top:6px;font:800 15px/1 "BTL Text",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#17130b;background:#f4ead2;border-radius:999px;padding:15px 30px;box-shadow:0 12px 34px #000a;animation:iBreathe 2.6s ease-in-out infinite}
+@keyframes iBreathe{0%,100%{box-shadow:0 12px 34px #000a,0 0 0 0 #f4ead200}50%{box-shadow:0 12px 34px #000a,0 0 0 9px #f4ead222}}
+.i-note{margin:0;color:#8c86a0;font-size:12px;letter-spacing:.06em;min-height:1.3em}
+.intro.tapped .i-wait{animation:iGone .2s forwards;pointer-events:none}
+@keyframes iGone{to{opacity:0;visibility:hidden}}
+
+/* two warm stage beams: they hit on each of the first four beats while sweeping in, and again on the drop */
+.i-beam{position:absolute;top:-8%;width:60vmax;height:150vmax;transform-origin:50% 0;opacity:0;pointer-events:none;z-index:3;
+  background:linear-gradient(180deg,#fff3da66,#fff3da00 72%);clip-path:polygon(47% 0,53% 0,100% 100%,0 100%)}
+.i-beam.l{left:calc(30% - 30vmax);rotate:-34deg}.i-beam.r{right:calc(30% - 30vmax);rotate:34deg}
+.intro.go .i-beam.l{animation:iHit var(--b) ease-out 0s 4 forwards,iSweepL calc(var(--b) * 4) ease-in-out forwards,iHit var(--b) ease-out calc(var(--b) * 16) 3 forwards}
+.intro.go .i-beam.r{animation:iHit var(--b) ease-out 0s 4 forwards,iSweepR calc(var(--b) * 4) ease-in-out forwards,iHit var(--b) ease-out calc(var(--b) * 16) 3 forwards}
+@keyframes iHit{0%{opacity:.9}100%{opacity:.05}}
+@keyframes iSweepL{from{rotate:-42deg}to{rotate:-14deg}}@keyframes iSweepR{from{rotate:42deg}to{rotate:14deg}}
+
+/* beats 0-3: the words */
+.i-word{position:absolute;inset:0;display:grid;place-content:center;margin:0;opacity:0;font:900 italic clamp(54px,17vh,150px)/.9 "BTL Display",sans-serif;text-transform:uppercase;letter-spacing:-.04em;text-align:center;padding:0 6vw}
+.i-word.hot{color:var(--accent,#b395ff)}
+.intro.go .i-word{animation:iBeat var(--b) linear forwards,iPunch var(--b) cubic-bezier(.1,.8,.2,1) forwards;animation-delay:calc(var(--k) * var(--b))}
+@keyframes iBeat{0%,99%{opacity:1}100%{opacity:0}}
+@keyframes iPunch{from{transform:scale(1.16)}to{transform:scale(1)}}
+
+/* beats 4-15: the 12 characters, each on a stage from the game */
+.i-cut{position:absolute;inset:0;margin:0;opacity:0;overflow:hidden}
+.intro.go .i-cut{animation:iBeat var(--b) linear forwards;animation-delay:calc(var(--b) * (4 + var(--k)))}
+.i-cbg{position:absolute;inset:-4%;background:var(--bg) center/cover no-repeat;filter:brightness(.55)}
+.intro.go .i-cbg{animation:iDrift var(--b) ease-out forwards;animation-delay:calc(var(--b) * (4 + var(--k)))}
+@keyframes iDrift{from{transform:scale(1.14)}to{transform:scale(1.04)}}
+.i-cpt{position:absolute;bottom:0;height:100%;width:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 12%;left:10%;box-shadow:0 0 80px #000d}
+.i-cut.flip .i-cpt{left:auto;right:10%;--from:6%}
+.intro.go .i-cpt{animation:iSlide var(--b) cubic-bezier(.1,.8,.2,1) forwards;animation-delay:calc(var(--b) * (4 + var(--k)))}
+@keyframes iSlide{from{translate:var(--from,-6%) 0}to{translate:0 0}}
+.i-cut figcaption{position:absolute;right:8%;bottom:17%;text-align:right;display:grid;gap:8px;max-width:46%}
+.i-cut.flip figcaption{right:auto;left:8%;text-align:left}
+.i-cut figcaption small{font:800 clamp(11px,1.5vw,13px) "BTL Text",sans-serif;letter-spacing:.28em;color:#f4ead2cc;font-variant-numeric:tabular-nums}
+.i-cut figcaption b{font:900 italic clamp(34px,12vh,92px)/.92 "BTL Display",sans-serif;text-transform:uppercase;letter-spacing:-.04em;color:#fff;text-wrap:balance}
+
+/* beat 16, the drop: a flash, the logo lands, the tagline follows */
+.i-logo{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;opacity:0;text-align:center;z-index:2}
+.i-logo .brand h1{font-size:clamp(40px,8.4vw,96px)}
+.i-logo .tag{font-size:clamp(11px,1.6vw,15px);letter-spacing:.26em;color:#d9d3e6}
+.intro.go .i-logo{animation:iLand 420ms cubic-bezier(.2,.8,.2,1.12) calc(var(--b) * 16) forwards}
+@keyframes iLand{0%{opacity:0;transform:scale(1.35);filter:blur(12px)}55%{opacity:1;filter:none}100%{opacity:1;transform:none}}
+.intro.go .i-logo .tag{animation:iUp .5s ease-out calc(var(--b) * 17) both,iFade .25s calc(var(--b) * 19) forwards}
+@keyframes iUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes iFade{to{opacity:0}}
+.i-flash{position:absolute;inset:0;background:#fff8ea;opacity:0;pointer-events:none;z-index:4}
+.intro.go .i-flash{animation:iFlash 280ms ease-out calc(var(--b) * 16) forwards}
+@keyframes iFlash{0%{opacity:.7}100%{opacity:0}}
+
+/* beat 19, the hand-off: the backdrop clears and the big logo glides into the screen's own (intro.js measures --dx, --dy, --sc;
+   with no logo on the screen, it fades out instead) */
+.intro.go{animation:iClear 600ms ease-in-out calc(var(--b) * 19) forwards}
+@keyframes iClear{0%{background-color:#07060b}99%{background-color:#07060b00;visibility:visible}100%{background-color:#07060b00;visibility:hidden}}
+.intro.go .i-logo .brand{animation:iGlide 600ms cubic-bezier(.6,0,.2,1) calc(var(--b) * 19) forwards}
+@keyframes iGlide{to{transform:translate(var(--dx,0),var(--dy,0)) scale(var(--sc,1));opacity:var(--end,1)}}
+body.intro-go .screen.active > :not(.brand),body.intro-go .screen.active .brand .tag{animation:iRise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--b) * 19 + 380ms + var(--n,0) * 90ms)}
+body.intro-go .screen.active > :nth-child(3),body.intro-go .screen.active > :nth-child(4){--n:1}
+body.intro-go .screen.active > :nth-child(n+5){--n:2}
+body.intro-go .screen.active .brand h1{animation:iHide 1ms linear calc(var(--b) * 19 + 599ms) backwards}
+@keyframes iRise{from{opacity:0;transform:translateY(22px)}}
+@keyframes iHide{from,to{opacity:0}}
+body.intro-go{--b:438ms}
+
+/* skip and sound */
+.i-skip{position:absolute;z-index:7;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));background:#0d0b14aa;border:1px solid #ffffff38;color:#e9e4f3;border-radius:999px;padding:9px 16px;font:700 12px "BTL Text",sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.intro.go .i-skip{opacity:.85}
+.i-mute{position:fixed;z-index:61;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;border:1px solid #ffffff2e;background:#0d0b14cc;display:grid;place-items:center;color:#f4ead2;padding:0;cursor:pointer}
+.i-mute svg{width:18px;height:18px}
+.i-mute .off,.i-mute[aria-pressed=true] .on{display:none}.i-mute[aria-pressed=true] .off{display:block}
+.i-again{background:none;border:0;padding:6px 10px;color:var(--muted);font:600 12px "BTL Text",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.i-again-row{margin:0;text-align:center}
+
+@media (orientation:portrait){
+  .i-cbg{background-image:var(--bgu)}
+  .i-cpt{height:auto;width:80%;left:10%;top:8%;bottom:auto}.i-cut.flip .i-cpt{right:auto;left:10%}
+  .i-cut figcaption,.i-cut.flip figcaption{left:7%;right:7%;bottom:9%;text-align:center;max-width:none;justify-items:center}
+  .i-cut figcaption b{font-size:clamp(38px,11vw,60px)}
+  .i-word{font-size:clamp(54px,17vw,96px)}
+  .i-logo .brand h1{font-size:clamp(34px,11vw,60px)}
+}
+
+/* the round card on Get ready (tv.js adds .carded in the Apple copy): the round's number big, the category above; the final round in gold */
+#ready.carded .song{margin:2px 0 6px;line-height:1}
+#ready.carded .rc-n{display:block;font:900 italic clamp(46px,min(19vh,13vw),124px)/.9 "BTL Display",sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:var(--ink)}
+#ready.carded .rc-of{display:block;margin-top:8px;font:800 clamp(11px,1.5vw,14px)/1 "BTL Text",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+body.finale #ready.carded .rc-n{color:var(--gold-hi)}
+#ready.carded > p.muted:first-child::after{content:"";display:block;width:44px;height:2px;margin:10px auto 0;border-radius:2px;background:var(--accent)}
+body.finale #ready.carded > p.muted:first-child::after{background:var(--gold)}
+#ready.stamp .rc-n{animation:rcIn .5s cubic-bezier(.2,.8,.2,1.1) both}
+#ready.stamp .rc-of{animation:rcUp .4s .25s ease-out both}
+#ready.stamp > p.muted:first-child::after{animation:rcLine .5s .15s ease-out both}
+@keyframes rcIn{from{opacity:0;transform:scale(1.3);filter:blur(10px)}}
+@keyframes rcUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes rcLine{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){#ready.stamp .rc-n,#ready.stamp .rc-of,#ready.stamp > p.muted:first-child::after{animation:none}}

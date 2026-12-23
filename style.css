@@ -286,7 +286,7 @@ ol.small{padding-left:20px;margin:8px 0 0}
 .locked-msg{margin:0;font-family:"BTL Display",sans-serif;color:var(--teal);font-size:clamp(18px,2.4vw,28px)}
 .mini-scores li.in span em{font-style:normal;color:var(--teal);font-size:.85em}
 .results{list-style:none;padding:0;margin:0;width:min(760px,100%);display:grid;gap:6px;text-align:left}
-.results li{display:grid;grid-template-columns:2.6em auto 1fr auto 3.6em;align-items:center;gap:10px;background:var(--card);border:2px solid #ffffff1c;border-radius:14px;padding:4px 14px;font-weight:700;font-size:clamp(15px,1.8vw,22px)}
+.results li{display:grid;grid-template-columns:2.2em auto auto 1fr auto 3.6em;align-items:center;gap:10px;background:var(--card);border:2px solid #ffffff1c;border-radius:14px;padding:4px 14px;font-weight:700;font-size:clamp(15px,1.8vw,22px)}
 .results li.ok{border-color:#19e3d188}
 .results li.no{opacity:.8}
 .results .rk{font-family:"BTL Display",sans-serif;font-weight:400;color:var(--yellow);display:flex;flex-direction:column;line-height:1}
@@ -331,13 +331,15 @@ ol.small{padding-left:20px;margin:8px 0 0}
   .timer{margin:0}
   /* reveal: answer on the left, leaderboard on the right */
   body.revealing .player-wrap{width:clamp(130px,17vw,190px)}
-  .reveal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto 1fr auto;column-gap:18px;row-gap:4px;width:100%;height:100%;align-content:center;text-align:center}
+  .reveal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto auto auto 1fr auto;column-gap:18px;row-gap:4px;width:100%;height:100%;align-content:center;text-align:center}
   .reveal > .winrow{grid-column:1;grid-row:1}
-  .reveal > .answer{grid-column:1;grid-row:2;margin:0}
-  .reveal > .aline{grid-column:1;grid-row:3;margin:0;font-size:clamp(13px,3.4vh,18px)}
-  .reveal > .results{grid-column:2;grid-row:1 / 6;align-self:center;max-height:100%;overflow:auto}
-  .reveal > .reveal-actions{grid-column:1;grid-row:4;align-self:center}
-  .reveal > .fix{grid-column:1;grid-row:5;margin:0}
+  .reveal > .akick{grid-column:1;grid-row:2;margin:0}
+  .reveal > .answer{grid-column:1;grid-row:3;margin:0}
+  .reveal > .aline{grid-column:1;grid-row:4;margin:0;font-size:clamp(13px,3.4vh,18px)}
+  .reveal > .tally{grid-column:1;grid-row:5;margin:0}
+  .reveal > .results{grid-column:2;grid-row:1 / 8;align-self:center;max-height:100%;overflow:auto}
+  .reveal > .reveal-actions{grid-column:1;grid-row:6;align-self:center}
+  .reveal > .fix{grid-column:1;grid-row:7;margin:0}
   .fix[open]{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;max-height:90dvh;overflow:auto;width:min(560px,92vw);background:#150832f2;border:2px solid var(--pink)}
   #round .answer{font-size:clamp(26px,10vh,56px)}
   .who-won{font-size:clamp(16px,5vh,26px)}

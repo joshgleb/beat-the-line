@@ -185,7 +185,7 @@
 
   <div class="stage">
     <div id="ready" class="ready">
-      <p class="muted">Up next</p>
+      <p class="muted" id="readyKicker">Up next</p>
       <h2 id="readySong" class="song"></h2>
       <button id="playBtn" class="btn big">Start round</button>
     </div>
@@ -211,8 +211,10 @@
 
     <div id="reveal" class="reveal" hidden>
       <div class="winrow"><div id="revealAv" class="reveal-av"></div><div class="who-col"><p id="revealWho" class="who-won"></p><p id="streakLine" class="streak-line" hidden></p></div></div>
+      <p id="answerKicker" class="akick">The answer</p>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
+      <p id="tally" class="tally"></p>
       <ol id="results" class="results"></ol>
       <div class="row center reveal-actions">
         <button id="musicBtn" class="btn ghost">Pause music</button>

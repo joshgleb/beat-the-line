@@ -31,10 +31,12 @@ The game should feel like a premium televised music show: cinematic, editorial, 
 - **Base tokens** (`stage.css :root`): `--bg #100e19`, `--surface`, `--line #ffffff1a`, `--ink #f8f7ff`, `--muted #aaa5bd`, `--gold #ffd894`, `--gold-hi #ffe7aa`.
 - **Category colours:** each category (`body[data-theme]`: main, eighties, club, rock, screen, xmas, kids) sets `--accent`, `--second`, `--glow` and `--hot`. New UI takes its colours from these variables, never hard-coded hex.
 - **Gold means winning:** the leader, the podium, the final round. Keep it for those.
+- **Right and wrong:** `--right` (green) and `--wrong` (red), the same in every category, for the reveal's ✓/✗ badges, row tints and points. Plain meaning beats the category colours there.
 - **Type:** Inter, hosted with the app. "BTL Display" (900 italic) is for headlines, answers, scores and names on brush bands. "BTL Text" (500–800) is for everything else. Use tabular numbers for scores, and few sizes: let the hierarchy come from weight and space.
 - **Ending:** the first-version palette (hot pink buttons, lime, cyan glows, neon confetti) is being phased out. Don't add more of it; prefer each category's accent and gold, and ivory (`#fff6e0`) for highlights.
 
 ## Motion
+- **The opening (Apple copy, `intro.js`):** beat-timed to the song (137 BPM, `--b` is one beat); the pictures follow the song's real position. Skippable, once a day, never for QR joins, tests or reduced motion.
 - **Purpose:** every animation helps tell the moment (who answered, what the line was, who moved up, who won) or confirms a tap. No decoration loops on content.
 - **Durations:** taps 100–200 ms; screen fades about 350 ms; entrances 350–700 ms with a slight overshoot (`cubic-bezier(.2,.8,.2,1.2)` family).
 - **Big moments are short sequences that never block the host:**

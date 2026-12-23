@@ -292,6 +292,27 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
   .fix[open] > summary{background:#15121f}
 }
 
+/* ---------- the reveal: what the answer was, and who got it. Right is green and wrong is red in every category
+   (plain meaning beats the category's colours here); the leader keeps the gold crown, the fastest the gold edge ---------- */
+:root{--right:#56dc95;--wrong:#ff6b76}
+.akick{margin:0;font:800 clamp(10px,1.2vw,13px)/1.2 "BTL Text",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+#answerLine mark{color:#eafff2;background:color-mix(in srgb,var(--right) 26%,transparent);border-radius:5px;padding:0 .22em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tally{margin:0;font:700 clamp(13px,1.7vw,18px)/1.25 "BTL Text",sans-serif;color:var(--ink)}
+.tally:empty{display:none}
+.tally b{color:var(--right);font-weight:800}
+.tally.none b{color:var(--wrong)}
+.results .mark{width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font:900 .9em/1 "BTL Text",sans-serif;flex:none}
+.results li.ok .mark{background:var(--right);color:#0a2416}
+.results li.no .mark{background:var(--wrong);color:#2a070b}
+.results li.none .mark{background:#ffffff1c;color:var(--muted)}
+.results li.ok{background:color-mix(in srgb,var(--right) 14%,#ffffff05);border-color:color-mix(in srgb,var(--right) 55%,transparent);box-shadow:none}
+.results li.no{background:color-mix(in srgb,var(--wrong) 12%,#ffffff04);border-color:color-mix(in srgb,var(--wrong) 48%,transparent);box-shadow:none;opacity:1}
+.results li.none{opacity:.78}
+.results li.ok.star{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold),0 0 16px color-mix(in srgb,var(--gold) 30%,transparent)}
+.results li.ok .nm small{color:var(--right)}
+.results li.no .nm small{color:#ffb3b9}
+.results .pts.plus{color:var(--right)}.results .pts.minus{color:var(--wrong)}
+
 /* ---------- the reveal build-up (tv.js buildUp): time's up → the answer → right and wrong, row by row → new places ---------- */
 #round .answer.tu{color:var(--ink);text-shadow:none;letter-spacing:.01em;font-size:clamp(30px,5.4vw,72px)!important;white-space:nowrap;animation:tuIn .42s cubic-bezier(.2,.8,.2,1.15) both}
 @media (orientation:landscape) and (max-height:620px){#round .answer.tu{font-size:clamp(24px,8.5vh,48px)!important}}
@@ -302,13 +323,16 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
 #reveal:not([data-step="0"]) .aline{animation:seqFade .4s .3s both}
 /* the rows start in last round's order with last round's totals, nothing marked, no ranks */
 #reveal[data-step] .results li{animation:rowIn .35s both;animation-delay:calc(var(--o,0) * 45ms);transition:translate .65s cubic-bezier(.25,.85,.25,1)}
-#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li{background:linear-gradient(180deg,#ffffff0e,#ffffff07)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown){background:linear-gradient(180deg,#ffffff0e,#ffffff07)}
 #reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown){border-color:var(--line);box-shadow:none;opacity:1}
 #reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:first-child:not(.ok){border-color:var(--line)}
-#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) :is(.pts,.nm small,.flame),
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) :is(.pts,.nm small,.flame,.mark),
 #reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) .nm::before,
 #reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results .rk{visibility:hidden}
-#reveal .results li.shown:is(.ok,.no) :is(.pts,.nm small){animation:markIn .35s cubic-bezier(.2,.8,.2,1.3) both}
+#reveal .results li.shown :is(.pts,.nm small,.mark){animation:markIn .35s cubic-bezier(.2,.8,.2,1.3) both}
+#reveal[data-step="0"] .akick,#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .tally{visibility:hidden}
+#reveal:not([data-step="0"]) .akick{animation:seqFade .35s both}
+#reveal[data-step="3"] .tally{animation:seqFade .4s .2s both}
 #reveal[data-step="3"] .results .rk{animation:seqFade .35s .3s both}
 #reveal[data-step="3"] .results li:has(.rk .up){animation:rankUp .9s .45s both}
 

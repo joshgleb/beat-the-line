@@ -14,7 +14,7 @@ The tests need Node and Playwright with Chromium. The scratch folder is `$BTL_TE
 | `test4` | A full game's logic: answers, Fix a mistake, reports, music, the victory song. `BLOCKEND=1` checks the tap prompt when the phone blocks the victory song. |
 | `tap` | The Apple Music copy on a stand-in iPhone: the songs wait for a tap and start from the right place. Run it with `FAKEMK=fakemk-ios.js END=1 MK='{"slowQueue":2500,"block":1,"playDelay":900}'`. |
 | `buildcheck` | The reveal build-up and the podium build, frame by frame. Phones must wait for the TV, a tap must skip, and Next round must leave nothing behind. |
-| `rostercheck` | The 12 characters, the swipeable picker, the step-by-step join, saves from older versions, category switching and rejoining. `PH=430x932` sets the phone size; add `SUB=/beta/` for the Apple copy. |
+| `rostercheck` | The 12 characters, the swipeable picker, the step-by-step join, saves from older versions, category switching and rejoining. `PH=430x932` sets the phone size; add `BETA=1 SUB=/beta/` for the Apple copy. |
 | `swipecheck` | Picker arrows, dots and real finger swipes. |
 | `lyr` | Lyric line sizes on the TV. |
 | `e2e-round` | One full round and the podium on the deployed preview, with the real connection between TV and phone. Only YouTube and lyrics use stand-ins. Set `BASE` to test another copy. |
