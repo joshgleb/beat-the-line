@@ -1,4 +1,4 @@
-// The opening, Apple Music copy only: once a day, "Tap to start", then a short intro cut to the beat of
+// The opening, Apple Music copy only: each time the app is opened (not on a reload), "Tap to start", then a short intro cut to the beat of
 // "Better Off Alone" (four words, the 12 characters, the logo on the first sung line), then the screen underneath.
 // The song starts inside the tap (an iPhone allows nothing else), and the pictures follow the song's real position.
 // The tap screen says what's happening: getting the song ready (taps wait), "Sign in for sound" when Apple Music
@@ -12,10 +12,12 @@
   if (params.get("drop") && isFinite(+params.get("drop"))) store.set("btl-intro-drop", +params.get("drop"));
   const DROP = store.get("btl-intro-drop", 72.0), START = DROP - 16 * BEAT; // 16 beats in: the logo lands on the line
   const SONG = { title: "Better Off Alone", artist: "Alice Deejay" }, LENGTHS = [215, 216, 219]; // the single's lengths
-  const DAY_KEY = "btl-intro-day", MUTE_KEY = "btl-intro-mute", SONG_KEY = "btl-intro-song";
+  const SEEN_KEY = "btl-intro-seen", MUTE_KEY = "btl-intro-mute", SONG_KEY = "btl-intro-song";
   const CUTS = [["pop-star", "main"], ["dj", "club"], ["hair-metal-rocker", "rock"], ["disco-king", "eighties"], ["cowboy", "screen"], ["girl-power", "xmas"],
     ["punk-rebel", "lightning"], ["party-dancer", "kids"], ["boy-band-singer", "club"], ["grunge-rocker", "rock"], ["country-queen", "final"], ["diva", "winner"]];
-  const today = () => new Date().toDateString();
+  // seen in this visit: kept for this tab only, so a reload doesn't replay it but opening the app again does
+  const seen = () => { try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return false; } };
+  const markSeen = () => { try { sessionStorage.setItem(SEEN_KEY, "1"); } catch {} };
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const muted = () => !!store.get(MUTE_KEY, false);
   const LOGO = '<header class="brand"><h1>Beat the <em>Line</em></h1></header>';
@@ -155,7 +157,7 @@
   // ---------- the intro itself ----------
   let fine = false;
   function go(withMusic) {
-    running = true; synced = withMusic; fine = false; store.set(DAY_KEY, today()); clearTimeout(slowT);
+    running = true; synced = withMusic; fine = false; markSeen(); clearTimeout(slowT);
     el.classList.add("tapped");
     const t0 = performance.now(); // the song's start point, on this phone's clock
     aim();
@@ -246,10 +248,10 @@
       row.querySelector("button").addEventListener("click", () => { if (!el) run(); });
       v.after(row);
     }
-    // Once a day, on the home screen or a TV picking up its lobby; never for a player joining by QR, in tests, or with reduced motion
+    // Each time the app is opened (not on a reload), on the home screen or a TV picking up its lobby; never for a player joining by QR, in tests, or with reduced motion
     const force = params.has("intro"), scr = document.body.dataset.screen || "home";
     if (params.get("join") || calm() || (typeof Net !== "undefined" && Net.local && !force)) return;
-    if (!force && store.get(DAY_KEY, "") === today()) return;
+    if (!force && seen()) return;
     if (scr !== "home" && scr !== "lobby") return;
     run();
   });
