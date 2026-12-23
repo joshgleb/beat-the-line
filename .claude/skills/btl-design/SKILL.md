@@ -36,7 +36,7 @@ The game should feel like a premium televised music show: cinematic, editorial, 
 - **Ending:** the first-version palette (hot pink buttons, lime, cyan glows, neon confetti) is being phased out. Don't add more of it; prefer each category's accent and gold, and ivory (`#fff6e0`) for highlights.
 
 ## Motion
-- **The opening (Apple copy, `intro.js`):** beat-timed to the song (137 BPM, `--b` is one beat); the pictures follow the song's real position. Skippable, once a day, never for QR joins, tests or reduced motion.
+- **The opening (Apple copy, `intro.js`):** beat-timed to the song (137 BPM, `--b` is one beat); the pictures follow the song's real position. Skippable, each time the app is opened (not on a reload), never for QR joins, tests or reduced motion.
 - **Purpose:** every animation helps tell the moment (who answered, what the line was, who moved up, who won) or confirms a tap. No decoration loops on content.
 - **Durations:** taps 100–200 ms; screen fades about 350 ms; entrances 350–700 ms with a slight overshoot (`cubic-bezier(.2,.8,.2,1.2)` family).
 - **Big moments are short sequences that never block the host:**

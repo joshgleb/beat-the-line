@@ -1,5 +1,5 @@
 // The opening (Apple Music copy): the tap screen, the song queued at the right point, the pictures on the beat,
-// the hand-off to the screen underneath, the slow, silent, muted and skip paths, and the once-a-day rule.
+// the hand-off to the screen underneath, the slow, silent, muted and skip paths, and the each-visit rule.
 process.env.FAKEMK = process.env.FAKEMK || 'fakemk-intro.js';
 const [W, H] = (process.env.WH || '852x393').split('x').map(Number), UP = process.env.UPWH || '430x932';
 const START = 72 - 16 * 60 / 137, base = `http://localhost:${+process.env.PORT || 8766}/beta/`;
@@ -117,14 +117,16 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
     await pg.click('.i-mute'); await pg.waitForTimeout(200); p = await probe(pg); ok(!p.playing && p.mute === 'off' && p.intro, 'E turning it off mid-intro stops the song, the pictures carry on');
     await ctx.close(); }
 
-  // F. Once a day (no test switches): shows on a first open, not again after it has played
+  // F. Each time the app is opened (no test switches): not again on a reload once it has played, but on the next open
   { const { ctx, pg } = await open('daily', { url: '' });
     let p = await probe(pg); ok(p.intro && p.again, 'F a first open shows the intro; the home screen has "Play the intro"');
     await pg.click('.i-skip'); await pg.reload(); await pg.waitForTimeout(500); p = await probe(pg);
     ok(p.intro, 'F skipped from the tap screen without playing: it still shows on the next open');
     await timeline(pg, [300]); await pg.click('.i-skip'); await pg.reload(); await pg.waitForTimeout(500); p = await probe(pg);
-    ok(!p.intro && p.screen === 'home', 'F once it has played, it does not show again today');
+    ok(!p.intro && p.screen === 'home', 'F once it has played, a reload does not show it again');
     await pg.click('.i-again'); await pg.waitForTimeout(300); p = await probe(pg); ok(p.intro && !p.go, 'F "Play the intro" shows it again');
+    const pg2 = await ctx.newPage(); await mocks(pg2); await pg2.goto(base); await pg2.waitForTimeout(500); p = await probe(pg2);
+    ok(p.intro, 'F opening the app again (a new visit, same phone, same day) shows it again');
     await ctx.close(); }
 
   // G. A TV picking up its lobby: the intro plays over the lobby, then the lobby is there
