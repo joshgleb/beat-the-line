@@ -58,7 +58,9 @@ window.LOOK = (() => {
   // Each player gets their own light colour (the strip above their portrait, their ring in the score list).
   // It comes from the name, so the TV and the player's phone always agree.
   const COLORS = ['#b395ff', '#59f2dd', '#ff7eb6', '#ffb86b', '#7cc4ff', '#c9ff3f', '#ff8f6b', '#e6a8ff'];
-  const color = p => { let h = 7; for (const ch of String(p.name || '').replace(/ \(here\)$/, '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  const nameHash = p => { let h = 7; for (const ch of String(p.name || '').replace(/ \(here\)$/, '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  // a badge takes its colour from the category instead (one of four, set per category in stage.css), so it always suits the theme
+  const color = p => badgeSlot(p.badge) !== null ? `var(--tc${nameHash(p) % 4})` : COLORS[nameHash(p) % COLORS.length];
   // Badges: for anyone who'd rather not use a photo or a character. Their initial, big, on a music emblem in their own colour.
   // Drawn on the same 100x120 "photo" as a selfie (the letter sits where a face would), so the category props still fit.
   const BADGES = [['vinyl', 'Record'], ['phones', 'Headphones'], ['mic', 'Mic'], ['bolt', 'Bolt'], ['star', 'Star'], ['wave', 'Sound wave']];
@@ -73,7 +75,7 @@ window.LOOK = (() => {
     wave: `<circle cx="50" cy="56" r="28" fill="currentColor" opacity=".16"/>${[10, 22, 14, 30, 18, 34, 20, 26, 12].map((h, i) => `<rect x="${13 + i * 8.4}" y="${112 - h}" width="5" height="${h}" rx="2.5" fill="currentColor"/>`).join('')}`,
   };
   function badge(p, n, prop = '') {
-    const b = BADGES[badgeSlot(n) ?? 0][0], c = color(p);
+    const b = BADGES[badgeSlot(n) ?? 0][0], c = `var(--tc${nameHash(p) % 4})`; // the category's colours, even in the picker
     return `<svg viewBox="0 0 100 120" class="lk-pic badge b-${b}" style="--pc0:${c};color:${c}" role="img" aria-label="${esc(initial(p))} badge">${EMBLEM[b]}<text x="50" y="78" text-anchor="middle" font-family="'BTL Display',sans-serif" font-weight="900" font-size="54" letter-spacing="-2" fill="#fff" stroke="#0c0a12" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(initial(p))}</text>${prop}</svg>`;
   }
   // the row of badge choices, showing the player's own initial and colour

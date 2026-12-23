@@ -347,6 +347,15 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
 .p-bets .btn{font-family:"BTL Display",sans-serif}
 body.lookup::after{box-shadow:inset 0 0 0 5px var(--second),inset 0 0 60px color-mix(in srgb,var(--accent) 60%,transparent)}
 
+/* ---------- each category's four badge colours (a player's badge uses one of them) ---------- */
+:root,body[data-theme=main]{--tc0:#ff4fb9;--tc1:#c9ff3f;--tc2:#59f2dd;--tc3:#ffb86b}
+body[data-theme=eighties]{--tc0:#c79bff;--tc1:#55f0df;--tc2:#ff7ec8;--tc3:#ffd36b}
+body[data-theme=club]{--tc0:#b2a8ff;--tc1:#7beaff;--tc2:#ff7ae6;--tc3:#8dffc1}
+body[data-theme=rock]{--tc0:#ffc28d;--tc1:#ffe1a1;--tc2:#ff8a6b;--tc3:#f3e6d0}
+body[data-theme=screen]{--tc0:#e0c6ff;--tc1:#ffd994;--tc2:#ff9a9a;--tc3:#9fd8ff}
+body[data-theme=xmas]{--tc0:#a7ecc0;--tc1:#ffd58a;--tc2:#ff8f8f;--tc3:#eef3ff}
+body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
+
 /* ---------- the pictures themselves: album-cover characters, graded selfies, badges ---------- */
 .lk-pic.cover{background:radial-gradient(ellipse at 28% -4%,color-mix(in srgb,var(--av) 62%,#fff) 0,var(--av) 36%,color-mix(in srgb,var(--av) 42%,#120e1c) 100%)}
 .lk-pic.cover .cover-bg{fill:transparent}
@@ -454,6 +463,56 @@ body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 5
   #end .lk.lk-place{--s:min(64px,17vw)}
   #end > h2{font-size:28px}
   #end .final li{padding:3px 14px}
+}
+
+/* ---------- sideways in a browser (address bar and toolbars showing): heights down to ~320px ---------- */
+@media (orientation:landscape) and (max-height:400px){
+  #round.active{gap:2px}
+  /* score chips: smaller pictures */
+  #round .mini-scores .lk-thumb.mini{width:30px;margin-bottom:1px}
+  #round .mini-scores span{font-size:11px;line-height:1.15}
+  /* the question, lyrics and answers */
+  #live .question{font-size:clamp(17px,6.4vh,24px);line-height:1.12}
+  #live .lyrics p{margin:1px 0}
+  #live .lnow{font-size:clamp(14px,5vh,19px)}
+  #live .lprev{font-size:clamp(11px,3.4vh,14px)}
+  #live .timer{--ring:clamp(62px,21vh,86px)}
+  #live .choice-grid{gap:5px}
+  #live .choice-grid .ch{min-height:30px;padding:3px 10px;font-size:14px}
+  :is(#live,.bonus) .choice-grid .ch i{width:20px;height:20px;font-size:11px}
+  #tvAnswer input,#tvAnswer .btn{min-height:34px;height:34px;padding-block:0}
+  #live .lock-count{font-size:12px;margin:0}
+  /* the reveal: smaller winner picture and buttons so the answer and the song line never run into them */
+  #reveal .lk.hero{--s:min(62px,18vh)}
+  .who-won{font-size:clamp(14px,5vh,20px)}
+  .streak-line{font-size:11px}
+  #round .answer{font-size:clamp(22px,9vh,34px);line-height:1}
+  .reveal > .aline{font-size:12px;line-height:1.25}
+  .reveal > .reveal-actions .btn{min-height:36px;padding:5px 14px;font-size:15px}
+  .reveal > .fix summary{min-height:28px;font-size:13px}
+  .reveal{row-gap:3px}
+  /* the lightning round */
+  .bonus{gap:4px}
+  .bonus .bolt{font-size:14px}
+  .bonus-tag{margin:0;font-size:12px}
+  .bonus-q{font-size:clamp(15px,5.6vh,21px);line-height:1.15}
+  .bonus[data-phase=bet] .bonus-q{font-size:clamp(22px,9vh,32px)}
+  #bonusTime.seconds,.bonus[data-phase=bet] #bonusTime.seconds{--r2:clamp(44px,14vh,60px)}
+  .bonus-how{font-size:12px;margin:0}
+  .tv-bet{gap:6px}
+  .tv-bet .btn{min-height:32px;padding:4px 14px;font-size:15px}
+  .bonus-choices{gap:5px}
+  .bonus-choices .ch{min-height:30px;padding:3px 10px;font-size:14px}
+  .bonus .lock-count{font-size:12px;margin:0}
+  .bonus-results{gap:5px}
+  .bonus-results li{padding:1px 10px 1px 1px}
+  .bonus-results .lk-thumb.av{width:24px}
+  .bonus-results b{font-size:14px}
+  .bonus-results .nm{font-size:13px}
+  #bonusNext{min-height:36px;padding:5px 18px;font-size:16px}
+  /* ready and chat */
+  #ready .song{font-size:clamp(20px,8vh,30px)}
+  #playBtn{min-height:40px}
 }
 
 /* =====================================================================
