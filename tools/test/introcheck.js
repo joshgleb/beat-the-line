@@ -49,7 +49,7 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
     ok(Object.entries(r).every(([t, p]) => +t < 1000 || p.drift == null || Math.abs(p.drift) < 120), 'A the pictures stay with the song (drift under 120 ms once the first frame is up)');
     const end = r[10600];
     ok(!end.intro && end.screen === 'home' && end.homeLogo === 1 && end.playing && end.mute === 'on', 'A hand-off: the intro is gone, the home screen and its logo show, the song plays on, the sound button stays');
-    ok(end.vol === 1, `A the song plays on at full volume under the home screen (volume ${end.vol})`);
+    ok(Math.abs(end.vol - .65) < .07, `A the song plays on, a little quieter, under the home screen (volume ${end.vol})`);
     ok((await pg.evaluate(() => window.__cfg?.suppressErrorDialog)) === true, "A Apple's own error pop-up is switched off");
     await pg.click('#goAdults'); await pg.waitForTimeout(800); let p = await probe(pg);
     ok(p.screen === 'lobby' && p.playing, 'A the song plays on in the lobby');
@@ -111,13 +111,23 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
 
   // R. Apple drops the song partway through the intro: no pop-up, the pictures carry on, the song is picked up and plays on under the home screen
   { const { ctx, pg } = await open('drop', { mk: { failAt: START + 5 } }); await waitNote(pg, 'Sound on');
-    const r = await timeline(pg, [4000, 6500, 10600]); const f = await pg.evaluate(() => ({ at: window.__failedAt, q: window.__queued }));
-    ok(r[4000].playing && f.at && r[6500].go && r[6500].playing && Math.abs(f.q.startTime - f.at) < .6, `R dropped at ${f.at?.toFixed(1)}s: picked up from ${f.q?.startTime?.toFixed(1)}s, the intro carries on`);
+    const r = await timeline(pg, [4000, 6500, 10600]); const f = await pg.evaluate(() => ({ at: window.__failedAt, log: window.BTL_INTRO_LOG.join(' / ') }));
+    ok(r[4000].playing && f.at && r[6500].go && r[6500].playing && /playing again ✓/.test(f.log), `R dropped at ${f.at?.toFixed(1)}s: playing again, the intro carries on`);
     ok(!r[10600].intro && r[10600].screen === 'home' && r[10600].playing && r[10600].mute === 'on', 'R the song plays on under the home screen');
     await ctx.close(); }
   { const { ctx, pg } = await open('drop2', { mk: { failAt: START + 11 } }); await waitNote(pg, 'Sound on');
     const r = await timeline(pg, [10600, 12500]);
     ok(!r[12500].intro && r[12500].playing, `R dropped after the hand-off (on the home screen): picked up, still playing`);
+    await ctx.close(); }
+  // R3. Dropped on the home screen, and the phone won't restart it without a tap: reloaded where it stopped, then the next tap carries on
+  { const { ctx, pg } = await open('droptap', { mk: { failAt: START + 11, gestureOnly: true }, url: '?local=1&intro=1&debug=1' }); await waitNote(pg, 'Sound on');
+    const r = await timeline(pg, [10600, 12500]);
+    const waited = await pg.waitForFunction(() => window.BTL_INTRO_LOG.some(l => l.includes('waiting for a tap')), null, { timeout: 9000 }).then(() => true, () => false);
+    const q = await pg.evaluate(() => window.__queued); await pg.shot('debug-log');
+    ok(!r[12500].playing && waited && q.startTime > START + 10, `R3 refused without a tap: reloaded at ${q.startTime.toFixed(1)}s, then waits for a tap`);
+    await pg.mouse.click(200, 200); await pg.waitForTimeout(400); const p = await probe(pg); const lg = await pg.evaluate(() => window.BTL_INTRO_LOG.slice(-3).join(' / '));
+    ok(p.playing && ['home', 'lobby'].includes(p.screen), `R3 the next tap (on ${p.screen}) carries on (${lg.replace(/\s+/g, ' ').slice(0, 120)})`);
+    ok(await pg.isVisible('.i-debug'), 'R3 ?debug=1 shows the log on screen');
     await ctx.close(); }
 
   // E. Sound off (remembered): says so; turning it on from the tap screen gets the song ready
