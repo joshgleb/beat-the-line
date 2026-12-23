@@ -233,10 +233,11 @@ window.BTL = (() => {
       // check for a new version whenever the app comes back to the front
       document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
-    // a new version took over: reload right away unless a game is in progress
-    let reloaded = false;
+    // A new version took over: reload, but only from the home screen (never while someone is joining, in the lobby or playing),
+    // and not on a first visit, when this page is already the newest version (it would wipe the name a new guest is typing).
+    let reloaded = false; const hadOne = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloaded || ["round", "end", "pgame", "loading"].includes(document.body.dataset.screen)) return;
+      if (reloaded || !hadOne || (document.body.dataset.screen || "home") !== "home") return;
       reloaded = true; location.reload();
     });
   }

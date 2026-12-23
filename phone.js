@@ -160,11 +160,11 @@ window.Phone = (() => {
     $("pName").textContent = s.you.name;
     const me = { name: s.you.name, avatar: s.you.avatar, prop: s.you.prop, photo: s.you.photo ? photo : null, badge: LOOK.badgeSlot(s.you.badge) };
     $("pAv").innerHTML = LOOK.thumb(me, s.theme, "av");
-    const res = s.phase === "reveal" ? s.result : null;
+    const res = s.phase === "reveal" && !s.suspense ? s.result : null; // suspense: the TV is still revealing it
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
     const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo, me.badge].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.card(me, s.theme, "phone-fig " + figState, false); }
-    $("pScore").textContent = s.you.score;
+    if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     const form = $("pAnswer"), status = $("pStatus");

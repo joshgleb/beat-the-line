@@ -153,7 +153,7 @@ async function playBonus(tv, phones, shot) {
     console.log('after tapping the video:', JSON.stringify(await tv.evaluate(() => ({ unstarted: window.__unstarted, big: document.getElementById('playerWrap').classList.contains('big'), hint: !document.getElementById('tapHint').hidden }))));
   }
   await phones[0].waitForTimeout(300);
-  await tv.waitForTimeout(2200);
+  await tv.waitForTimeout(3800); // the podium build: the winner (and the victory song's card) arrive at about 3 s
   await tv.screenshot({ path: out + 't7-end.png' });
   console.log('victory:', await tv.isVisible('#nowPlaying'), await tv.textContent('#nowPlaying'), JSON.stringify(await tv.evaluate(() => window.__loaded)));
   await tv.click('#lobbyBtn'); await tv.waitForTimeout(200);
