@@ -17,6 +17,7 @@ The tests need Node and Playwright with Chromium. The scratch folder is `$BTL_TE
 | `rostercheck` | The 12 characters, the swipeable picker, the step-by-step join, saves from older versions, category switching and rejoining. `PH=430x932` sets the phone size; add `SUB=/beta/` for the Apple copy. |
 | `swipecheck` | Picker arrows, dots and real finger swipes. |
 | `lyr` | Lyric line sizes on the TV. |
+| `e2e-round` | One full round and the podium on the deployed preview, with the real connection between TV and phone. Only YouTube and lyrics use stand-ins. Set `BASE` to test another copy. |
 | `e2e-final`, `e2e-prev` | A real join over the internet against the deployed preview, or the live site with `BASE=https://joshgleb.github.io/beat-the-line/`. |
 | `live` | The live pages load with the right version and no errors. |
 
