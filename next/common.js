@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "36"; // keep in step with sw.js (btl-v36)
+const APP_VERSION = "37"; // keep in step with sw.js (btl-v36)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -237,7 +237,7 @@ window.BTL = (() => {
     // and not on a first visit, when this page is already the newest version (it would wipe the name a new guest is typing).
     let reloaded = false; const hadOne = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloaded || !hadOne || (document.body.dataset.screen || "home") !== "home") return;
+      if (reloaded || !hadOne || (document.body.dataset.screen || "home") !== "home" || document.body.classList.contains("intro-on")) return; // not during the opening either
       reloaded = true; location.reload();
     });
   }

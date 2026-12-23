@@ -146,5 +146,5 @@ window.LOOK = (() => {
   const winRow = p => { const cur = winList(p).some(s => s.id === p.win) ? p.win : null; /* only a song they chose is marked */ return winList(p).map(s => `<button type="button" class="win-pick" data-win="${esc(s.id)}" aria-pressed="${s.id === cur}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join(''); };
   const winLabel = p => { const s = winSong(p); return s ? `<span class="trophy" aria-hidden="true">🏆</span><span>Victory song: <b>${esc(s.title)}</b></span>` : ''; };
 
-  return { card, thumb, color, badge, badgeSlot, badgeRow, winSong, winList, winRow, winLabel, okWin, songById, hasLook: p => okPhoto(p.photo) || badgeSlot(p.badge) !== null, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
+  return { grownUp: id => GROWN_UP.includes(id), card, thumb, color, badge, badgeSlot, badgeRow, winSong, winList, winRow, winLabel, okWin, songById, hasLook: p => okPhoto(p.photo) || badgeSlot(p.badge) !== null, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
 })();

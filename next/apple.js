@@ -43,7 +43,7 @@ window.AM = (() => {
     const who = norm(artist).trim().split(" ").filter(w => w.length > 1 && w !== "the")[0] || "";
     return items.map(it => {
       const a = it.attributes || {}, dur = (a.durationInMillis || 0) / 1000, name = a.name || "";
-      const gap = Math.min(...wants.map(d => Math.abs(dur - d)));
+      const gap = wants.length ? Math.min(...wants.map(d => Math.abs(dur - d))) : 0; // no lengths given: any recording
       let score = -gap * 2;
       // a live, remixed or covered take (but not a song whose own title has the word: "Live and Let Die")
       const off = s => BAD.test(String(s).toLowerCase().split(title.toLowerCase()).join(" "));
@@ -92,7 +92,7 @@ window.AM = (() => {
         const q = queuing = Promise.resolve(music.setQueue({ song: videoId, startPlaying: false, startTime: startSeconds })).catch(() => { onError?.(); });
         await q; if (queuing === q) queuing = null;
       },
-      async loadVideoById(o) { const c = P.cueVideoById(o); want = true; await c; P.playVideo(); }, // wanted while it loads: no tap asked for yet
+      async loadVideoById(o) { const c = P.cueVideoById(o); want = true; await c; P.playVideo(true); }, // wanted while it loads: no tap asked for yet. (true: play() is sent even while Apple says it's loading the new song; it hasn't been asked yet)
       seekTo(t) { if (music.isPlaying) { target = null; Promise.resolve(music.seekToTime(t)).catch(() => {}); } else target = t; },
       playVideo(tapped) {
         want = true;
