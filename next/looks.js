@@ -1,4 +1,5 @@
-// Player looks: a selfie (or a cartoon character) in a frame that matches the category, wearing a themed prop.
+// Player looks: a selfie, a badge or a character, in a frame that matches the category.
+// Selfies and badges wear a themed prop; characters are painted portraits that change outfit with the category (art.js).
 // Props are drawn on a 100x120 "photo" where the face always sits in the same oval (the camera guide makes sure):
 //   face centre (50,55), about 46 wide and 54 tall, eyes at y≈56, top of the head y≈28, chin y≈82.
 window.LOOK = (() => {
@@ -80,12 +81,11 @@ window.LOOK = (() => {
   }
   // the row of badge choices, showing the player's own initial and colour
   const badgeRow = (p, sel) => BADGES.map(([, label], n) => `<button type="button" class="badge-pick" data-badge="${n}" aria-pressed="${n === sel}">${badge(p, n)}<span>${label}</span></button>`).join('');
-  // the picture inside a frame: the selfie, a badge, or the character's head and shoulders; then the prop on top
+  // the picture inside a frame: the selfie or a badge (with the prop on top), or the character's portrait for this category
   function picture(p, t) {
-    const prop = propSvg(t, p.prop);
-    if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic photo"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${prop}</svg>`;
-    if (badgeSlot(p.badge) !== null) return badge(p, p.badge, prop);
-    return AV.bust(p.avatar, prop);
+    if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic photo"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${propSvg(t, p.prop)}</svg>`;
+    if (badgeSlot(p.badge) !== null) return badge(p, p.badge, propSvg(t, p.prop));
+    return ART.img(p.avatar, t);
   }
   // Framed look for big spots (lobby stage, round winner, final winner). size = width in px or a CSS length.
   function card(p, t, cls = '', name = true) {
@@ -116,7 +116,10 @@ window.LOOK = (() => {
     popstar: ['bomt', 'genie', 'c-toxic', 'believe', 'e-girlsfun'],
     boyband: ['everybody', 'iwitw', 'alylm', 'c-sexyback', 'mmmbop'],
     girlpower: ['wannabe', 'mifl', 'dontimpress', 'c-singleladies', 'e-wannadance'],
-    neonkid: ['groove', 'vogue', 'whatislove', 'c-onemore', 'e-takeonme'],
+    neonkid: ['groove', 'vogue', 'whatislove', 'c-onemore', 'e-takeonme'], // from before the painted characters
+    dj: ['c-onemore', 'c-gotta', 'c-titanium', 'groove', 'c-dynamite'],
+    cowboy: ['r-alabama', 'r-takeiteasy', 'r-proud', 'dontimpress', 'r-freefallin'],
+    diva: ['believe', 's-circleoflife', 'vogue', 'e-eclipse', 'c-badromance'],
     grunge: ['whatsup', 'tubthumping', 'ironic', 'r-sweetchild', 'e-jett'],
     hammer: ['canttouch', 'iceice', 'mambo5', 'c-partyrock', 'c-heyya'],
     'b-vinyl': ['s-stayin', 'e-wakeme', 'r-dontstop', 's-mammamia', 'vidaloca'],
@@ -130,9 +133,9 @@ window.LOOK = (() => {
   let songMap = null;
   const songById = id => (songMap ??= new Map([window.SONGS, window.EIGHTIES_SONGS, window.CLUB_SONGS, window.ROCK_SONGS, window.SCREEN_SONGS, window.XMAS_SONGS, window.KIDS_SONGS]
     .flat().filter(Boolean).reverse().map(s => [s.id, s]))).get(id);
-  const winKey = p => okPhoto(p.photo) || p.photo === true ? 'photo' : badgeSlot(p.badge) !== null ? 'b-' + BADGES[p.badge][0] : WIN_SETS[p.avatar] ? p.avatar : 'popstar';
+  const winKey = p => okPhoto(p.photo) || p.photo === true ? 'photo' : badgeSlot(p.badge) !== null ? 'b-' + BADGES[p.badge][0] : WIN_SETS[ART.valid(p.avatar)] ? ART.valid(p.avatar) : 'popstar';
   const winList = p => WIN_SETS[winKey(p)].map(songById).filter(Boolean);
-  const GROWN_UP = ['c-toxic', 'c-sexyback', 'c-low', 'c-giveme', 'c-tiktok', 'c-yeah', 'c-crazyinlove', 'r-gotyou']; // not played in a kids game: the look's first song plays instead
+  const GROWN_UP = ['c-toxic', 'c-sexyback', 'c-low', 'c-giveme', 'c-tiktok', 'c-yeah', 'c-crazyinlove', 'r-gotyou', 'c-badromance']; // not played in a kids game: the look's first song plays instead
   const winSong = (p, kids) => { const l = winList(p), pick = l.find(s => s.id === p.win); return pick && !(kids && GROWN_UP.includes(pick.id)) ? pick : l[0]; };
   const okWin = id => (typeof id === 'string' && Object.values(WIN_SETS).some(l => l.includes(id)) ? id : null);
   const winRow = p => { const cur = winSong(p)?.id; return winList(p).map(s => `<button type="button" class="win-pick" data-win="${esc(s.id)}" aria-pressed="${s.id === cur}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join(''); };

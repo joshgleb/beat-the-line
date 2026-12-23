@@ -52,8 +52,8 @@ window.TV = (() => {
           if (m.t === "hello") {
             const name = String(m.name || "Player").slice(0, 16).trim() || "Player";
             me = players.get(m.cid) || [...players.values()].find(p => p.id !== "tv" && p.name.toLowerCase() === name.toLowerCase() && !p.online);
-            if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = AV.valid(m.avatar); }
-            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: AV.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
+            if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = ART.valid(m.avatar); }
+            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: ART.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
             if ("prop" in m) me.prop = LOOK.slot(m.prop);
             if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
             if ("win" in m) me.win = LOOK.okWin(m.win);
@@ -99,9 +99,10 @@ window.TV = (() => {
     $("tvLookCamProp").innerHTML = LOOK.propSvg(t, hostProp);
     $("tvLookProps").innerHTML = LOOK.propRow(t, hostProp);
     $("tvLookPhoto").textContent = hostPhoto ? "Retake photo" : "Take my photo";
-    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto || hostBadge !== null ? "" : tvAvatar, id => {
+    box.dataset.kind = hostPhoto ? "photo" : hostBadge !== null ? "badge" : "char"; // characters wear their own outfits: no props
+    if (mode === "chars") ART.picker($("tvLookChars"), hostPhoto || hostBadge !== null ? "" : tvAvatar, id => {
       tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost(); hostLook("edit");
-    });
+    }, t);
     if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
   function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; p.win = hostWin; renderPlayers(); broadcast(); } }
@@ -131,8 +132,8 @@ window.TV = (() => {
   });
   $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : "edit"));
   $("tvLookDone").addEventListener("click", () => hostLook(null));
-  let tvAvatar = AV.isValid(store.get("btl-tvavatar", "")) || AV.random();
-  AV.picker($("tvAv"), tvAvatar, id => { tvAvatar = id; store.set("btl-tvavatar", id); const p = players.get("tv"); if (p) { p.avatar = id; renderPlayers(); broadcast(); } });
+  let tvAvatar = ART.isValid(store.get("btl-tvavatar", "")) || ART.random();
+
   $("tvPlayForm").addEventListener("submit", e => {
     e.preventDefault();
     const n = $("tvName").value.trim(); if (!n) return;
@@ -157,7 +158,10 @@ window.TV = (() => {
     document.body.classList.toggle("kids-mode", kids);
     const was = document.body.dataset.theme;
     document.body.dataset.theme = themeName();
-    if (was && was !== themeName()) { renderPlayers(); broadcast(); } // everyone's frame and prop switch to the new category
+    if (was && was !== themeName()) { // everyone's frame, prop and outfit switch to the new category
+      const t = themeName(), ids = [...players.values()].filter(p => !p.photo && p.badge == null).map(p => p.avatar);
+      Promise.race([ART.warm(ids, t), BTL.sleep(1500)]).then(() => { if (themeName() === t) { renderPlayers(); broadcast(); } }); // the new outfits loaded first: no empty frames
+    }
     const label = id => $(id).selectedOptions[0]?.text || "";
     const SHORT = { main: kids ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" };
     $("setSummary").textContent = [kids && "Kids", SHORT[prefs.cat] || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
@@ -496,7 +500,7 @@ window.TV = (() => {
     else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
-    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = ART.valid(m.avatar); p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
     else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
       if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
       if ("prop" in m) p.prop = LOOK.slot(m.prop);
@@ -699,7 +703,7 @@ window.TV = (() => {
   function emote(p) {
     if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
     lastEmote[p.id] = Date.now();
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] .avf:not(.out)`).forEach(el => AV.play(el));
+    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb):not(.out)`).forEach(el => ART.play(el));
     document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => {
       el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
       // a little burst of music notes floats up from their picture
@@ -912,7 +916,7 @@ window.TV = (() => {
   // ---------- telling the phones what's happening ----------
   function broadcast(extra = {}) {
     const r = game && game.rounds[game.idx];
-    const list = ranked(), board = list.map(p => ({ name: p.name, score: p.score, avatar: p.avatar }));
+    const list = ranked(), board = list.map(p => ({ name: p.name, score: p.score, avatar: p.avatar, badge: LOOK.badgeSlot(p.badge), photo: !!p.photo }));
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
