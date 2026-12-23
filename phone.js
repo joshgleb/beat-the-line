@@ -36,7 +36,7 @@ window.Phone = (() => {
       onOpen(c) {
         conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
         try { sessionStorage.setItem("btl-joined", code); } catch {}
-        c.send({ t: "hello", name, cid, avatar, prop, badge, photo: photo || undefined });
+        c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined });
         c.onData(onState);
         c.onClose(lost);
         $("pConn").textContent = "";
@@ -65,17 +65,20 @@ window.Phone = (() => {
   let photo = LOOK.okPhoto(store.get("btl-photo", "")) ? store.get("btl-photo", "") : null;
   let prop = LOOK.slot(store.get("btl-prop", 0)), stream = null, lookMode = "", lookKey = "";
   let badge = LOOK.badgeSlot(store.get("btl-badge", null)); // a badge instead of a character (a photo still comes first)
+  let win = LOOK.okWin(store.get("btl-win", null)), songsBack = "edit"; // victory song: one of five for the look
   const lookDone = () => sessionStorage.getItem("btl-look") === code; // made their look for this game (this tab)
   function lookPanel(s) {
     const show = s.phase === "lobby" || s.phase === "end";
     $("pLook").hidden = !show;
     if (!show) { stopCam(); return; }
     if (!lookMode) lookMode = lookDone() ? "ready" : "edit";
-    const key = [lookMode, s.theme, prop, photo ? photo.length : 0, avatar, badge, s.you.name].join();
+    const key = [lookMode, s.theme, prop, photo ? photo.length : 0, avatar, badge, s.you.name, win].join();
     if (key === lookKey) return; lookKey = key;
-    const me = { name: s.you.name, avatar, prop, photo, badge };
+    const me = { name: s.you.name, avatar, prop, photo, badge, win };
     const p = $("pLook"); p.dataset.mode = lookMode;
-    $("lookTitle").textContent = { edit: "Make your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge", ready: "Your look" }[lookMode];
+    $("lookTitle").textContent = { edit: "Make your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge", songs: "Pick your victory song", ready: "Your look" }[lookMode];
+    $("lookWin").innerHTML = LOOK.winLabel(me);
+    if (lookMode === "songs") $("pWins").innerHTML = LOOK.winRow(me);
     $("lookPreview").innerHTML = lookMode === "cam" ? "" : LOOK.card(me, s.theme, "phone-card", false);
     $("lookCamProp").innerHTML = LOOK.propSvg(s.theme, prop);
     $("lookProps").innerHTML = LOOK.propRow(s.theme, prop);
@@ -87,7 +90,13 @@ window.Phone = (() => {
     if (lookMode === "badges") $("pBadges").innerHTML = LOOK.badgeRow(me, photo ? null : badge);
   }
   const setMode = m => { lookMode = m; lookKey = ""; if (m !== "cam") stopCam(); lookPanel(state); };
-  function sendLook() { conn?.send({ t: "look", photo: photo || null, prop, badge }); }
+  function sendLook() { conn?.send({ t: "look", photo: photo || null, prop, badge, win }); }
+  $("lookWin").addEventListener("click", () => { songsBack = lookMode === "ready" ? "ready" : "edit"; setMode("songs"); });
+  $("pWins").addEventListener("click", e => {
+    const b = e.target.closest("[data-win]"); if (!b) return;
+    win = LOOK.okWin(b.dataset.win); store.set("btl-win", win); navigator.vibrate?.(15);
+    sendLook(); setMode(songsBack);
+  });
   $("pBadges").addEventListener("click", e => {
     const b = e.target.closest("[data-badge]"); if (!b) return;
     badge = LOOK.badgeSlot(+b.dataset.badge); photo = null; store.set("btl-badge", badge); store.set("btl-photo", ""); navigator.vibrate?.(15);
@@ -102,7 +111,7 @@ window.Phone = (() => {
   $("lookPhoto").addEventListener("click", startCam);
   $("lookChar").addEventListener("click", () => setMode("chars"));
   $("lookBadge").addEventListener("click", () => setMode("badges"));
-  $("lookCancel").addEventListener("click", () => setMode("edit"));
+  $("lookCancel").addEventListener("click", () => setMode(lookMode === "songs" ? songsBack : "edit"));
   $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); setMode("ready"); });
   $("lookChange").addEventListener("click", () => setMode("edit"));
   $("lookPreview").addEventListener("click", () => { if (lookMode === "ready") { conn?.send({ t: "emote" }); const el = $("lookPreview").firstElementChild; el?.classList.remove("bump"); void el?.offsetWidth; el?.classList.add("bump"); } });
