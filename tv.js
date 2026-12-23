@@ -55,6 +55,8 @@ window.TV = (() => {
             if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = AV.valid(m.avatar); }
             else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: AV.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
             if ("prop" in m) me.prop = LOOK.slot(m.prop);
+            if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
+            if ("win" in m) me.win = LOOK.okWin(m.win);
             if (LOOK.okPhoto(m.photo)) me.photo = m.photo;
             renderPlayers(); broadcast();
           } else if (me) onPlayerMsg(me, m);
@@ -83,23 +85,26 @@ window.TV = (() => {
   $("tvName").value = store.get(TVNAME_KEY, "");
   // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
   let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
-  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null;
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null)), hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit";
   function hostLook(mode) {
     const box = $("tvLook"), me = players.get("tv");
     if (!mode) { box.hidden = true; stopHostCam(); return; }
     if (mode !== "cam") stopHostCam();
     box.hidden = false; box.dataset.mode = mode;
-    const t = themeName(), look = { name: me?.name || "", avatar: tvAvatar, prop: hostProp, photo: hostPhoto };
-    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character" }[mode];
+    const t = themeName(), look = { name: me?.name || $("tvName").value.trim() || "Host", avatar: tvAvatar, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin };
+    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge", songs: "Pick your victory song" }[mode];
+    $("tvLookWin").innerHTML = LOOK.winLabel(look);
+    if (mode === "songs") $("tvLookWins").innerHTML = LOOK.winRow(look);
     $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
     $("tvLookCamProp").innerHTML = LOOK.propSvg(t, hostProp);
     $("tvLookProps").innerHTML = LOOK.propRow(t, hostProp);
     $("tvLookPhoto").textContent = hostPhoto ? "Retake photo" : "Take my photo";
-    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto ? "" : tvAvatar, id => {
-      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+    if (mode === "chars") AV.picker($("tvLookChars"), hostPhoto || hostBadge !== null ? "" : tvAvatar, id => {
+      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost(); hostLook("edit");
     });
+    if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
-  function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; renderPlayers(); broadcast(); } }
+  function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; p.win = hostWin; renderPlayers(); broadcast(); } }
   function stopHostCam() { hostStream?.getTracks().forEach(t => t.stop()); hostStream = null; }
   $("tvLookProps").addEventListener("click", e => {
     const b = e.target.closest("[data-prop]"); if (!b) return;
@@ -111,10 +116,20 @@ window.TV = (() => {
   });
   $("tvLookSnap").addEventListener("click", () => {
     const shot = LOOK.snap($("tvLookVideo")); if (!shot) return;
-    hostPhoto = shot; store.set("btl-tvphoto", shot); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
+    hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
   });
   $("tvLookChar").addEventListener("click", () => hostLook("chars"));
-  $("tvLookCancel").addEventListener("click", () => hostLook("edit"));
+  $("tvLookBadge").addEventListener("click", () => hostLook("badges"));
+  $("tvLookWin").addEventListener("click", () => { hostBack = $("tvLook").dataset.mode || "edit"; hostLook("songs"); });
+  $("tvLookWins").addEventListener("click", e => {
+    const b = e.target.closest("[data-win]"); if (!b) return;
+    hostWin = LOOK.okWin(b.dataset.win); store.set("btl-tvwin", hostWin); saveHost(); hostLook(hostBack);
+  });
+  $("tvLookBadges").addEventListener("click", e => {
+    const b = e.target.closest("[data-badge]"); if (!b) return;
+    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+  });
+  $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : "edit"));
   $("tvLookDone").addEventListener("click", () => hostLook(null));
   let tvAvatar = AV.isValid(store.get("btl-tvavatar", "")) || AV.random();
   AV.picker($("tvAv"), tvAvatar, id => { tvAvatar = id; store.set("btl-tvavatar", id); const p = players.get("tv"); if (p) { p.avatar = id; renderPlayers(); broadcast(); } });
@@ -124,7 +139,7 @@ window.TV = (() => {
     store.set(TVNAME_KEY, n);
     const p = players.get("tv");
     const fresh = !p;
-    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto });
+    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin });
     renderPlayers(); broadcast();
     if (fresh) hostLook("edit"); // just like guests: make your look
   });
@@ -353,6 +368,7 @@ window.TV = (() => {
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
+    document.body.classList.toggle("finale", isDouble()); // the last round gets the gold, prime-time look
     Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
     renderMini(); updateTvAnswer(); broadcast();
     $("playBtn").focus();
@@ -394,9 +410,11 @@ window.TV = (() => {
     if (game?.phase !== "live") return;
     const r = cur(), y = Y();
     const t = y?.getCurrentTime?.() || r.start, dl = deadline(r), left = dl - t;
-    $("timeBar").style.width = Math.max(0, Math.min(100, left / Math.max(dl - r.start, 1) * 100)) + "%";
+    const pct = Math.max(0, Math.min(100, left / Math.max(dl - r.start, 1) * 100)), timer = document.querySelector("#live .timer");
+    $("timeBar").style.width = pct + "%";
+    timer.style.setProperty("--p", pct.toFixed(2)); // the countdown ring
     $("timeLeft").textContent = Math.max(0, Math.ceil(left));
-    document.querySelector(".timer").classList.toggle("hurry", left <= 5);
+    timer.classList.toggle("hurry", left <= 5);
     // Last 5 seconds: the screen edges pulse, the number beats, a soft tick each second.
     const incoming = left <= 5 && left > 0;
     if (document.body.classList.contains("incoming") !== incoming) {
@@ -432,10 +450,12 @@ window.TV = (() => {
     else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
-    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = AV.valid(m.avatar); p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
     else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
       if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
       if ("prop" in m) p.prop = LOOK.slot(m.prop);
+      if ("badge" in m) p.badge = LOOK.badgeSlot(m.badge);
+      if ("win" in m) p.win = LOOK.okWin(m.win);
       renderPlayers(); broadcast(); if (game) renderMini();
     }
   }
@@ -491,7 +511,7 @@ window.TV = (() => {
     panel("reveal"); updateTvAnswer();
     document.body.classList.remove("playing", "incoming"); $("songInfo").classList.remove("here"); $("songInfo").textContent = "";
     document.body.classList.add("revealing"); nowPlaying(null);
-    $("answerBig").textContent = r.song.a;
+    $("answerBig").textContent = r.song.a; fitAnswer();
     replay($("answerBig"), "pop"); replay(document.querySelector(".winrow"), "celebrate");
     if (game.fastest) { fanfare(); confetti(70); } else tone(196, 0.45);
     const full = r.lines[r.i].text;
@@ -505,6 +525,14 @@ window.TV = (() => {
     const fire = $("streakLine"); fire.innerHTML = hot.map(p => `🔥 ${esc(p.name)} is on fire: ${p.streak} in a row!`).join("<br>"); fire.hidden = !hot.length;
     // After the reveal has sunk in, the screen settles into chat mode while the song keeps playing.
     clearTimeout(chatTimer); chatTimer = setTimeout(() => { if (game?.phase === "reveal" && !document.querySelector(".fix").open) chatMode(); }, 15000);
+  }
+  function fitAnswer() { // a long answer shrinks until it fits on two lines
+    const el = $("answerBig"); el.style.fontSize = "";
+    for (let i = 0; i < 10; i++) {
+      const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.1;
+      if (el.offsetHeight <= lh * 2.3 && el.scrollWidth <= el.clientWidth + 1) break;
+      el.style.fontSize = Math.round(parseFloat(cs.fontSize) * 0.88) + "px";
+    }
   }
   function chatMode() {
     const r = cur(), top = ranked()[0], left = game.rounds.length - game.idx - 1;
@@ -626,7 +654,12 @@ window.TV = (() => {
     if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
     lastEmote[p.id] = Date.now();
     document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] .avf:not(.out)`).forEach(el => AV.play(el));
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
+    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => {
+      el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+      // a little burst of music notes floats up from their picture
+      const box = el.closest("li") || el.parentElement;
+      ["♪", "♫", "♪"].forEach((n, i) => { const x = document.createElement("i"); x.className = "react"; x.textContent = n; x.setAttribute("aria-hidden", "true"); x.style.cssText = `--dx:${(i - 1) * 16}px;--w:${i * .12}s`; box.appendChild(x); setTimeout(() => x.remove(), 1600); });
+    });
   }
   $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
@@ -638,7 +671,7 @@ window.TV = (() => {
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
-    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused", "bonusing"); nowPlaying(null);
+    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused", "bonusing", "finale"); nowPlaying(null);
     const list = ranked(), top = list[0];
     // podium: 2nd, 1st, 3rd
     const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "lk-first" : "lk-place")}<div class="block">${place}</div></div>` : "";
@@ -692,6 +725,7 @@ window.TV = (() => {
     const step = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); }
+      $("bonusTime").style.setProperty("--p", Math.max(0, (end - Date.now()) / (secs * 1000) * 100).toFixed(1)); // its countdown ring
       if (!left) { clearInterval(bonusTimer); done(); }
     };
     bonusTimer = setInterval(step, 200); step();
@@ -783,14 +817,12 @@ window.TV = (() => {
     replay($("nowPlaying"), "in");
   }
 
-  // ---------- victory songs: each character's walk-off track for the game winner ----------
-  const THEME = { popstar: "bomt", boyband: "everybody", girlpower: "wannabe", neonkid: "groove", grunge: "whatsup", hammer: "canttouch" };
-  const themeSong = avatar => window.SONGS.find(s => s.id === THEME[avatar]);
-  async function ensureThemes() { // look up victory songs for the characters in this game (once; saved after)
+  // ---------- victory songs: each player's walk-off track (they pick one of five for their look; LOOK.winSong) ----------
+  async function ensureThemes() { // look up the victory songs of everyone in this game (once each; saved after)
     const key = store.get(KEY_KEY, ""); if ((!key && !APPLE) || window.BTL_DEMO) return;
     const cache = store.get(CACHE_KEY, {});
-    for (const av of new Set([...players.values()].map(p => p.avatar))) {
-      const s = themeSong(av); if (!s || cache[s.id]?.dur) continue;
+    for (const s of new Set([...players.values()].map(p => LOOK.winSong(p, game?.kids)))) {
+      if (!s || cache[s.id]?.dur) continue;
       try {
         const ly = await fetchLyrics(s); if (!ly) continue;
         const known = window.VIDEOS?.[s.title + "|" + s.artist] || cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
@@ -804,7 +836,7 @@ window.TV = (() => {
   }
   function playVictory(p) {
     const y = Y(); if (!y?.loadVideoById) return;
-    let s = themeSong(p.avatar), c = s && store.get(CACHE_KEY, {})[s.id];
+    let s = LOOK.winSong(p, game?.kids), c = s && store.get(CACHE_KEY, {})[s.id];
     if (!c?.videoId && game?.rounds.length) {
       // No walk-off track found yet (e.g. the day's YouTube searches ran out): replay the chorus of a song from this game,
       // the last one the winner got fastest, or else the final round's song.
@@ -836,7 +868,7 @@ window.TV = (() => {
     for (const p of players.values()) {
       if (!p.conn) continue;
       const s = {
-        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo }, theme: themeName(),
+        t: "state", phase: game ? game.phase : "lobby", you: { name: p.name, score: p.score, avatar: p.avatar, streak: p.streak || 0, prop: LOOK.slot(p.prop), photo: !!p.photo, badge: LOOK.badgeSlot(p.badge) }, theme: themeName(),
         round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
         rank: list.indexOf(p) + 1, ...extra,
       };

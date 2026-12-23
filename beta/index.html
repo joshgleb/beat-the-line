@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Beat the Line Beta</title>
 <meta name="description" content="A party music game: the song plays, a question appears, and players answer on their phones before the answer is sung.">
-<meta name="theme-color" content="#1b0b3a">
+<meta name="theme-color" content="#100e19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,17 +13,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/inter-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../stage.css">
 </head>
 <body>
 
 <!-- HOME: pick a role -->
 <section id="home" class="screen active">
   <header class="brand">
-    <h1>Beat the Line</h1>
+    <h1>Beat the <em>Line</em></h1>
     <p class="tag">Apple Music beta</p>
   </header>
   <h2 class="ask">Who's playing?</h2>
@@ -66,7 +66,7 @@
       <p id="netStatus" class="muted small">Connecting…</p>
     </div>
     <div class="card">
-      <h2>Players</h2>
+      <h2>The lineup</h2>
       <ul id="lobbyPlayers" class="lineup"></ul>
       <p id="noPlayers" class="muted small">Nobody yet. Scan the code to join.</p>
       <form id="tvPlayForm" class="row">
@@ -82,14 +82,17 @@
         <div id="tvLookPreview" class="look-preview"></div>
       </div>
       <div id="tvLookProps" class="look-props"></div>
+      <button id="tvLookWin" class="look-win" type="button"></button>
       <div id="tvLookChars" class="av-grid look-chars"></div>
+      <div id="tvLookBadges" class="look-badges"></div>
+      <div id="tvLookWins" class="look-wins"></div>
       <p id="tvLookMsg" class="muted small look-msg"></p>
       <div class="look-btns">
         <button id="tvLookSnap" class="btn big look-snap" type="button">Snap</button>
         <button id="tvLookPhoto" class="btn look-photo" type="button">Take my photo</button>
         <button id="tvLookDone" class="btn big look-done" type="button">Done</button>
       </div>
-      <button id="tvLookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <div class="look-alt"><button id="tvLookChar" class="linkbtn look-char" type="button">Pick a character</button><button id="tvLookBadge" class="linkbtn look-badge" type="button">Make a badge</button></div>
       <button id="tvLookCancel" class="linkbtn look-cancel" type="button">Back</button>
     </div>
     <div class="card" id="setCard">
@@ -183,7 +186,7 @@
 
   <div class="stage">
     <div id="ready" class="ready">
-      <p class="muted">Song</p>
+      <p class="muted">Up next</p>
       <h2 id="readySong" class="song"></h2>
       <button id="playBtn" class="btn big">Start round</button>
     </div>
@@ -281,7 +284,7 @@
 
 <!-- PHONE: join -->
 <section id="pjoin" class="screen phone">
-  <h1 class="phone-brand">Beat the Line</h1>
+  <h1 class="phone-brand">Beat the <em>Line</em></h1>
   <form id="joinForm" class="card stack">
     <label class="field">Game code
       <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" class="code-input">
@@ -290,7 +293,7 @@
       <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
     </label>
     <button class="btn big" type="submit">Join</button>
-    <p id="joinMsg" class="muted small"></p>
+    <p id="joinMsg" class="muted small" role="status"></p>
   </form>
   <button class="linkbtn" data-home type="button">This device is the TV instead</button>
 </section>
@@ -313,7 +316,7 @@
 
     <div id="pChoices" class="choice-grid phone-choices" hidden></div>
     <div id="pBets" class="p-bets" hidden></div>
-    <p id="pStatus" class="pstatus"></p>
+    <p id="pStatus" class="pstatus" aria-live="polite"></p>
     <div id="pLook" class="p-look" hidden data-mode="edit">
       <p id="lookTitle" class="look-title">Make your look</p>
       <div class="look-stage">
@@ -321,7 +324,10 @@
         <div id="lookPreview" class="look-preview"></div>
       </div>
       <div id="lookProps" class="look-props"></div>
+      <button id="lookWin" class="look-win" type="button"></button>
       <div id="pPick" class="av-grid look-chars"></div>
+      <div id="pBadges" class="look-badges"></div>
+      <div id="pWins" class="look-wins"></div>
       <p id="lookMsg" class="muted small look-msg"></p>
       <div class="look-btns">
         <button id="lookSnap" class="btn big look-snap" type="button">Snap</button>
@@ -329,17 +335,18 @@
         <button id="lookDone" class="btn big look-done" type="button">I'm ready</button>
         <button id="lookChange" class="btn look-change" type="button">Change my look</button>
       </div>
-      <button id="lookChar" class="linkbtn look-char" type="button">Pick a character instead</button>
+      <div class="look-alt"><button id="lookChar" class="linkbtn look-char" type="button">Pick a character</button><button id="lookBadge" class="linkbtn look-badge" type="button">Make a badge</button></div>
       <button id="lookCancel" class="linkbtn look-cancel" type="button">Back</button>
       <p class="look-tip muted small">Tap your picture to make it dance on the TV</p>
     </div>
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
     <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
   </div>
-  <p id="pConn" class="muted small center"></p>
+  <p id="pConn" class="muted small center" role="status"></p>
 </section>
 
 <!-- music: the player tile and the song's name, shown on the round and final screens -->
+<div id="atmo" aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="dock" class="dock">

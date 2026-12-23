@@ -1,0 +1,649 @@
+/* =====================================================================
+   Beat the Line · "Stage" look
+   A visual layer loaded after style.css. It changes colours, type, panels,
+   the portrait cards, the countdown ring, the reveal and the rankings.
+   It never changes what the game does: same IDs, same buttons, same rules.
+   ===================================================================== */
+
+/* ---------- type: Inter, hosted with the app (SIL Open Font License, fonts/OFL.txt) ----------
+   "BTL Display" is always the heavy italic, whatever weight a rule asks for, so every big title
+   gets the same broadcast look. "BTL Text" is the everyday font. */
+@font-face{font-family:"BTL Display";src:url(fonts/inter-900-italic.woff2) format("woff2");font-weight:1 1000;font-style:normal;font-display:swap}
+@font-face{font-family:"BTL Display";src:url(fonts/inter-900-italic.woff2) format("woff2");font-weight:1 1000;font-style:italic;font-display:swap}
+@font-face{font-family:"BTL Text";src:url(fonts/inter-500.woff2) format("woff2");font-weight:1 599;font-display:swap}
+@font-face{font-family:"BTL Text";src:url(fonts/inter-700.woff2) format("woff2");font-weight:600 749;font-display:swap}
+@font-face{font-family:"BTL Text";src:url(fonts/inter-800.woff2) format("woff2");font-weight:750 1000;font-display:swap}
+
+/* ---------- design tokens ---------- */
+:root{
+  --bg:#100e19; --surface:#1a1726; --line:#ffffff1a; --ink:#f8f7ff; --muted:#aaa5bd;
+  --accent:#b395ff; --second:#59f2dd; --glow:#6334e4; --hot:#ff9a9a;
+  --gold:#ffd894; --gold-hi:#ffe7aa; --gold-lo:#995321; --volt:#ffe65e;
+  --panel:linear-gradient(180deg,#ffffff10,#ffffff07);
+  --on-accent:#120d24;
+  /* the older names, mapped onto the new palette so every older rule follows along */
+  --pink:var(--accent); --teal:var(--second); --yellow:var(--second); --card:#ffffff0b; --bg2:var(--surface);
+  --atmo-base:radial-gradient(ellipse at 22% 8%,color-mix(in srgb,var(--glow) 62%,transparent),transparent 58%),
+    radial-gradient(ellipse at 94% 92%,color-mix(in srgb,var(--second) 16%,transparent),transparent 56%),
+    linear-gradient(135deg,#161329,#100e1b);
+  --motif:none;
+}
+/* Category atmospheres. Each sets its colours, its background, and a motif drawn only in CSS. */
+body[data-theme]{--pink:var(--accent);--teal:var(--second);--yellow:var(--second);--card:#ffffff0b;--bg2:var(--surface);--muted:#aaa5bd}
+/* 90s pop: music television. Acid lime, hot magenta, ultraviolet, cyan and orange on black. */
+body[data-theme=main]{--bg:#0b0b12;--accent:#ff4fb9;--second:#c9ff3f;--glow:#4f26b9;--hot:#ff8f6b;
+  --atmo-base:radial-gradient(ellipse at 9% 9%,#461ca8b8,transparent 49%),radial-gradient(ellipse at 89% 83%,#8c1b61a0,transparent 43%),linear-gradient(145deg,#141021,#0b0b12);
+  --motif:linear-gradient(118deg,transparent 0 13%,#c9ff3fbb 13.2% 14.1%,transparent 14.3% 17%,#ff4fb9bb 17.2% 19%,transparent 19.2% 73%,#21dbeac0 73.2% 75%,transparent 75.2% 78%,#ff7b34a0 78.1% 79.5%,transparent 79.7%),
+    repeating-linear-gradient(90deg,transparent 0 18px,#ac65f920 19px 21px,transparent 22px 42px)}
+/* 80s: sunset, horizon and a neon grid. */
+body[data-theme=eighties]{--bg:#120826;--accent:#c79bff;--second:#55f0df;--glow:#5926c2;--hot:#ff7ec8;
+  --atmo-base:radial-gradient(circle 24vh at 50% 100%,#ff7ec870 0 62%,#ff5da62a 82%,transparent 100%),radial-gradient(ellipse at 50% 60%,#ff5da633,transparent 46%),linear-gradient(180deg,#160b36 0 57%,#1a0b2b 57% 100%);
+  --motif:repeating-linear-gradient(0deg,transparent 0 22px,#a36cff40 22px 24px),repeating-linear-gradient(90deg,transparent 0 46px,#a36cff30 46px 48px);
+  --motif-mask:linear-gradient(180deg,transparent 58%,#000 92%)}
+/* 2000s club: laser beams from the corners. */
+body[data-theme=club]{--bg:#070814;--accent:#b2a8ff;--second:#7beaff;--glow:#2942c8;--hot:#ff8bca;
+  --atmo-base:radial-gradient(ellipse at 30% 0,#2942c8aa,transparent 55%),radial-gradient(ellipse at 90% 100%,#7a2bd055,transparent 50%),linear-gradient(160deg,#0b0d22,#070814);
+  --motif:conic-gradient(from 150deg at 8% 0%,transparent 0 6deg,#86f4ff99 7deg,transparent 8deg 18deg,#c980ffaa 19deg,transparent 20deg 31deg,#5289ff99 32deg,transparent 33deg 360deg),
+    conic-gradient(from 170deg at 92% 0%,transparent 0 9deg,#ff8bcaa0 10deg,transparent 11deg 24deg,#58b8fa90 25deg,transparent 26deg 360deg)}
+/* classic rock: amber stage lights from above, warm floor glow. */
+body[data-theme=rock]{--bg:#140d0a;--accent:#ffc28d;--second:#ffe1a1;--glow:#98401d;--hot:#ff8a6b;
+  --atmo-base:radial-gradient(ellipse at 50% 108%,#ff8a3455,transparent 55%),radial-gradient(ellipse at 20% 0,#98401d99,transparent 55%),linear-gradient(170deg,#1d120d,#120b09);
+  --motif:conic-gradient(from 160deg at 14% -4%,transparent 0 8deg,#f7a2556e 14deg,transparent 22deg 360deg),conic-gradient(from 170deg at 86% -4%,transparent 0 6deg,#f7ad6270 12deg,transparent 20deg 360deg),
+    conic-gradient(from 172deg at 50% -6%,transparent 0 4deg,#ffd39a40 8deg,transparent 12deg 360deg);
+  --motif-mask:linear-gradient(180deg,#000,transparent 78%)}
+/* TV & movies: projector beams and a film-strip edge. */
+body[data-theme=screen]{--bg:#0e0b16;--accent:#e0c6ff;--second:#ffd994;--glow:#493276;--hot:#ff9a9a;
+  --atmo-base:radial-gradient(ellipse at 50% -10%,#ffd99433,transparent 50%),radial-gradient(ellipse at 15% 30%,#49327699,transparent 55%),linear-gradient(160deg,#17121f,#0c0a12);
+  --motif:linear-gradient(105deg,transparent 0 12%,#eec98660 24%,transparent 36%),linear-gradient(255deg,transparent 0 12%,#ffdab250 24%,transparent 36%),
+    repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) left / 14px 100% no-repeat,repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) right / 14px 100% no-repeat;
+  --motif-mask:none}
+/* Christmas: warm string lights over pine green and berry red. */
+body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d604b;--hot:#ff8e8e;
+  --atmo-base:radial-gradient(ellipse at 15% 0,#0d604bcc,transparent 55%),radial-gradient(ellipse at 95% 100%,#c6405355,transparent 50%),linear-gradient(150deg,#0d1f18,#08120e);
+  --motif:radial-gradient(circle at 6% 12%,#ffdfa2cc 0 .5%,transparent 1.4%),radial-gradient(circle at 14% 22%,#ff9f8eaa 0 .45%,transparent 1.3%),radial-gradient(circle at 4% 38%,#ffd16acc 0 .5%,transparent 1.4%),
+    radial-gradient(circle at 12% 62%,#fdfff7cc 0 .4%,transparent 1.2%),radial-gradient(circle at 5% 84%,#ffd16abb 0 .6%,transparent 1.6%),radial-gradient(circle at 90% 10%,#ffd16acc 0 .55%,transparent 1.5%),
+    radial-gradient(circle at 96% 30%,#ff9f8ebb 0 .5%,transparent 1.4%),radial-gradient(circle at 88% 52%,#ffdfa2cc 0 .45%,transparent 1.3%),radial-gradient(circle at 95% 74%,#fdfff7bb 0 .4%,transparent 1.2%),
+    radial-gradient(circle at 86% 92%,#ffd16acc 0 .55%,transparent 1.5%)}
+/* kids: bright rounded shapes. */
+body[data-theme=kids]{--bg:#101237;--accent:#ffd283;--second:#92eaff;--glow:#3c3d9f;--hot:#ff9ab8;
+  --atmo-base:radial-gradient(ellipse at 20% 0,#3c3d9fcc,transparent 58%),radial-gradient(ellipse at 90% 100%,#2a7fb455,transparent 50%),linear-gradient(150deg,#16195a,#0f1133);
+  --motif:radial-gradient(circle at 8% 18%,#ffd272aa 0 3.5%,transparent 3.8%),radial-gradient(circle at 93% 14%,#77e9ff9e 0 5%,transparent 5.3%),radial-gradient(circle at 91% 86%,#ff84c49c 0 4.5%,transparent 4.8%),
+    radial-gradient(circle at 5% 82%,#c5a3ffbb 0 3%,transparent 3.3%),radial-gradient(circle at 16% 50%,#92eaff55 0 1.6%,transparent 1.9%),radial-gradient(circle at 84% 50%,#ffd27255 0 1.6%,transparent 1.9%)}
+
+/* ---------- the page and its atmosphere ---------- */
+body{background:var(--bg);font-family:"BTL Text",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#atmo{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:var(--atmo-base);transition:background .6s}
+#atmo::before{content:"";position:absolute;inset:-6%;background:var(--motif);opacity:.6;
+  -webkit-mask-image:var(--motif-mask,linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000));mask-image:var(--motif-mask,linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000));
+  animation:atmoDrift 16s ease-in-out infinite alternate}
+#atmo::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff06 3px 4px);opacity:.7}
+body[data-theme=main] #atmo::before{opacity:.72;animation-name:atmoBroadcast;animation-duration:12s}
+body[data-theme=xmas] #atmo::before{animation-name:atmoTwinkle;animation-duration:3.2s}
+body[data-theme=club] #atmo::before{transform-origin:50% 0;animation-name:atmoSweep;animation-duration:9s}
+@keyframes atmoDrift{from{transform:translate3d(-1.5%,0,0) scale(1.02)}to{transform:translate3d(1.5%,-1%,0) scale(1.06)}}
+@keyframes atmoBroadcast{0%,100%{transform:translate3d(0,0,0)}48%{transform:translate3d(-1.2%,0,0)}50%{transform:translate3d(1.4%,0,0);opacity:.5}52%{transform:translate3d(0,0,0);opacity:.72}}
+@keyframes atmoTwinkle{0%,100%{opacity:.75}50%{opacity:.45}}
+@keyframes atmoSweep{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#fx .beam{mix-blend-mode:screen}
+
+/* ---------- type scale ---------- */
+h1,h2,.huge,.song,.answer,.seconds{font-family:"BTL Display",sans-serif;font-weight:900;letter-spacing:-.025em}
+.kicker,#roundNo,.join-card h2,#lobby .card > h2,.chat-label,.ready > p.muted:first-child{font:800 clamp(11px,1.3vw,14px)/1.2 "BTL Text",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--second)}
+.muted{color:var(--muted)}
+.card h2{color:var(--second)}
+
+/* ---------- buttons and fields ---------- */
+.btn{font-family:"BTL Text",sans-serif;font-weight:800;letter-spacing:-.005em;border-radius:12px;color:var(--on-accent);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent) 60%,color-mix(in srgb,var(--accent) 78%,#000));
+  box-shadow:0 6px 22px color-mix(in srgb,var(--accent) 28%,transparent);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translateY(1px) scale(.98);box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 25%,transparent)}
+.btn.big{color:var(--on-accent);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 75%,#000));
+  box-shadow:0 8px 30px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 #ffffff60}
+.btn.ghost{background:#ffffff0d;color:var(--ink);border:1px solid #ffffff2e;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.linkbtn:focus-visible,.badge-pick:focus-visible,.av-pick:focus-visible,.prop-pick:focus-visible,summary:focus-visible{outline:2px solid var(--second);outline-offset:2px}
+input,select{background:#0b0a12cc;border:1px solid #ffffff26;border-radius:12px;color:var(--ink);font-family:"BTL Text",sans-serif}
+input:focus,select:focus{border-color:var(--accent)}
+.linkbtn{color:var(--muted);font-family:"BTL Text",sans-serif;text-underline-offset:3px}
+summary{color:var(--second)}
+
+/* ---------- panels ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:inset 0 1px 0 #ffffff12,0 18px 40px #0005}
+.rules{background:#ffffff08;border:1px solid var(--line)}
+
+/* ---------- the wordmark: bars and a play mark, then the name ---------- */
+.brand h1,.phone-brand{font-family:"BTL Display",sans-serif;color:var(--ink);text-shadow:none;transform:none;letter-spacing:-.045em;text-transform:uppercase;display:inline-flex;align-items:center;gap:.28em;line-height:1}
+.brand h1::before,.phone-brand::before{content:"";flex:none;width:1.05em;height:.92em;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Crect x='0' y='12' width='4' height='10' rx='2' fill='%23b29bff'/%3E%3Crect x='7' y='6' width='4' height='22' rx='2' fill='%23b29bff'/%3E%3Crect x='14' y='0' width='4' height='34' rx='2' fill='%23b29bff'/%3E%3Crect x='21' y='9' width='4' height='16' rx='2' fill='%2359f2dd'/%3E%3Cpath d='M29 9 L40 17 L29 25Z' fill='%2359f2dd'/%3E%3C/svg%3E") center / contain no-repeat}
+.brand h1 em,.phone-brand em{font-style:inherit;color:var(--accent)}
+#home .brand h1{text-shadow:none}
+.brand{display:flex;flex-direction:column;align-items:center}
+.brand h1{font-size:clamp(36px,7vw,78px)}
+.tag{color:var(--muted);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(11px,1.4vw,14px)}
+
+/* ---------- home ---------- */
+.ask{font-family:"BTL Display",sans-serif;color:var(--ink);letter-spacing:-.02em}
+.choice{background:var(--panel);border:1px solid var(--line);border-radius:18px;position:relative;overflow:hidden;transition:transform .15s,border-color .15s}
+.choice::before{content:"";position:absolute;left:12%;right:12%;top:0;height:2px;background:var(--accent);box-shadow:0 0 14px var(--accent);opacity:.9}
+.choice.kids::before{background:var(--second);box-shadow:0 0 14px var(--second)}
+#goJoin::before{background:#ff7eb6;box-shadow:0 0 14px #ff7eb6}
+.choice b{font-family:"BTL Display",sans-serif;color:var(--ink);letter-spacing:-.02em}
+.choice.kids b{color:var(--ink)}
+.choice span{color:var(--muted)}
+.choice:hover,.choice:focus-visible{border-color:color-mix(in srgb,var(--accent) 60%,transparent);transform:translateY(-2px)}
+
+/* ---------- lobby ---------- */
+.code{font-family:"BTL Display",sans-serif;color:var(--ink);letter-spacing:.1em;font-variant-numeric:tabular-nums;text-shadow:0 0 30px color-mix(in srgb,var(--accent) 35%,transparent)}
+.qr{border-radius:14px;box-shadow:0 0 0 1px #ffffff40,0 10px 30px #0007,0 0 40px color-mix(in srgb,var(--accent) 22%,transparent)}
+.join-card{position:relative;overflow:hidden}
+.join-card::after{content:"";position:absolute;inset:auto -30% -55% -30%;height:80%;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 22%,transparent),transparent 65%);pointer-events:none;z-index:-1}
+.join-card{isolation:isolate}
+#netStatus{color:var(--muted)}
+.set-btn{font-family:"BTL Text",sans-serif!important}
+@media (orientation:landscape) and (max-height:620px){
+  #lobby .set-btn{background:#ffffff0d;border:1px solid #ffffff2e;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #lobby .set-btn b{background:var(--accent);color:var(--on-accent)}
+  body.set-open #lobby #setCard,#lobby .tv-look{background:#15121ffa;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 0 0 100vmax #000a,0 0 50px color-mix(in srgb,var(--accent) 18%,transparent)}
+}
+#lobby .tv-look{background:#15121ffa;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+#setupMsg:not(:empty){color:var(--second)}
+
+/* ---------- portrait cards: every player looks like an artist on the bill ----------
+   One frame for every category (the category still dresses the picture with its prop).
+   --pc is the player's own light colour. */
+body .lk{--r:0deg;--pc:var(--pc0,var(--accent));transform:none;padding:calc(var(--u)*6) calc(var(--u)*6) calc(var(--u)*5);border-radius:calc(var(--u)*11);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 24%,#14111f),#110e1b 72%);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);
+  box-shadow:0 0 calc(var(--u)*20) color-mix(in srgb,var(--pc) 22%,transparent),0 12px 26px #0009}
+body .lk::before{content:"";position:absolute;top:-1px;left:14%;right:14%;height:2px;border-radius:2px;background:var(--pc);box-shadow:0 0 10px var(--pc),0 0 22px var(--pc);z-index:2}
+body .lk::after{content:none}
+body .lk .win{border:0;border-radius:calc(var(--u)*7);aspect-ratio:5/6;box-shadow:inset 0 0 0 1px #ffffff1f;background:#0b0a12}
+body .lk .win::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 22%,#0000) 100%);pointer-events:none}
+body .lk .nm{position:static;margin:calc(var(--u)*5) 0 0;border:0;background:none;font:800 calc(var(--u)*12.5)/1.25 "BTL Text",sans-serif;letter-spacing:-.01em;color:var(--ink);text-shadow:none}
+body .lk .cap{display:none}
+/* the lobby: a ready light under each name, a light sweep when someone arrives, a gentle glow on stage */
+#lobbyPlayers .lk.on-stage::after{content:"● Ready";display:block;position:static;inset:auto;height:auto;background:none;border-radius:0;text-align:center;margin-top:calc(var(--u)*1);font:800 calc(var(--u)*9.5)/1.2 "BTL Text",sans-serif;letter-spacing:.02em;color:var(--second)}
+#lobbyPlayers li.off .lk.on-stage::after{content:"○ Reconnecting";color:var(--muted)}
+#lobbyPlayers li.off .lk{filter:saturate(.4)}
+#lobbyPlayers .lk.on-stage::before{animation:ledPulse 3.2s ease-in-out infinite alternate}
+#lobbyPlayers li:nth-child(2n) .lk.on-stage::before{animation-delay:-1.1s}
+#lobbyPlayers li:nth-child(3n) .lk.on-stage::before{animation-delay:-2.2s}
+#lobbyPlayers li.joined .lk{animation:stageIn .6s cubic-bezier(.2,.75,.2,1.15) both}
+#lobbyPlayers li.joined .lk .win::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#ffffff70 50%,transparent 65%);transform:translateX(-130%);animation:lightSweep .9s .35s ease-out both}
+@keyframes stageIn{from{opacity:0;transform:translateY(22px) scale(.92)}}
+@keyframes lightSweep{to{transform:translateX(130%)}}
+@keyframes ledPulse{from{opacity:.65}to{opacity:1}}
+#lobby #lobbyPlayers li button{background:#15121f;border:1px solid #ffffff38;color:var(--muted)}
+/* the round winner and the podium */
+body .lk.hero{animation:heroIn .8s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes heroIn{0%{opacity:0;transform:translateY(16px) scale(.6)}60%{opacity:1;transform:scale(1.06)}100%{transform:none}}
+body .lk.hero.fire::after{content:"";position:absolute;inset:calc(var(--u)*-8);border-radius:calc(var(--u)*16);z-index:-1;
+  background:conic-gradient(from 0deg,#ff7a00,#ffd23f,#ff2d55,#ff7a00,#ffd23f,#ff2d55,#ff7a00);filter:blur(9px);opacity:.85;animation:lkFire 1.4s linear infinite}
+body .lk.lk-first{--pc:var(--gold)}
+/* small portrait chips for scores and lists */
+.lk-thumb{--pc:var(--pc0,var(--accent));border-radius:8px;aspect-ratio:5/6;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pc) 80%,transparent),0 0 10px color-mix(in srgb,var(--pc) 25%,transparent);background:#0b0a12}
+.lk-t-xmas{border-radius:8px;aspect-ratio:5/6}
+.lk-thumb.mini.win{box-shadow:0 0 0 2px var(--gold),0 0 14px var(--gold)}
+/* the phone's own look */
+.look-title,.pick-title{font-family:"BTL Display",sans-serif;color:var(--ink);letter-spacing:-.02em}
+.prop-pick{background:#ffffff0b;border:1px solid var(--line);font-family:"BTL Text",sans-serif}
+.prop-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.av-pick{font-family:"BTL Text",sans-serif;background:#ffffff08;border:1px solid transparent}
+.av-pick[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.cam{border-radius:18px;box-shadow:0 0 0 1px #ffffff30,0 12px 30px #0009}
+
+/* ---------- the round: top bar ---------- */
+#roundNo:empty{visibility:hidden}
+#roundNo{display:inline-block;background:#ffffff0d;border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.topline .btn.tiny{border-radius:999px;font-weight:700}
+#songInfo{font-family:"BTL Text",sans-serif;font-weight:700}
+#songInfo.here{font:900 clamp(14px,2vw,22px) "BTL Display",sans-serif;color:#ffdf94;letter-spacing:.02em;text-transform:uppercase}
+body.incoming::before{box-shadow:inset 0 0 70px color-mix(in srgb,#ffa64d 55%,transparent)}
+
+/* ---------- get ready ---------- */
+.song{color:var(--ink);text-transform:none}
+
+/* ---------- live: question beside the countdown ring ---------- */
+#live.live{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"q t" "l t" "a a" "c c";align-items:center;column-gap:clamp(14px,3vw,40px);row-gap:clamp(6px,1.6vh,14px);text-align:left;max-width:1200px}
+#live > .question{grid-area:q;align-self:end}
+#live > .timer{grid-area:t}
+#live > .lyrics{grid-area:l;align-self:start}
+#live > #tvAnswer,#live > #tvChoices,#live > #tvOut{grid-area:a;justify-self:center}
+#live > .lock-count{grid-area:c;text-align:center}
+.question{font:800 clamp(26px,4.4vw,58px)/1.1 "BTL Text",sans-serif;letter-spacing:-.03em;color:var(--ink);text-wrap:balance}
+.lyrics{min-height:0}
+.lprev{color:color-mix(in srgb,var(--muted) 80%,transparent);font-weight:600}
+.lnow{color:var(--second);font-weight:800}
+.lnow .w{color:color-mix(in srgb,var(--second) 38%,var(--bg))}
+.lnow .w.sung{color:var(--ink);text-shadow:0 0 14px color-mix(in srgb,var(--second) 55%,transparent)}
+.mask{background:color-mix(in srgb,var(--accent) 70%,transparent);border-radius:6px}
+/* the ring: fills with the time left, turns warm for the last five seconds */
+#live .timer{--ring:clamp(92px,12vw,170px);--ring-c:var(--second);position:relative;width:var(--ring);height:var(--ring);flex:none;margin:0;padding:0;display:block;border-radius:50%;isolation:isolate;
+  background:conic-gradient(var(--ring-c) calc(var(--p,100) * 1%),#ffffff17 0);box-shadow:0 0 30px color-mix(in srgb,var(--ring-c) 30%,transparent)}
+#live .timer .track{display:none}
+#round .stage{overflow-x:clip}
+#live .timer::before{content:"";position:absolute;inset:-5%;border:1px solid var(--ring-c);border-radius:50%;opacity:0;animation:ringWave 1.6s ease-out infinite;z-index:-1}
+#live .timer::after{content:"";position:absolute;inset:-3%;border:2px dashed color-mix(in srgb,var(--ring-c) 35%,transparent);border-radius:50%;animation:spin 22s linear infinite;z-index:-1}
+#live .timer .seconds{position:absolute;inset:6%;min-width:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,#221c3a,#15112a);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:900 calc(var(--ring) * .4)/1 "BTL Display",sans-serif;font-style:normal;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff;text-align:center;text-shadow:none}
+#live .timer .seconds::after{content:"seconds";display:block;margin-top:.35em;font:800 calc(var(--ring) * .085)/1 "BTL Text",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c8bfd8}
+#live .timer.hurry{--ring-c:#ffb35c;box-shadow:0 0 40px #ff9e6480}
+#live .timer.hurry::before{animation-duration:1s}
+#live .timer.hurry .seconds{color:#ffdf94}
+body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-shadow:0 0 18px #ffb35c88}
+@keyframes ringWave{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.08);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tickPop{0%{transform:scale(1.12)}30%{transform:scale(1)}}
+/* typing on the TV, and the four choices */
+#tvAnswer input{border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);background:#0b0a12d9}
+.choice-grid .ch{font-family:"BTL Text",sans-serif;font-weight:800;color:var(--ink);background:linear-gradient(180deg,#ffffff12,#ffffff08);border:1px solid #ffffff22;border-radius:14px;box-shadow:none;letter-spacing:-.01em}
+.choice-grid .ch i{font:900 .72em/1 "BTL Display",sans-serif;font-style:normal;border-radius:8px;padding:.35em .55em;background:#ffffff14;color:var(--c,var(--accent))}
+.ch0{--c:#ff7eb6}.ch1{--c:#59f2dd}.ch2{--c:#ffd36b}.ch3{--c:#b395ff}
+.ch0,.ch1,.ch2,.ch3{background:linear-gradient(180deg,#ffffff12,#ffffff08)}
+.choice-grid .ch:not(:disabled):active{transform:scale(.98);box-shadow:none;border-color:var(--c)}
+.lock-count{color:var(--muted)}
+.locked-msg{font-family:"BTL Display",sans-serif;color:var(--second)}
+
+/* ---------- player chips along the bottom during a round ---------- */
+.mini-scores{color:var(--muted);font-family:"BTL Text",sans-serif}
+.mini-scores b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mini-scores li.in .lk-thumb{box-shadow:0 0 0 2px var(--second),0 0 14px color-mix(in srgb,var(--second) 60%,transparent)}
+.mini-scores li.in span,.mini-scores li.in span em{color:var(--second)}
+
+/* ---------- reveal: the line bursts in, then the standings ---------- */
+.who-won{font-family:"BTL Display",sans-serif;color:var(--ink);letter-spacing:-.02em}
+.streak-line{color:var(--gold)}
+#round .answer{position:relative;isolation:isolate;color:var(--second);text-transform:uppercase;letter-spacing:-.035em;line-height:.98;
+  text-shadow:0 0 40px color-mix(in srgb,var(--second) 35%,transparent)}
+#round .answer.pop{animation:lyricDrop .6s .08s cubic-bezier(.2,.75,.2,1.3) both}
+#round .answer::before,#round .answer::after{content:"";position:absolute;left:50%;top:50%;aspect-ratio:1;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;translate:-50% -50%}
+#round .answer::before{width:min(52vh,80%);border:2px solid var(--second)}
+#round .answer::after{width:min(70vh,100%);background:repeating-conic-gradient(from 0deg,var(--second) 0 1.6deg,transparent 1.6deg 15deg);
+  -webkit-mask-image:radial-gradient(circle,transparent 0 44%,#000 45% 50%,transparent 51%);mask-image:radial-gradient(circle,transparent 0 44%,#000 45% 50%,transparent 51%)}
+#round .answer.pop::before{animation:burstRing 1s .12s ease-out backwards}
+#round .answer.pop::after{animation:burstSpark 1s .12s cubic-bezier(.1,.7,.3,1) backwards}
+@keyframes lyricDrop{0%{opacity:0;transform:translateY(-.35em) scale(1.35);filter:blur(6px)}60%{opacity:1;filter:none}100%{transform:none}}
+@keyframes burstRing{0%{opacity:.9;transform:scale(.25)}100%{opacity:0;transform:scale(1.45)}}
+@keyframes burstSpark{0%{opacity:1;transform:scale(.35) rotate(-12deg)}100%{opacity:0;transform:scale(1.55) rotate(10deg)}}
+.aline{color:var(--muted)}
+.aline mark{color:var(--second);background:none}
+.winrow.celebrate .reveal-av:not(:empty)::before{background:radial-gradient(circle,color-mix(in srgb,var(--gold) 55%,transparent),color-mix(in srgb,var(--accent) 22%,transparent) 45%,transparent 70%)}
+/* the standings */
+.results li{background:linear-gradient(180deg,#ffffff0e,#ffffff07);border:1px solid var(--line);border-radius:12px;font-family:"BTL Text",sans-serif;font-weight:700}
+.results li:first-child{background:color-mix(in srgb,var(--accent) 17%,#ffffff05);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.results li.ok{border-color:color-mix(in srgb,var(--second) 45%,transparent);box-shadow:inset 3px 0 0 var(--second)}
+.results li.star{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold),0 0 16px color-mix(in srgb,var(--gold) 30%,transparent)}
+.results li.star .nm::before{color:var(--gold);font-family:"BTL Text",sans-serif}
+.results .rk{font-family:"BTL Display",sans-serif;color:var(--accent);align-items:center;position:relative}
+.results .rk i{font-family:"BTL Text",sans-serif;font-weight:800;font-style:normal}
+.results .rk .up{color:#7ff4cc}.results .rk .down{color:var(--hot)}
+.results li:first-child .rk{font-size:0}
+.results li:first-child .rk::before{content:"";display:block;width:clamp(16px,4.6vh,24px);height:clamp(13px,3.8vh,20px);background:var(--gold);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation:crownBob 1.6s ease-in-out infinite}
+.results li:first-child .rk i{font-size:11px}
+@keyframes crownBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.results .pts{font-family:"BTL Display",sans-serif;font-variant-numeric:tabular-nums}
+.results .pts.plus{color:#7ff4cc}.results .pts.minus{color:var(--hot)}
+.results .tot{font-variant-numeric:tabular-nums;font-weight:800}
+.results li:has(.rk .up){animation:rowIn .45s both,rankUp .9s both;animation-delay:calc(var(--i,0) * 80ms + .25s),calc(var(--i,0) * 80ms + .7s)}
+@keyframes rankUp{0%{background-color:color-mix(in srgb,var(--second) 26%,transparent)}100%{background-color:transparent}}
+.fix[open]{background:#15121ff5;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+@media (orientation:landscape) and (max-height:620px){
+  .fix[open] > summary{background:#15121f}
+}
+
+/* ---------- between rounds ---------- */
+.chat-title{color:var(--ink);letter-spacing:-.03em}
+.chat-artist{color:var(--accent)}
+.chat-pills span{background:#ffffff10;border:1px solid var(--line)}
+.chat-crowd .lk-thumb.av.md{width:clamp(26px,6vh,40px);height:auto}
+/* 7+ players: the big album cover stays big between rounds (it used to shrink into the corner) */
+@media (orientation:landscape) and (max-height:620px){
+  body.revealing.chatting:has(.results li:nth-child(7)) .dock{left:max(14px,env(safe-area-inset-left));right:auto;top:calc(50% - min(46vh,30vw) / 2 + 10px);bottom:auto}
+  body.revealing.chatting:has(.results li:nth-child(7)) .dock .player-wrap{width:min(46vh,30vw)}
+}
+
+/* ---------- music card ---------- */
+.now-playing{background:#13101ecc;border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.now-playing small{color:var(--second);font-family:"BTL Text",sans-serif}
+.eq i{background:var(--second)}.eq i:nth-child(2n){background:var(--accent)}.eq i:nth-child(3n){background:color-mix(in srgb,var(--second) 60%,#fff)}
+.player-wrap{border:1px solid #ffffff38}
+.tap-hint{background:var(--second);color:var(--on-accent)}
+.toast{background:#13101eee;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--accent) 30%,transparent)}
+
+/* ---------- loading ---------- */
+.huge{color:var(--ink)}
+.meter{background:#0b0a12;border:1px solid var(--line)}
+#loadBar{background:linear-gradient(90deg,var(--accent),var(--second))}
+
+/* ---------- final scores (the full winner celebration comes next) ---------- */
+#end::before{background:conic-gradient(from 0deg at 30% 100%,transparent 0 40deg,color-mix(in srgb,var(--gold) 18%,transparent) 50deg,transparent 60deg 120deg,color-mix(in srgb,var(--accent) 14%,transparent) 130deg,transparent 140deg)}
+.champ{color:var(--gold-hi);text-shadow:0 0 30px color-mix(in srgb,var(--gold) 45%,transparent)}
+.final li{background:linear-gradient(180deg,#ffffff0e,#ffffff07);border:1px solid var(--line);font-family:"BTL Text",sans-serif;font-variant-numeric:tabular-nums}
+.final li:first-child{border-color:color-mix(in srgb,var(--gold) 70%,transparent);color:var(--gold-hi);background:color-mix(in srgb,var(--gold) 12%,#ffffff05)}
+.stand .block{color:#1b1206;font-family:"BTL Display",sans-serif}
+.stand.p1 .block{background:linear-gradient(var(--gold-hi),#d9a54f)}
+.podium p{color:var(--gold-hi)}
+
+/* ---------- lightning round (its full look comes next) ---------- */
+.bolt{color:var(--volt);text-shadow:0 0 18px color-mix(in srgb,var(--volt) 55%,transparent)}
+.bonus[data-phase=bet] .bonus-q{color:var(--volt)}
+.bonus-results li{background:#ffffff0d;border:1px solid var(--line)}
+.bonus-results b.plus{color:#7ff4cc}.bonus-results b.minus{color:var(--hot)}
+
+/* ---------- phones ---------- */
+.phone-brand{font-size:clamp(28px,8vw,42px);justify-content:center}
+.pscore{font-family:"BTL Display",sans-serif;color:var(--ink);background:#ffffff0d;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.phone-top{font-family:"BTL Text",sans-serif}
+#pRound{font:800 12px/1.3 "BTL Text",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--second)}
+.pq{font:800 clamp(22px,6vw,30px)/1.18 "BTL Text",sans-serif;letter-spacing:-.025em;color:var(--ink)}
+.pstatus{font-family:"BTL Text",sans-serif;font-weight:800}
+.pstatus.x{color:var(--second)}
+.pstatus.ok{color:#7ff4cc}.pstatus.no,.verdict.no{color:var(--hot)}
+.pstatus .big{font-family:"BTL Display",sans-serif}
+.code-input{font-family:"BTL Display",sans-serif;letter-spacing:.24em}
+.mic{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent))}
+.mic.on{background:var(--second);color:var(--on-accent);box-shadow:0 0 0 6px color-mix(in srgb,var(--second) 25%,transparent)}
+.p-bets .btn{font-family:"BTL Display",sans-serif}
+body.lookup::after{box-shadow:inset 0 0 0 5px var(--second),inset 0 0 60px color-mix(in srgb,var(--accent) 60%,transparent)}
+
+/* ---------- each category's four badge colours (a player's badge uses one of them) ---------- */
+:root,body[data-theme=main]{--tc0:#ff4fb9;--tc1:#c9ff3f;--tc2:#59f2dd;--tc3:#ffb86b}
+body[data-theme=eighties]{--tc0:#c79bff;--tc1:#55f0df;--tc2:#ff7ec8;--tc3:#ffd36b}
+body[data-theme=club]{--tc0:#b2a8ff;--tc1:#7beaff;--tc2:#ff7ae6;--tc3:#8dffc1}
+body[data-theme=rock]{--tc0:#ffc28d;--tc1:#ffe1a1;--tc2:#ff8a6b;--tc3:#f3e6d0}
+body[data-theme=screen]{--tc0:#e0c6ff;--tc1:#ffd994;--tc2:#ff9a9a;--tc3:#9fd8ff}
+body[data-theme=xmas]{--tc0:#a7ecc0;--tc1:#ffd58a;--tc2:#ff8f8f;--tc3:#eef3ff}
+body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
+
+/* ---------- the pictures themselves: album-cover characters, graded selfies, badges ---------- */
+.lk-pic.cover{background:radial-gradient(ellipse at 28% -4%,color-mix(in srgb,var(--av) 62%,#fff) 0,var(--av) 36%,color-mix(in srgb,var(--av) 42%,#120e1c) 100%)}
+.lk-pic.cover .cover-bg{fill:transparent}
+.lk-pic.photo{filter:contrast(1.07) saturate(1.12) brightness(1.02)}
+.lk-pic.badge{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--pc0) 34%,#1b1727),#0f0c17 80%)}
+body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 58%,#0000004d 100%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 24%,#0000) 100%)}
+/* choosing a badge (phones and the host's pop-up) */
+.p-look .look-badges{display:none}
+.look-alt{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
+.look-alt .linkbtn{margin-top:6px}
+.p-look:not([data-mode="edit"]) .look-alt{display:none}
+.p-look[data-mode="badges"] :is(.look-stage,.look-props,.look-btns){display:none}
+.p-look[data-mode="badges"] .look-cancel{display:block}
+.p-look[data-mode="badges"] .look-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.badge-pick{display:grid;justify-items:center;gap:4px;padding:6px 4px 5px;border-radius:14px;border:1px solid transparent;background:#ffffff08;color:var(--ink);font:700 12px/1.15 "BTL Text",sans-serif;cursor:pointer;min-height:44px}
+.badge-pick svg{display:block;width:100%;max-width:92px;aspect-ratio:5/6;height:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff1a}
+.badge-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#lobby .tv-look:is([data-mode="badges"],[data-mode="chars"]){display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (orientation:landscape) and (max-height:620px){
+  .look-alt{grid-area:links;justify-self:center}
+  .p-look[data-mode="badges"]{display:flex}
+  .p-look[data-mode="badges"] .look-badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .badge-pick svg{max-width:min(78px,22vh)}
+}
+
+/* ---------- host screen held upright: score chips in tidy rows (picture over name and score) ---------- */
+@media (orientation:portrait){
+  #round .mini-scores{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px 4px;overflow:visible}
+  #round .mini-scores li{flex:none;display:flex;flex-direction:column;align-items:center;width:62px;gap:3px}
+  #round .mini-scores .lk-thumb{width:clamp(32px,9.5vw,44px);height:auto}
+  #round .mini-scores span{display:flex;flex-direction:column;align-items:center;padding:0;font-size:12px;line-height:1.15;white-space:normal;text-align:center}
+  #round .mini-scores .n{display:block;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #round .mini-scores span em{display:none}
+  #round .mini-scores .flame{position:absolute;top:-4px;right:6px;font-size:12px;line-height:1}
+  body.revealing #round .mini-scores{display:none}
+}
+@media (orientation:portrait){
+  /* 7+ players: a tighter reveal so the board and buttons sit above the music tile */
+  #reveal:has(.results li:nth-child(7)) .lk.hero{--s:min(80px,21vw)}
+  #reveal:has(.results li:nth-child(7)) .answer{font-size:clamp(24px,7.5vw,36px)}
+  #reveal:has(.results li:nth-child(7)) .results li{padding-block:0;font-size:14px}
+  #reveal:has(.results li:nth-child(7)) .results{gap:3px}
+  body.revealing:not(.chatting):has(.results li:nth-child(7)) .player-wrap{width:56px}
+  /* lightning results: two neat columns once there are 5 or more players */
+  #bonusResults:not([hidden]):has(li:nth-child(5)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+  #bonusResults:has(li:nth-child(5)) li{min-width:0;padding:2px 10px 2px 2px}
+  #bonusResults:has(li:nth-child(5)) .nm{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #bonusResults:has(li:nth-child(5)) .lk-thumb.av{width:30px}
+  #bonusResults:has(li:nth-child(5)) b{font-size:16px}
+  /* winner screen: the scores list scrolls inside itself so Play again is always on screen */
+  #end.active{height:100dvh;min-height:0;justify-content:flex-start;gap:12px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  #end > h2,#end > .podium,#end > .row{flex:none}
+  #end > .final{flex:0 1 auto;min-height:0;overflow-y:auto;width:100%;gap:6px;grid-auto-rows:max-content;overscroll-behavior:contain}
+  /* a long list fades at the bottom edge, a hint that it scrolls */
+  #end:has(.final li:nth-child(6)) > .final{padding-bottom:22px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}
+  #end:has(.final li:nth-child(6)) .final li{padding:3px 14px}
+  #end:has(.final li:nth-child(6)) .lk.lk-first{--s:min(112px,30vw)}
+  #end:has(.final li:nth-child(6)) .lk.lk-place{--s:min(66px,18vw)}
+  /* the victory-song box and the music tile sit side by side across the top, so they never cover the title */
+  body[data-screen=end] .dock{flex-direction:row;align-items:flex-start;gap:8px}
+  body.np #end{padding-top:calc(var(--tile,72px) + 26px)}
+}
+@media (orientation:portrait){
+  /* the round screen is exactly the window: a long scoreboard scrolls inside itself, clear of the music tile */
+  #round.active{height:100dvh;min-height:0;overflow:hidden}
+  /* …except while "Fix a mistake" is open: then the page scrolls as normal */
+  #round.active:has(.fix[open]){height:auto;min-height:100dvh;overflow:visible}
+  #round:has(.fix[open]) #reveal{max-height:none}
+  #round:has(.fix[open]) #reveal > .results{overflow:visible;-webkit-mask-image:none;mask-image:none}
+  #round .stage{min-height:0}
+  body.revealing:not(.chatting) #round .stage{padding-bottom:calc(var(--tile,72px) + 6px)}
+  body.revealing:not(.chatting):has(.results li:nth-child(7)) #round .stage{padding-bottom:62px}
+  #round #reveal:not([hidden]){max-height:100%;min-height:0;align-self:stretch;justify-content:center}
+  #reveal > *{flex:none}
+  #reveal > .results{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content}
+  #round .mini-scores{padding-top:8px}
+  .chat-actions{margin-top:6px}
+  /* the chat crowd stays on one row, however many are playing */
+  .chat-crowd{flex-wrap:nowrap;gap:6px;max-width:100%}
+  .chat-crowd .fan{flex:0 1 auto;min-width:0}
+  .chat-crowd .lk-thumb.av.md{width:min(40px,calc((100vw - 90px) / 9))}
+  /* a long scoreboard fades at the bottom edge, a hint that it scrolls */
+  #reveal:has(.results li:nth-child(7)) > .results{padding-bottom:18px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}
+}
+@media (orientation:portrait) and (max-height:760px){
+  .chat{--art:min(56vw,24vh)}
+  body.chatting .dock{left:calc(50% - min(56vw,24vh) / 2);top:76px}
+  body.chatting .dock .player-wrap{width:min(56vw,24vh)}
+  .chat{padding-top:calc(var(--art) + 18px)}
+  #reveal .lk.hero{--s:min(84px,22vw)}
+  #reveal:has(.results li:nth-child(5)) .lk.hero{--s:min(64px,18vw)}
+  #round .answer{font-size:clamp(26px,8vw,40px)}
+  #reveal .aline{font-size:13px}
+  /* lots of players: smaller score chips */
+  #round .mini-scores:has(li:nth-child(5)){gap:6px 2px}
+  #round .mini-scores:has(li:nth-child(5)) li{width:54px}
+  #round .mini-scores:has(li:nth-child(5)) .lk-thumb{width:28px}
+  #round .mini-scores:has(li:nth-child(5)) span{font-size:10.5px}
+  .bonus-q{font-size:clamp(17px,5vw,22px)}
+  #live .question{font-size:clamp(20px,6.4vw,26px)}
+  #live .lyrics p{font-size:14px}
+  #live .lyrics .lnow{font-size:17px}
+  #live .choice-grid .ch{min-height:44px;padding-block:6px}
+  #end .lk.lk-first{--s:min(108px,29vw)}
+  #end .lk.lk-place{--s:min(64px,17vw)}
+  #end > h2{font-size:28px}
+  #end .final li{padding:3px 14px}
+}
+
+/* ---------- sideways in a browser (address bar and toolbars showing): heights down to ~320px ---------- */
+@media (orientation:landscape) and (max-height:400px){
+  #round.active{gap:2px}
+  /* score chips: smaller pictures */
+  #round .mini-scores .lk-thumb.mini{width:30px;margin-bottom:1px}
+  #round .mini-scores span{font-size:11px;line-height:1.15}
+  /* the question, lyrics and answers */
+  #live .question{font-size:clamp(17px,6.4vh,24px);line-height:1.12}
+  #live .lyrics p{margin:1px 0}
+  #live .lnow{font-size:clamp(14px,5vh,19px)}
+  #live .lprev{font-size:clamp(11px,3.4vh,14px)}
+  #live .timer{--ring:clamp(62px,21vh,86px)}
+  #live .choice-grid{gap:5px}
+  #live .choice-grid .ch{min-height:30px;padding:3px 10px;font-size:14px}
+  :is(#live,.bonus) .choice-grid .ch i{width:20px;height:20px;font-size:11px}
+  #tvAnswer input,#tvAnswer .btn{min-height:34px;height:34px;padding-block:0}
+  #live .lock-count{font-size:12px;margin:0}
+  /* the reveal: smaller winner picture and buttons so the answer and the song line never run into them */
+  #reveal .lk.hero{--s:min(62px,18vh)}
+  .who-won{font-size:clamp(14px,5vh,20px)}
+  .streak-line{font-size:11px}
+  #round .answer{font-size:clamp(22px,9vh,34px);line-height:1}
+  .reveal > .aline{font-size:12px;line-height:1.25}
+  .reveal > .reveal-actions .btn{min-height:36px;padding:5px 14px;font-size:15px}
+  .reveal > .fix summary{min-height:28px;font-size:13px}
+  .reveal{row-gap:3px}
+  /* the lightning round */
+  .bonus{gap:4px}
+  .bonus .bolt{font-size:14px}
+  .bonus-tag{margin:0;font-size:12px}
+  .bonus-q{font-size:clamp(15px,5.6vh,21px);line-height:1.15}
+  .bonus[data-phase=bet] .bonus-q{font-size:clamp(22px,9vh,32px)}
+  #bonusTime.seconds,.bonus[data-phase=bet] #bonusTime.seconds{--r2:clamp(44px,14vh,60px)}
+  .bonus-how{font-size:12px;margin:0}
+  .tv-bet{gap:6px}
+  .tv-bet .btn{min-height:32px;padding:4px 14px;font-size:15px}
+  .bonus-choices{gap:5px}
+  .bonus-choices .ch{min-height:30px;padding:3px 10px;font-size:14px}
+  .bonus .lock-count{font-size:12px;margin:0}
+  .bonus-results{gap:5px}
+  .bonus-results li{padding:1px 10px 1px 1px}
+  .bonus-results .lk-thumb.av{width:24px}
+  .bonus-results b{font-size:14px}
+  .bonus-results .nm{font-size:13px}
+  #bonusNext{min-height:36px;padding:5px 18px;font-size:16px}
+  /* ready and chat */
+  #ready .song{font-size:clamp(20px,8vh,30px)}
+  #playBtn{min-height:40px}
+}
+
+/* ---------- victory song: a button under the look, then a list of five ---------- */
+.look-win{display:none;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:40px;padding:7px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  background:color-mix(in srgb,var(--gold) 10%,#ffffff05);color:var(--ink);font:600 14px/1.2 "BTL Text",sans-serif;cursor:pointer;justify-self:center;align-self:center;margin-inline:auto}
+.look-win span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.look-win b{color:var(--gold-hi);font-weight:800}
+.look-win:focus-visible,.win-pick:focus-visible{outline:2px solid var(--second);outline-offset:2px}
+.p-look:is([data-mode="edit"],[data-mode="ready"]) .look-win{display:flex}
+.p-look .look-wins{display:none}
+.p-look[data-mode="songs"] :is(.look-stage,.look-props,.look-btns,.look-alt,.look-tip,.look-win){display:none}
+.p-look[data-mode="songs"] .look-cancel{display:block}
+.p-look[data-mode="songs"] .look-wins{display:grid;gap:6px;width:100%}
+.win-pick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;padding:7px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--ink);text-align:left;cursor:pointer}
+.win-pick b{font:800 15px/1.2 "BTL Text",sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win-pick small{font:600 12px/1.2 "BTL Text",sans-serif;color:var(--muted)}
+.win-pick[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--gold) 22%,transparent)}
+.win-pick[aria-pressed="true"] b::before{content:"🏆 "}
+#lobby .tv-look[data-mode="songs"]{display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (orientation:landscape) and (max-height:620px){
+  .p-look{grid-template-areas:"stage title" "stage props" "stage win" "stage btns" "stage links" "stage msg"}
+  .look-win{grid-area:win;min-height:34px;padding:4px 14px;font-size:13px}
+  .p-look[data-mode="songs"]{display:flex}
+  .p-look[data-mode="songs"] .look-wins{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .win-pick{min-height:40px;padding:5px 12px}
+  .win-pick b{font-size:14px}
+}
+
+/* =====================================================================
+   Special moments
+   ===================================================================== */
+@property --p{syntax:"<number>";inherits:false;initial-value:100}
+
+/* ---------- lightning round: the whole screen turns electric yellow ---------- */
+body.bonusing{--accent:#ffdf7f;--second:#ffe65e;--glow:#9a521c;--on-accent:#1d1404;--hot:#ff9a7a}
+body.bonusing #atmo{background:radial-gradient(ellipse at 50% 12%,#ad601aa0,transparent 56%),radial-gradient(ellipse at 90% 100%,#7a3b1066,transparent 50%),linear-gradient(145deg,#2b1d0c,#15111d)}
+body.bonusing #atmo::before{inset:-12% -20%;background:repeating-linear-gradient(-35deg,transparent 0 20px,#f9d4593a 21px 23px,transparent 24px 49px);opacity:.9;
+  -webkit-mask-image:linear-gradient(90deg,#000,transparent 38%,transparent 62%,#000);mask-image:linear-gradient(90deg,#000,transparent 38%,transparent 62%,#000);animation:speedLines 1.1s linear infinite}
+@keyframes speedLines{from{transform:translate3d(0,0,0)}to{transform:translate3d(85.4px,0,0)}}
+/* the takeover: a flash and a bolt across the screen as the round begins */
+body.bonusing #fx::before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 42%,#fff7cf,#ffe65e99 32%,transparent 72%);animation:zapFlash 1s ease-out both}
+body.bonusing #fx::after{content:"";position:absolute;top:6%;left:0;width:30vh;height:88%;opacity:0;background:linear-gradient(180deg,#fff6c4,var(--volt) 40%,#ffb000);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 80'%3E%3Cpath d='M26 0 L4 46 H19 L12 80 L36 30 H21 Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 80'%3E%3Cpath d='M26 0 L4 46 H19 L12 80 L36 30 H21 Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation:boltSweep 1.1s .05s cubic-bezier(.3,.7,.3,1) both}
+@keyframes zapFlash{0%{opacity:0}7%{opacity:1}18%{opacity:.15}28%{opacity:.85}100%{opacity:0}}
+@keyframes boltSweep{0%{opacity:0;transform:translateX(-35vh) scale(.9)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateX(calc(100vw + 5vh)) scale(1.05)}}
+.bonus .bolt{display:inline-block;font:900 1em/1.2 "BTL Display",sans-serif;color:#1d1404;background:linear-gradient(100deg,#fff2a8,var(--volt) 45%,#ffc21a);padding:.12em .7em .16em .55em;border-radius:6px;transform:skewX(-10deg);
+  text-shadow:none;box-shadow:0 0 24px #ffd84a66;letter-spacing:-.01em}
+.bonus-song{color:var(--muted)} .bonus-song b{color:var(--ink)}
+.bonus-q{font-family:"BTL Text",sans-serif;font-weight:800;letter-spacing:-.025em;color:var(--ink)}
+.bonus[data-phase=bet] .bonus-q{font-family:"BTL Display",sans-serif;color:var(--volt);text-transform:uppercase;letter-spacing:-.03em;text-shadow:0 0 30px #ffd84a55}
+/* its own countdown ring */
+#bonusTime.seconds{--r2:clamp(60px,9vw,110px);position:relative;isolation:isolate;flex:none;width:var(--r2);height:var(--r2);margin:0 0 0 clamp(8px,2vw,24px);padding:0;border-radius:50%;
+  display:grid;place-items:center;background:conic-gradient(var(--volt) calc(var(--p) * 1%),#ffffff1c 0);transition:--p .25s linear;box-shadow:0 0 26px #ffd84a50;
+  font:900 calc(var(--r2) * .42)/1 "BTL Display",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.04em;text-align:center;min-width:0}
+#bonusTime.seconds::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3a2a10,#1e160a);z-index:-1}
+/* the wager: gold chips with point values */
+.tv-bet .btn,.p-bets .btn{font-family:"BTL Display",sans-serif;color:#2a1606;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),#e0a54f);box-shadow:inset 0 1px 0 #fff8,0 6px 18px #ffb34a40}
+.p-bets .btn.ghost{background:#ffffff0d;color:var(--gold-hi);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 70%,transparent);backdrop-filter:none}
+.p-bets .btn.all-in{background:linear-gradient(180deg,#fff1c4,var(--gold) 50%,#d68f2c);box-shadow:inset 0 1px 0 #fff9,0 0 26px #ffc14a70}
+.p-bets .btn small{color:inherit;opacity:.8}
+.tv-bet > span{color:var(--ink)}
+.bonus-choices .ch.right{border-color:var(--volt);box-shadow:inset 0 0 0 2px var(--volt),0 0 26px #ffd84a66;background:color-mix(in srgb,var(--volt) 16%,transparent)}
+.bonus-choices .ch.wrong{opacity:.3}
+.bonus-results li.ok{box-shadow:0 0 0 1.5px var(--volt),0 0 14px #ffd84a40}
+.bonus-results b{font-family:"BTL Display",sans-serif}
+@media (orientation:landscape) and (max-height:620px){
+  #bonusTime.seconds{--r2:clamp(50px,15vh,84px)}
+  .bonus[data-phase=bet] #bonusTime.seconds{--r2:clamp(54px,17vh,92px)}
+}
+
+/* ---------- the final round: black and gold, prime time ---------- */
+body.finale{--accent:var(--gold);--second:var(--gold-hi);--glow:#995321;--on-accent:#1f1204}
+body.finale #atmo{background:radial-gradient(ellipse at 50% -6%,#ba6f2588,transparent 55%),radial-gradient(ellipse at 92% 96%,#b4873050,transparent 50%),linear-gradient(170deg,#1d1418,#110c10)}
+body.finale #atmo::before{inset:-10%;background:repeating-conic-gradient(from 160deg at 50% -8%,#ffd58a1f 0 1.4deg,transparent 1.6deg 11deg);opacity:.9;-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);mask-image:linear-gradient(180deg,#000,transparent 85%);
+  transform-origin:50% 0;animation:atmoSweep 14s ease-in-out infinite alternate}
+body.finale #roundNo{color:#1f1204;background:linear-gradient(90deg,var(--gold-hi),var(--gold) 60%,#e0a54f);border-color:transparent;box-shadow:0 0 22px #ffc14a50}
+body.finale #pRound{color:var(--gold-hi)}
+
+/* ---------- the winner: a gold spotlight, light rays and a crown ---------- */
+body[data-screen=end]{--accent:var(--gold);--second:var(--gold-hi);--on-accent:#1f1204;--spot-x:28%}
+body[data-screen=end] #atmo{background:radial-gradient(ellipse at var(--spot-x) 40%,#ffc97e40,transparent 44%),radial-gradient(ellipse at 85% 100%,#6b2a4a55,transparent 55%),linear-gradient(165deg,#22161f,#140e15)}
+body[data-screen=end] #atmo::before{inset:0;background:conic-gradient(from 160deg at var(--spot-x) -6%,transparent 0 6deg,#ffdc9a3a 10deg,transparent 15deg 19deg,#ffe8b844 22deg,transparent 27deg 31deg,#e9a8463a 34deg,transparent 39deg 360deg);
+  -webkit-mask-image:none;mask-image:none;opacity:1;transform-origin:var(--spot-x) 0;animation:spotSwing 7s ease-in-out infinite alternate}
+@keyframes spotSwing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media (orientation:portrait){body[data-screen=end]{--spot-x:50%}}
+#end > h2{color:var(--gold-hi);text-shadow:0 0 26px #ffc14a40}
+#end .stands{position:relative;isolation:isolate}
+#end .stand.p1{position:relative}
+#end .stand.p1::before{content:"";position:absolute;left:50%;top:38%;width:300%;aspect-ratio:1;translate:-50% -50%;z-index:-1;pointer-events:none;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#ffd8944a 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 0 18%,transparent 62%);mask-image:radial-gradient(circle,#000 0 18%,transparent 62%);
+  animation:spin 40s linear infinite}
+#end .stand.p1 > .lk::before{width:auto}
+body .lk.lk-first{animation:victoryIn .9s .7s cubic-bezier(.16,.8,.2,1.35) both;box-shadow:0 0 calc(var(--u)*30) #ffd08c90,0 14px 30px #000a}
+body .lk.lk-first .win::before{content:"";position:absolute;left:50%;top:calc(var(--u)*-2);z-index:4;width:calc(var(--u)*30);height:calc(var(--u)*25);translate:-50% -55%;background:linear-gradient(180deg,#fff1c4,var(--gold) 55%,#d68f2c);filter:drop-shadow(0 2px 6px #0008);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat;animation:crownBob 1.6s 1.6s ease-in-out infinite}
+body .lk.lk-first .win{overflow:visible}
+body .lk.lk-first .win > *{border-radius:inherit;overflow:hidden}
+@keyframes victoryIn{0%{opacity:0;transform:translateY(40px) scale(.5)}60%{opacity:1;transform:translateY(-8px) scale(1.08)}100%{transform:none}}
+.champ{font-family:"BTL Display",sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.stand.p2 .block{background:linear-gradient(#f1eef8,#a9a6c0)}
+.stand.p3 .block{background:linear-gradient(#ffc08a,#c9732f)}
+#finalScores{counter-reset:fr}
+#finalScores li{counter-increment:fr;align-items:center}
+#finalScores .who::before{content:counter(fr);flex:none;width:1.5em;text-align:center;font:900 .9em/1 "BTL Display",sans-serif;color:var(--muted)}
+#finalScores li:first-child .who::before{content:"";height:.85em;background:var(--gold);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 18h20l1.5-12-6 5L12 2 6.5 11l-6-5z'/%3E%3C/svg%3E") center/contain no-repeat}
+.final .count{font-family:"BTL Display",sans-serif;font-variant-numeric:tabular-nums}
+/* the winner's own phone turns gold too */
+body.top-player{--accent:var(--gold);--second:var(--gold-hi);--on-accent:#1f1204}
+body.top-player #atmo{background:radial-gradient(ellipse at 50% 30%,#ffc97e40,transparent 50%),linear-gradient(165deg,#22161f,#140e15)}
+body.top-player #atmo::before{inset:0;background:conic-gradient(from 160deg at 50% -6%,transparent 0 8deg,#ffdc9a3a 12deg,transparent 18deg 24deg,#ffe8b844 28deg,transparent 34deg 360deg);-webkit-mask-image:none;mask-image:none;opacity:1;transform-origin:50% 0;animation:spotSwing 7s ease-in-out infinite alternate}
+body.top-player .pstatus{color:var(--gold-hi)}
+
+/* ---------- reactions: tap your picture and notes float up on the TV ---------- */
+.react{position:absolute;left:50%;top:6%;z-index:6;pointer-events:none;font:900 20px/1 "BTL Display",sans-serif;color:var(--second);text-shadow:0 0 10px currentColor;opacity:0;
+  animation:react 1.2s var(--w,0s) ease-out forwards}
+.react:nth-of-type(2n){color:var(--accent)}
+@keyframes react{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-52px) scale(1.25) rotate(12deg)}}
+
+/* ---------- during the countdown the host buttons step back (a tap still works) ---------- */
+body.playing .top-actions{opacity:.22;transition:opacity .4s}
+body.playing .top-actions:is(:hover,:focus-within){opacity:1}
+
+/* ---------- reduced motion: the atmosphere and the effects hold still ---------- */
+@media (prefers-reduced-motion:reduce){
+  /* everything settles straight into place: no drifting lights, sweeping beams or flashes */
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+  #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,.react,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
+  #round .answer::before,#round .answer::after,#lobbyPlayers li.joined .lk .win::before{display:none}
+}
