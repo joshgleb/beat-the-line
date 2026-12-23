@@ -353,6 +353,7 @@ window.TV = (() => {
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
+    document.body.classList.toggle("finale", isDouble()); // the last round gets the gold, prime-time look
     Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
     renderMini(); updateTvAnswer(); broadcast();
     $("playBtn").focus();
@@ -493,7 +494,7 @@ window.TV = (() => {
     panel("reveal"); updateTvAnswer();
     document.body.classList.remove("playing", "incoming"); $("songInfo").classList.remove("here"); $("songInfo").textContent = "";
     document.body.classList.add("revealing"); nowPlaying(null);
-    $("answerBig").textContent = r.song.a;
+    $("answerBig").textContent = r.song.a; fitAnswer();
     replay($("answerBig"), "pop"); replay(document.querySelector(".winrow"), "celebrate");
     if (game.fastest) { fanfare(); confetti(70); } else tone(196, 0.45);
     const full = r.lines[r.i].text;
@@ -507,6 +508,14 @@ window.TV = (() => {
     const fire = $("streakLine"); fire.innerHTML = hot.map(p => `🔥 ${esc(p.name)} is on fire: ${p.streak} in a row!`).join("<br>"); fire.hidden = !hot.length;
     // After the reveal has sunk in, the screen settles into chat mode while the song keeps playing.
     clearTimeout(chatTimer); chatTimer = setTimeout(() => { if (game?.phase === "reveal" && !document.querySelector(".fix").open) chatMode(); }, 15000);
+  }
+  function fitAnswer() { // a long answer shrinks until it fits on two lines
+    const el = $("answerBig"); el.style.fontSize = "";
+    for (let i = 0; i < 10; i++) {
+      const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.1;
+      if (el.offsetHeight <= lh * 2.3 && el.scrollWidth <= el.clientWidth + 1) break;
+      el.style.fontSize = Math.round(parseFloat(cs.fontSize) * 0.88) + "px";
+    }
   }
   function chatMode() {
     const r = cur(), top = ranked()[0], left = game.rounds.length - game.idx - 1;
@@ -628,7 +637,12 @@ window.TV = (() => {
     if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
     lastEmote[p.id] = Date.now();
     document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] .avf:not(.out)`).forEach(el => AV.play(el));
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
+    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => {
+      el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+      // a little burst of music notes floats up from their picture
+      const box = el.closest("li") || el.parentElement;
+      ["♪", "♫", "♪"].forEach((n, i) => { const x = document.createElement("i"); x.className = "react"; x.textContent = n; x.setAttribute("aria-hidden", "true"); x.style.cssText = `--dx:${(i - 1) * 16}px;--w:${i * .12}s`; box.appendChild(x); setTimeout(() => x.remove(), 1600); });
+    });
   }
   $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
@@ -640,7 +654,7 @@ window.TV = (() => {
   }
   function endGame() {
     stopAll(); Y()?.pauseVideo?.();
-    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused", "bonusing"); nowPlaying(null);
+    document.body.classList.remove("revealing", "playing", "incoming", "chatting", "paused", "bonusing", "finale"); nowPlaying(null);
     const list = ranked(), top = list[0];
     // podium: 2nd, 1st, 3rd
     const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "lk-first" : "lk-place")}<div class="block">${place}</div></div>` : "";
@@ -694,6 +708,7 @@ window.TV = (() => {
     const step = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); }
+      $("bonusTime").style.setProperty("--p", Math.max(0, (end - Date.now()) / (secs * 1000) * 100).toFixed(1)); // its countdown ring
       if (!left) { clearInterval(bonusTimer); done(); }
     };
     bonusTimer = setInterval(step, 200); step();
