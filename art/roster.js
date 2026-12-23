@@ -1,0 +1,142 @@
+// Made by tools/make-art.py (backgrounds from character-roster.json, characters from characters.json). Don't edit by hand.
+window.BTL_ART = {
+ "version": 2,
+ "categories": [
+  {
+   "id": "main",
+   "label": "90s Pop",
+   "bg": "art/bg/main.webp",
+   "bgUp": "art/bg/main-up.webp"
+  },
+  {
+   "id": "club",
+   "label": "2000s Club & Dance",
+   "bg": "art/bg/club.webp",
+   "bgUp": "art/bg/club-up.webp"
+  },
+  {
+   "id": "eighties",
+   "label": "80s",
+   "bg": "art/bg/eighties.webp",
+   "bgUp": "art/bg/eighties-up.webp"
+  },
+  {
+   "id": "rock",
+   "label": "Classic Rock",
+   "bg": "art/bg/rock.webp",
+   "bgUp": "art/bg/rock-up.webp"
+  },
+  {
+   "id": "screen",
+   "label": "TV & Movie Hits",
+   "bg": "art/bg/screen.webp",
+   "bgUp": "art/bg/screen-up.webp"
+  },
+  {
+   "id": "xmas",
+   "label": "Christmas",
+   "bg": "art/bg/xmas.webp",
+   "bgUp": "art/bg/xmas-up.webp"
+  },
+  {
+   "id": "country",
+   "label": "Country",
+   "bg": "art/bg/country.webp",
+   "bgUp": "art/bg/country-up.webp"
+  },
+  {
+   "id": "kids",
+   "label": "Kids",
+   "bg": "art/bg/kids.webp",
+   "bgUp": "art/bg/kids-up.webp"
+  }
+ ],
+ "moments": {
+  "lightning": {
+   "bg": "art/bg/lightning.webp",
+   "bgUp": "art/bg/lightning-up.webp"
+  },
+  "final": {
+   "bg": "art/bg/final.webp",
+   "bgUp": "art/bg/final-up.webp"
+  },
+  "winner": {
+   "bg": "art/bg/winner.webp",
+   "bgUp": "art/bg/winner-up.webp"
+  }
+ },
+ "characters": [
+  {
+   "id": "boy-band-singer",
+   "label": "Boy Band Singer",
+   "portrait": "art/c/boy-band-singer.webp",
+   "accent": "#365C85"
+  },
+  {
+   "id": "party-dancer",
+   "label": "Party Dancer",
+   "portrait": "art/c/party-dancer.webp",
+   "accent": "#AC3030"
+  },
+  {
+   "id": "dj",
+   "label": "DJ",
+   "portrait": "art/c/dj.webp",
+   "accent": "#7434B3"
+  },
+  {
+   "id": "cowboy",
+   "label": "Cowboy",
+   "portrait": "art/c/cowboy.webp",
+   "accent": "#A76C40"
+  },
+  {
+   "id": "pop-star",
+   "label": "Pop Star",
+   "portrait": "art/c/pop-star.webp",
+   "accent": "#D84D98"
+  },
+  {
+   "id": "girl-power",
+   "label": "Girl Power",
+   "portrait": "art/c/girl-power.webp",
+   "accent": "#267A78"
+  },
+  {
+   "id": "grunge-rocker",
+   "label": "Grunge Rocker",
+   "portrait": "art/c/grunge-rocker.webp",
+   "accent": "#536044"
+  },
+  {
+   "id": "diva",
+   "label": "Diva",
+   "portrait": "art/c/diva.webp",
+   "accent": "#C09B51"
+  },
+  {
+   "id": "hair-metal-rocker",
+   "label": "Hair Metal Rocker",
+   "portrait": "art/c/hair-metal-rocker.webp",
+   "accent": "#A42C35"
+  },
+  {
+   "id": "disco-king",
+   "label": "Disco King",
+   "portrait": "art/c/disco-king.webp",
+   "accent": "#D99C32"
+  },
+  {
+   "id": "country-queen",
+   "label": "Country Queen",
+   "portrait": "art/c/country-queen.webp",
+   "accent": "#58AAA6"
+  },
+  {
+   "id": "punk-rebel",
+   "label": "Punk Rebel",
+   "portrait": "art/c/punk-rebel.webp",
+   "accent": "#D52B89"
+  }
+ ]
+};
