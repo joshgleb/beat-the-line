@@ -19,8 +19,8 @@ edit("beta/manifest.webmanifest", m => m.replace(/"short_name": "[^"]*"/, '"shor
 // its own cache, and it only ever clears its own old caches (never the live game's)
 const stamp = new Date().toISOString().slice(0, 16).replace(/\D/g, "");
 edit("sw.js", s => s.replace(/const V = "btl-v\d+"/, `const V = "btl-next-${stamp}"`)
-  .replace("ks.filter(k => k !== V)", 'ks.filter(k => k.startsWith("btl-next") && k !== V)'));
+  .replace(/ks\.filter\(k => k !== V( && !k\.startsWith\("btl-next"\))?\)/, 'ks.filter(k => k.startsWith("btl-next") && k !== V)')); // the preview only ever clears its own old caches
 const sw = fs.readFileSync(path.join(out, "sw.js"), "utf8");
-if (!sw.includes('k.startsWith("btl-next")')) throw new Error("preview cache rule missing");
+if (!sw.includes('ks.filter(k => k.startsWith("btl-next") && k !== V)')) throw new Error("preview cache rule missing");
 for (const f of ["stage.css", "fonts/inter-900-italic.woff2", "beta/config.js"]) if (!fs.existsSync(path.join(out, f))) throw new Error("missing " + f);
 console.log("preview written to", out, "· cache", `btl-next-${stamp}`);
