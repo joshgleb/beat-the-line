@@ -49,7 +49,8 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
     ok(Object.entries(r).every(([t, p]) => +t < 1000 || p.drift == null || Math.abs(p.drift) < 120), 'A the pictures stay with the song (drift under 120 ms once the first frame is up)');
     const end = r[10600];
     ok(!end.intro && end.screen === 'home' && end.homeLogo === 1 && end.playing && end.mute === 'on', 'A hand-off: the intro is gone, the home screen and its logo show, the song plays on, the sound button stays');
-    ok(Math.abs(end.vol - .6) < .08, `A the song is quieter under the home screen (volume ${end.vol})`);
+    ok(end.vol === 1, `A the song plays on at full volume under the home screen (volume ${end.vol})`);
+    ok((await pg.evaluate(() => window.__cfg?.suppressErrorDialog)) === true, "A Apple's own error pop-up is switched off");
     await pg.click('#goAdults'); await pg.waitForTimeout(800); let p = await probe(pg);
     ok(p.screen === 'lobby' && p.playing, 'A the song plays on in the lobby');
     await pg.evaluate(() => BTL.show('loading')); await pg.waitForTimeout(1600); p = await probe(pg);
@@ -99,13 +100,24 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
     ok(p.go && !p.playing && p.plays === 0, 'D "Start without sound": the intro runs at once, silently');
     await ctx.close(); }
 
-  // M. Tapped before the song is ready: the tap waits ("Nearly ready…"), then "Tap to start" plays it with the intro
+  // M. "Tap to start" shows at once; tapped before the song is ready, it unlocks playback and starts the moment the song is ready
   { const { ctx, pg } = await open('early', { mk: { queueDelay: 2500 } });
-    await pg.waitForTimeout(200); await pg.click('.i-wait'); await pg.waitForTimeout(150); let p = await probe(pg);
-    ok(!p.go && p.state === 'load' && /Nearly ready/.test(p.note) && p.plays === 0, `M early tap: nothing starts yet ("${p.pill}" / "${p.note}")`);
-    await pg.shot('0-loading');
-    ok(await waitNote(pg, 'Sound on'), 'M then the song is ready ("Sound on")');
-    const r = await timeline(pg, [800]); ok(r[800].go && r[800].playing, 'M the next tap plays it with the intro');
+    await pg.waitForTimeout(200); let p = await probe(pg);
+    ok(p.pill === 'Tap to start' && !p.note, `M "Tap to start" at once, no loading message ("${p.pill}" / "${p.note}")`);
+    const r = await timeline(pg, [150, 3300], { 150: '0-starting' }); const d = await pg.evaluate(() => window.__deferred || 0);
+    ok(!r[150].go && r[150].pill === 'Starting the music…' && d > 0, `M early tap: "${r[150].pill}", playback unlocked in the tap (deferPlayback x${d})`);
+    ok(r[3300].go && r[3300].playing && Math.abs(r[3300].drift ?? 999) < 120, `M ...and the intro starts with the song as soon as it's ready, no second tap (drift ${r[3300].drift})`);
+    await ctx.close(); }
+
+  // R. Apple drops the song partway through the intro: no pop-up, the pictures carry on, the song is picked up and plays on under the home screen
+  { const { ctx, pg } = await open('drop', { mk: { failAt: START + 5 } }); await waitNote(pg, 'Sound on');
+    const r = await timeline(pg, [4000, 6500, 10600]); const f = await pg.evaluate(() => ({ at: window.__failedAt, q: window.__queued }));
+    ok(r[4000].playing && f.at && r[6500].go && r[6500].playing && Math.abs(f.q.startTime - f.at) < .6, `R dropped at ${f.at?.toFixed(1)}s: picked up from ${f.q?.startTime?.toFixed(1)}s, the intro carries on`);
+    ok(!r[10600].intro && r[10600].screen === 'home' && r[10600].playing && r[10600].mute === 'on', 'R the song plays on under the home screen');
+    await ctx.close(); }
+  { const { ctx, pg } = await open('drop2', { mk: { failAt: START + 11 } }); await waitNote(pg, 'Sound on');
+    const r = await timeline(pg, [10600, 12500]);
+    ok(!r[12500].intro && r[12500].playing, `R dropped after the hand-off (on the home screen): picked up, still playing`);
     await ctx.close(); }
 
   // E. Sound off (remembered): says so; turning it on from the tap screen gets the song ready

@@ -58,6 +58,7 @@ window.TV = (() => {
             if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
             if ("win" in m) me.win = LOOK.okWin(m.win);
             if (LOOK.okPhoto(m.photo)) me.photo = m.photo;
+            me.ready = m.ready ?? true; // finished their look (an older phone doesn't say: counts as ready)
             renderPlayers(); broadcast();
           } else if (me) onPlayerMsg(me, m);
         });
@@ -71,14 +72,14 @@ window.TV = (() => {
   function renderPlayers() {
     const list = [...players.values()];
     const t = themeName(), fresh = renderPlayers.seen || (renderPlayers.seen = new Set());
-    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${fresh.has(p.id) ? "" : "joined"}">${LOOK.card({ ...p, name: p.name + (p.id === "tv" ? " (here)" : "") }, t, "on-stage")}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
+    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${fresh.has(p.id) ? "" : "joined"} ${p.ready === false ? "picking" : ""}">${LOOK.card({ ...p, name: p.name + (p.id === "tv" ? " (here)" : "") }, t, "on-stage")}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
     list.forEach(p => fresh.add(p.id));
     $("noPlayers").hidden = list.length > 0;
     $("tvPlayForm").parentElement.classList.toggle("tv-in", players.has("tv"));
     renderMini();
   }
   $("lobbyPlayers").addEventListener("click", e => {
-    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) { hostFirst = !hostHasLook(); return hostLook(hostFirst ? "chars" : "edit"); } // tap your own picture to change your look
+    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) { hostFirst = !hostHasLook(); const p = players.get("tv"); if (p) { p.ready = false; renderPlayers(); } return hostLook(hostFirst ? "chars" : "edit"); } // tap your own picture to change your look
     const id = e.target.dataset.id; if (!id) return;
     const p = players.get(id); p?.conn?.send({ t: "kicked" }); players.delete(id); renderPlayers();
   });
@@ -137,7 +138,7 @@ window.TV = (() => {
     hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostSongs("badges", "edit");
   });
   $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : hostHasLook() ? "edit" : "chars"));
-  $("tvLookDone").addEventListener("click", () => hostLook(null));
+  $("tvLookDone").addEventListener("click", () => { const p = players.get("tv"); if (p) p.ready = true; hostLook(null); renderPlayers(); });
   let tvAvatar = ART.isValid(store.get("btl-tvavatar", "")) || ""; // nothing picked for you
 
   $("tvPlayForm").addEventListener("submit", e => {
@@ -146,9 +147,9 @@ window.TV = (() => {
     store.set(TVNAME_KEY, n);
     const p = players.get("tv");
     const fresh = !p;
-    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin });
+    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin, ready: false });
     renderPlayers(); broadcast();
-    if (fresh) { hostFirst = !hostHasLook(); hostLook(hostFirst ? "chars" : "edit"); } // just like guests: make your look
+    if (fresh) { hostFirst = !hostHasLook(); players.get("tv").ready = false; hostLook(hostFirst ? "chars" : "edit"); } // just like guests: make your look, then "I'm ready"
   });
 
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
@@ -518,6 +519,7 @@ window.TV = (() => {
       if ("prop" in m) p.prop = LOOK.slot(m.prop);
       if ("badge" in m) p.badge = LOOK.badgeSlot(m.badge);
       if ("win" in m) p.win = LOOK.okWin(m.win);
+      if ("ready" in m) p.ready = !!m.ready;
       renderPlayers(); broadcast(); if (game) renderMini();
     }
   }

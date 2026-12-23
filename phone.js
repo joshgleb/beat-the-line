@@ -36,7 +36,7 @@ window.Phone = (() => {
       onOpen(c) {
         conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
         try { sessionStorage.setItem("btl-joined", code); } catch {}
-        c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined });
+        c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined, ready: lookDone() });
         c.onData(onState);
         c.onClose(lost);
         $("pConn").textContent = "";
@@ -96,7 +96,10 @@ window.Phone = (() => {
     });
     if (lookMode === "badges") $("pBadges").innerHTML = LOOK.badgeRow(me, photo ? null : badge);
   }
-  const setMode = m => { lookMode = m; lookKey = ""; if (m === "edit" || m === "ready") firstRun = false; if (m !== "cam") stopCam(); lookPanel(state); };
+  const setMode = m => {
+    lookMode = m; lookKey = ""; if (m === "edit" || m === "ready") firstRun = false; if (m !== "cam") stopCam(); lookPanel(state);
+    if (state.phase === "lobby") $("pStatus").textContent = m === "ready" ? "You're in! Waiting for the game to start." : "";
+  };
   function sendLook() { conn?.send({ t: "look", photo: photo || null, prop, badge, win }); }
   $("lookWin").addEventListener("click", () => { const m = lookMode === "ready" ? "ready" : "edit"; toSongs(m, m); });
   $("pWins").addEventListener("click", e => {
@@ -119,8 +122,8 @@ window.Phone = (() => {
   $("lookChar").addEventListener("click", () => setMode("chars"));
   $("lookBadge").addEventListener("click", () => setMode("badges"));
   $("lookCancel").addEventListener("click", () => setMode(lookMode === "songs" ? songsBack : hasLook() ? "edit" : "chars"));
-  $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); setMode("ready"); });
-  $("lookChange").addEventListener("click", () => setMode("edit"));
+  $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); conn?.send({ t: "look", ready: true }); setMode("ready"); });
+  $("lookChange").addEventListener("click", () => { try { sessionStorage.removeItem("btl-look"); } catch {} conn?.send({ t: "look", ready: false }); setMode("edit"); });
   $("lookPreview").addEventListener("click", () => { if (lookMode === "ready") { conn?.send({ t: "emote" }); const el = $("lookPreview").firstElementChild; el?.classList.remove("bump"); void el?.offsetWidth; el?.classList.add("bump"); } });
   async function startCam() {
     try {
@@ -189,7 +192,7 @@ window.Phone = (() => {
     if (!bets) pb.dataset.key = "";
     lookPanel(s);
     switch (s.phase) {
-      case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
+      case "lobby": status.textContent = lookMode === "ready" ? "You're in! Waiting for the game to start." : ""; break; // only once they've made their look
       case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
       case "live":
         if (s.locked) { status.innerHTML = "Locked in ✓<br><small>Waiting for the line…</small>"; status.classList.add("x"); if (!prev.locked) navigator.vibrate?.(40); }
