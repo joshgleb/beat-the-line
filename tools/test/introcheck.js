@@ -25,7 +25,8 @@ const probe = pg => pg.evaluate(START => {
   return { intro: !!I, go: !!I?.classList.contains('go'), vis: vis.join('+'), note: I?.querySelector('.i-note')?.textContent ?? null,
     playing: !!mk?.isPlaying, drift: ref && mk?.isPlaying && I.classList.contains('go') ? Math.round((mk.currentPlaybackTime - START) * 1000 - ref.currentTime) : null,
     mute: m && !m.hidden ? (m.getAttribute('aria-pressed') === 'true' ? 'off' : 'on') : 'hidden', screen: document.body.dataset.screen || 'home', vol: mk?.volume,
-    homeLogo: +getComputedStyle(document.querySelector('#home .brand h1')).opacity, again: !!document.querySelector('.i-again') };
+    homeLogo: +getComputedStyle(document.querySelector('#home .brand h1')).opacity, again: !!document.querySelector('.i-again'),
+    state: I?.dataset.state || null, pill: I?.querySelector('.i-pill')?.textContent ?? null, alt: !!I && !I.querySelector('.i-alt').hidden, plays: window.__plays || 0 };
 }, START);
 const waitNote = (pg, t) => pg.waitForFunction(t => document.querySelector('.i-note')?.textContent.includes(t), t, { timeout: 6000 }).then(() => true, () => false);
 async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
@@ -63,17 +64,48 @@ async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
     ok(Math.abs(seek - START) < .01 && r[1200].go && Object.values(r).every(p => p.drift != null && Math.abs(p.drift) < 120), `B started from the top: moved to ${seek?.toFixed(2)}s, pictures in time (drift ${Object.values(r).map(p => p.drift).join(', ')})`);
     await ctx.close(); }
 
-  // C. The song is slow to start: the intro runs silently after 3.5 s, and the late song is stopped
+  // C. The song is slow to start (5 s): "Starting the music…" on the tap screen, then the intro with the song
   { const { ctx, pg } = await open('slow', { mk: { playDelay: 5000 } }); await waitNote(pg, 'Sound on');
-    const r = await timeline(pg, [1500, 3900, 5800, 14200]);
-    ok(!r[1500].go && r[3900].go && !r[5800].playing && !r[14200].intro && r[14200].mute === 'hidden', `C waits, then runs silently; the late song is stopped (go ${r[1500].go}/${r[3900].go}, playing at 5.8s ${r[5800].playing})`);
+    const r = await timeline(pg, [1500, 5800], { 1500: 'starting' });
+    ok(!r[1500].go && r[1500].pill === 'Starting the music…' && r[5800].go && r[5800].playing && Math.abs(r[5800].drift ?? 999) < 120, `C waits for the song ("${r[1500].pill}"), then the intro plays with it (drift ${r[5800].drift})`);
     await ctx.close(); }
 
-  // D. Not signed in to Apple Music: says so, runs silently
+  // C2. The phone turns the first play down: "Tap again for sound", and the second tap plays it with the intro
+  { const { ctx, pg } = await open('refused', { mk: { refuse: 1 } }); await waitNote(pg, 'Sound on');
+    const r = await timeline(pg, [400], { 400: 'retry' });
+    ok(!r[400].go && r[400].state === 'retry' && r[400].pill === 'Tap again for sound' && r[400].alt, `C2 refused: "${r[400].pill}" / "${r[400].note}", with "Start without sound"`);
+    const r2 = await timeline(pg, [800]);
+    ok(r2[800].go && r2[800].playing, 'C2 the second tap starts the song and the intro');
+    await ctx.close(); }
+
+  // C3. The song never starts (12 s): after 10 s "Tap again", after another 10 s the intro on its own; the late song is stopped
+  { const { ctx, pg } = await open('stuck', { mk: { playDelay: 12000 } }); await waitNote(pg, 'Sound on');
+    const r = await timeline(pg, [10500, 12600]);
+    ok(r[10500].state === 'retry' && !r[12600].playing, `C3 no song after 10 s: "${r[10500].pill}"; the late song is stopped (playing at 12.6 s: ${r[12600].playing})`);
+    const r2 = await timeline(pg, [10500, 12600]);
+    ok(r2[10500].go && !r2[12600].playing, `C3 second try: the intro runs on its own; the late song is stopped (playing at 12.6 s: ${r2[12600].playing})`);
+    await ctx.close(); }
+
+  // D. Not signed in to Apple Music: "Sign in for sound" signs in, then the song gets ready and plays with the intro
   { const { ctx, pg } = await open('signedout', { mk: { authorized: false } });
     ok(await waitNote(pg, 'signed in'), 'D not signed in: the tap screen says the music needs a sign-in');
-    const r = await timeline(pg, [300]); const plays = await pg.evaluate(() => window.__plays || 0);
-    ok(r[300].go && plays === 0, 'D the intro runs at once, silently');
+    let p = await probe(pg); await pg.shot('0-signin');
+    ok(p.state === 'signin' && p.pill === 'Sign in for sound' && p.alt, `D "${p.pill}", with "Start without sound"`);
+    await pg.click('.i-wait'); ok(await waitNote(pg, 'Sound on'), 'D signed in from the tap: the song gets ready ("Sound on")');
+    const r = await timeline(pg, [800]); ok(r[800].go && r[800].playing, 'D ...and plays with the intro');
+    await ctx.close(); }
+  { const { ctx, pg } = await open('signedout2', { mk: { authorized: false } }); await waitNote(pg, 'signed in');
+    await pg.click('.i-alt'); await pg.waitForTimeout(300); const p = await probe(pg);
+    ok(p.go && !p.playing && p.plays === 0, 'D "Start without sound": the intro runs at once, silently');
+    await ctx.close(); }
+
+  // M. Tapped before the song is ready: the tap waits ("Nearly ready…"), then "Tap to start" plays it with the intro
+  { const { ctx, pg } = await open('early', { mk: { queueDelay: 2500 } });
+    await pg.waitForTimeout(200); await pg.click('.i-wait'); await pg.waitForTimeout(150); let p = await probe(pg);
+    ok(!p.go && p.state === 'load' && /Nearly ready/.test(p.note) && p.plays === 0, `M early tap: nothing starts yet ("${p.pill}" / "${p.note}")`);
+    await pg.shot('0-loading');
+    ok(await waitNote(pg, 'Sound on'), 'M then the song is ready ("Sound on")');
+    const r = await timeline(pg, [800]); ok(r[800].go && r[800].playing, 'M the next tap plays it with the intro');
     await ctx.close(); }
 
   // E. Sound off (remembered): says so; turning it on from the tap screen gets the song ready
