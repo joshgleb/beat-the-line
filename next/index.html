@@ -291,7 +291,7 @@
       <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="Name">
     </label>
     <button class="btn big" type="submit">Join</button>
-    <p id="joinMsg" class="muted small"></p>
+    <p id="joinMsg" class="muted small" role="status"></p>
   </form>
   <button class="linkbtn" data-home type="button">This device is the TV instead</button>
 </section>
@@ -314,7 +314,7 @@
 
     <div id="pChoices" class="choice-grid phone-choices" hidden></div>
     <div id="pBets" class="p-bets" hidden></div>
-    <p id="pStatus" class="pstatus"></p>
+    <p id="pStatus" class="pstatus" aria-live="polite"></p>
     <div id="pLook" class="p-look" hidden data-mode="edit">
       <p id="lookTitle" class="look-title">Make your look</p>
       <div class="look-stage">
@@ -338,7 +338,7 @@
     <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
     <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
   </div>
-  <p id="pConn" class="muted small center"></p>
+  <p id="pConn" class="muted small center" role="status"></p>
 </section>
 
 <!-- music: the player tile and the song's name, shown on the round and final screens -->
