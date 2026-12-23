@@ -10,7 +10,8 @@ window.AM = (() => {
     loading = new Promise((resolve, reject) => {
       const go = async () => {
         try {
-          await MusicKit.configure({ developerToken: token(), app: { name: "Beat the Line", build: "1" } });
+          // suppressErrorDialog: Apple's own pop-up ("MEDIA_SESSION: NotSupportedError…") blocks the TV mid-party; the game handles a failed song itself
+          await MusicKit.configure({ developerToken: token(), app: { name: "Beat the Line", build: "1" }, suppressErrorDialog: true });
           music = MusicKit.getInstance(); resolve(music);
         } catch (e) { reject(e); }
       };

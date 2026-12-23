@@ -161,6 +161,7 @@ body .lk .nm{position:static;margin:calc(var(--u)*5) 0 0;border:0;background:non
 body .lk .cap{display:none}
 /* the lobby: a ready light under each name, a light sweep when someone arrives, a gentle glow on stage */
 #lobbyPlayers .lk.on-stage::after{content:"● Ready";display:block;position:static;inset:auto;height:auto;background:none;border-radius:0;text-align:center;margin-top:calc(var(--u)*1);font:800 calc(var(--u)*9.5)/1.2 "BTL Text",sans-serif;letter-spacing:.02em;color:var(--second)}
+#lobbyPlayers li.picking .lk.on-stage::after{content:"○ Picking…";color:var(--muted)}
 #lobbyPlayers li.off .lk.on-stage::after{content:"○ Reconnecting";color:var(--muted)}
 #lobbyPlayers li.off .lk{filter:saturate(.4)}
 #lobbyPlayers .lk.on-stage::before{animation:ledPulse 3.2s ease-in-out infinite alternate}

@@ -1,8 +1,9 @@
 // The opening, Apple Music copy only: each time the app is opened (not on a reload), "Tap to start", then a short intro cut to the beat of
 // "Better Off Alone" (four words, the 12 characters, the logo on the first sung line), then the screen underneath.
 // The song starts inside the tap (an iPhone allows nothing else), and the pictures follow the song's real position.
-// The tap screen says what's happening: getting the song ready (taps wait), "Sign in for sound" when Apple Music
-// isn't signed in, "Starting the music…" after the tap (the pictures wait for the song), "Tap again" if it didn't start.
+// "Tap to start" shows at once. Tapped before the song is ready? The tap unlocks playback (MusicKit's deferPlayback) and
+// the song starts the moment it's ready. "Sign in for sound" when Apple Music isn't signed in; "Tap again" if it didn't start.
+// The song plays on under the home screen and the lobby until a game starts; if it fails there, it's picked up once.
 // Sound off, or no song after a second try? The same intro runs silently.
 (() => {
   const { $, store } = BTL;
@@ -26,7 +27,7 @@
 
   let el = null, muteBtn = null, music = null, running = false, synced = false, anims = [], ref = null, done = 0, ours = false;
   // the tap screen: load (getting the song ready) · ready · signin · silent (sound off, or no song) · starting (tapped, waiting for the song) · retry
-  let state = "load", prep = 0, tries = 0, slowT = 0;
+  let state = "load", prep = 0, tries = 0, slowT = 0, want = false, wantT = 0, lastPos = 0, songId = "", recovered = false, hooked = null;
   const START_LIMIT = 10000, READY_LIMIT = 15000; // ms: waiting for the song to play after the tap; for it to be ready before
 
   // ---------- the pictures ----------
@@ -69,36 +70,50 @@
     el.querySelector(".i-alt").hidden = !["signin", "retry", "load"].includes(s) || (s === "load" && !el.classList.contains("slow"));
   }
   const waiting = () => ["load", "ready", "signin", "silent"].includes(state); // still on the tap screen, not tapped
+  const preparing = () => waiting() || (state === "starting" && want); // still getting the song ready: before the tap, or tapped early
 
   // ---------- the song: found and queued before the tap, so the tap itself starts it ----------
   async function prepare() {
     const me = ++prep; clearTimeout(slowT); el?.classList.remove("slow");
     if (muted()) return setState("silent", "Tap to start", "Sound is off");
-    setState("load", "Getting the music ready…");
+    if (!want) setState("load", "Tap to start");
     // slow? say so, and offer to start without it (the song can still turn up before the tap)
-    slowT = setTimeout(() => { if (me === prep && state === "load" && el) { el.classList.add("slow"); setState("load", "Getting the music ready…", "Still loading from Apple Music…"); } }, READY_LIMIT);
-    const fail = t => { if (me === prep && waiting()) { clearTimeout(slowT); setState("silent", "Tap to start", t); } };
+    slowT = setTimeout(() => { if (me === prep && state === "load" && el) { el.classList.add("slow"); setState("load", "Tap to start", "Still loading from Apple Music…"); } }, READY_LIMIT);
+    const fail = t => {
+      if (me !== prep || !preparing()) return;
+      clearTimeout(slowT); if (want) { want = false; hush(); return go(false); } // they've tapped: the intro on its own
+      setState("silent", "Tap to start", t);
+    };
     try {
       music = await window.AM.load();
-      if (me !== prep || !waiting()) return;
-      if (!music.isAuthorized) { clearTimeout(slowT); return setState("signin", "Sign in for sound", "Apple Music needs you signed in to play the song"); }
+      hook();
+      if (me !== prep || !preparing()) return;
+      if (!music.isAuthorized) { clearTimeout(slowT); want = false; return setState("signin", "Sign in for sound", "Apple Music needs you signed in to play the song"); }
       let song = store.get(SONG_KEY, null);
       if (!song?.id || song.sf !== music.storefrontId) {
         const v = await window.AM.search(SONG, LENGTHS); if (!v) return fail("Couldn't find the song, so this one is silent");
         song = { id: v.id, sf: music.storefrontId }; store.set(SONG_KEY, song);
       }
-      if (me !== prep || !waiting()) return;
+      if (me !== prep || !preparing()) return;
+      songId = song.id;
       await music.setQueue({ song: song.id, startPlaying: false, startTime: START });
-      if (me !== prep || !waiting()) return;
+      if (me !== prep || !preparing()) return;
       clearTimeout(slowT); el?.classList.remove("slow");
-      ours = true; tries = 0; setState("ready", "Tap to start", "Sound on");
+      ours = true; tries = 0;
+      if (want) { want = false; clearTimeout(wantT); return start(); } // tapped while it got ready: straight in
+      setState("ready", "Tap to start", "Sound on");
     } catch { fail("Apple Music didn't answer, so this one is silent"); }
   }
   function tap() { // the whole tap screen is the button
     if (!el || running) return;
-    if (state === "load") return note(el.classList.contains("slow") ? "Still loading from Apple Music…" : "Nearly ready…");
     if (state === "starting") return;
     if (state === "signin") return signIn();
+    unlock(); // inside the tap: lets the song start later, once it's ready (or after a hiccup), without another tap
+    if (state === "load" && !muted()) { // tapped before the song is ready: it starts the moment it is
+      want = true; setState("starting", "Starting the music…");
+      clearTimeout(wantT); wantT = setTimeout(() => { if (want && el && !running) { want = false; hush(); go(false); } }, START_LIMIT);
+      return;
+    }
     if ((state === "ready" || state === "retry") && !muted()) return start();
     hush(); go(false); // sound off, or no song: the intro on its own
   }
@@ -142,6 +157,23 @@
     hush(); go(false);
   }
   function hush() { if (ours && music) giveUp(); } // no song with this intro: stop it, and any late start
+  function unlock() { try { (music || window.MusicKit?.getInstance?.())?.deferPlayback?.(); } catch {} }
+  // ---------- if the song fails (Apple can drop it partway through): the pictures carry on, and the song is picked up once ----------
+  function hook() {
+    if (!music || hooked === music) return; hooked = music;
+    music.addEventListener("playbackTimeDidChange", () => { if (ours && music.isPlaying) lastPos = music.currentPlaybackTime || lastPos; });
+    music.addEventListener("mediaPlaybackError", () => {
+      if (!ours || !songId) return;
+      if (state === "starting" && !running) return; // still starting: the wait above handles it ("Tap again")
+      synced = false; // the pictures go on by themselves
+      const s = document.body.dataset.screen || "home";
+      if (recovered || (s !== "home" && s !== "lobby")) { ours = false; if (!el && muteBtn) muteBtn.hidden = true; return; }
+      recovered = true;
+      Promise.resolve(music.setQueue({ song: songId, startPlaying: false, startTime: Math.max(START, lastPos) }))
+        .then(() => { if (ours) return music.play(); })
+        .then(() => { if (running) synced = false; }, () => { ours = false; if (!el && muteBtn) muteBtn.hidden = true; });
+    });
+  }
 
   // Gave up waiting: stop it, and if it turns up late, stop it again (it would be out of time) until a game uses the player
   let unhush = () => {};
@@ -157,7 +189,8 @@
   // ---------- the intro itself ----------
   let fine = false;
   function go(withMusic) {
-    running = true; synced = withMusic; fine = false; markSeen(); clearTimeout(slowT);
+    running = true; synced = withMusic; fine = false; markSeen(); clearTimeout(slowT); clearTimeout(wantT); want = false;
+    state = "show"; if (el) el.dataset.state = "show";
     el.classList.add("tapped");
     const t0 = performance.now(); // the song's start point, on this phone's clock
     aim();
@@ -191,13 +224,11 @@
     music?.removeEventListener?.("playbackTimeDidChange", follow);
     el?.remove(); el = null; anims = []; ref = null;
     document.body.classList.remove("intro-go", "intro-on");
-    if (!(ours && music?.isPlaying)) { if (muteBtn) muteBtn.hidden = true; } // the button stays while the song plays on
-    else soften();
+    if (!(ours && music?.isPlaying)) { if (muteBtn) muteBtn.hidden = true; } // the button stays while the song plays on (at full volume) until a game starts
   }
   function skip() { if (!running) hush(); finish(); }
 
-  // ---------- the song after the intro: it plays on (quieter) on the home screen and in the lobby, and fades when a game starts ----------
-  function soften() { fade(0.6, false); }
+  // ---------- the song after the intro: it plays on under the home screen and the lobby, and fades when a game starts ----------
   function stopMusic(now) {
     if (!ours || !music) return;
     if (now) { try { music.pause(); } catch {} ours = false; return; }
@@ -234,7 +265,7 @@
   }).observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });
 
   function run() {
-    unhush(); running = synced = false; ours = false; tries = 0; state = "load";
+    unhush(); running = synced = false; ours = false; tries = 0; state = "load"; want = false; recovered = false; lastPos = 0;
     build(); prepare();
   }
 
