@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "31"; // keep in step with sw.js (btl-v31)
+const APP_VERSION = "32"; // keep in step with sw.js (btl-v32)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {

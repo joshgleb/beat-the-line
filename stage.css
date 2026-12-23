@@ -541,6 +541,15 @@ body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 5
   .win-pick b{font-size:14px}
 }
 
+/* ---------- the music needs a tap (Apple Music on an iPhone, now and then): the whole screen becomes the button ---------- */
+.tap-start{display:none}
+body.need-tap .tap-start{display:grid;place-items:center;position:fixed;inset:0;z-index:45;border:0;padding:0;margin:0;cursor:pointer;
+  background:radial-gradient(circle at 50% 50%,#0006,#000b);-webkit-tap-highlight-color:transparent;animation:fadeIn .25s ease-out}
+.tap-pill{pointer-events:none;min-height:60px;padding:14px 30px;font-size:clamp(18px,4.6vmin,24px);white-space:nowrap;
+  box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 24%,transparent),0 14px 40px #000c;animation:tapPulse 1.6s ease-in-out infinite}
+@keyframes tapPulse{50%{box-shadow:0 0 0 18px color-mix(in srgb,var(--accent) 6%,transparent),0 14px 40px #000c}}
+@keyframes fadeIn{from{opacity:0}}
+
 /* =====================================================================
    Special moments
    ===================================================================== */

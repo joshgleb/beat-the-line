@@ -319,7 +319,7 @@ window.TV = (() => {
       yt = new YT.Player("yt", {
         width: "100%", height: "100%",
         playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, iv_load_policy: 3, fs: 0, origin: location.origin },
-        events: { onReady: () => { ytReady = true; }, onStateChange: e => { if (e.data === 1) { $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); } }, onError },
+        events: { onReady: () => { ytReady = true; }, onStateChange: e => { if (e.data === 1) musicStarted(); }, onError },
       });
     };
     const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
@@ -331,19 +331,55 @@ window.TV = (() => {
     AM.load().then(() => { yt = AM.player(onError); ytReady = true; amStatus(); })
       .catch(() => { yt = null; $("setupMsg").textContent = "Apple Music didn't load. Check the internet, then close and reopen the app."; });
   }
-  if (APPLE) $("playerWrap").addEventListener("click", () => Y()?.playVideo());
+  if (APPLE) { $("playerWrap").addEventListener("click", startMusic); $("tapStart").addEventListener("click", startMusic); }
   function setPlayer(p) { yt = p; ytReady = true; } // used by preview mode
   const Y = () => (ytReady && typeof yt === "object" ? yt : null);
   function onError() {
-    const r = game?.rounds[game.idx];
+    if (!game) return;
+    if (game.phase === "end") { // the victory song wouldn't play: forget it and keep the winner screen (no "next round" here)
+      const cache = store.get(CACHE_KEY, {}); if (game.victory) { delete cache[game.victory]; store.set(CACHE_KEY, cache); }
+      document.body.classList.remove("need-tap"); clearTimeout(playCheck); nowPlaying(null); return;
+    }
+    const r = game.rounds[game.idx];
     if (r) { const cache = store.get(CACHE_KEY, {}); delete cache[r.song.id]; store.set(CACHE_KEY, cache); }
     stopAll();
     $("songInfo").textContent = APPLE ? "That song wouldn't play. Skipping…" : "That video wouldn't play. Skipping…";
     setTimeout(nextRound, 1500);
   }
-  function checkPlaying() {
-    setTimeout(() => { const y = Y(); if (y && game?.phase === "live" && y.getPlayerState() !== 1) { $("tapHint").hidden = false; $("playerWrap").classList.add("big"); } }, 2500);
+  // ---------- did the music start? ----------
+  // A song can take a few seconds to load (Apple Music especially): while the player says it's loading, keep waiting
+  // (up to ~15s). Only when it has stopped without playing (the phone wanted a tap) ask for one.
+  let playCheck = 0;
+  function checkPlaying(tries = 0) {
+    clearTimeout(playCheck);
+    playCheck = setTimeout(() => {
+      const y = Y(), ph = game?.phase; if (!y || (ph !== "live" && ph !== "end")) return;
+      const st = y.getPlayerState();
+      if (st === 1) return musicStarted();
+      if (st === 3 && tries < 6) return checkPlaying(tries + 1);
+      needTap();
+    }, tries ? 2000 : 2500);
   }
+  function needTap() {
+    if (game?.phase === "end") { if (game.tapAsked) return; game.tapAsked = true; } // the winner screen asks once, then its buttons are free
+    if (APPLE) { // any tap can start Apple Music: a clear button, not a giant player
+      $("tapStartText").textContent = game?.phase === "end" ? "▶ Tap anywhere for the victory song" : "▶ Tap anywhere to start the music";
+      document.body.classList.add("need-tap");
+    } else { $("tapHint").hidden = false; $("playerWrap").classList.add("big"); } // YouTube only starts from a tap on the video itself
+  }
+  function musicStarted() {
+    $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); document.body.classList.remove("need-tap");
+    if ($("songInfo").textContent === "Starting the music…") $("songInfo").textContent = "";
+  }
+  function startMusic() { // a tap: start the music, at the round's start point
+    const y = Y(); if (!y || !game) return;
+    if (y.getPlayerState() === 1) return musicStarted();
+    if (game.phase === "live") y.seekTo(cur().start, true);
+    y.playVideo(true); document.body.classList.remove("need-tap");
+    checkPlaying();
+  }
+  // The song's position for the countdown: never before the start point (while it loads, or if it began from the top)
+  const songTime = r => Math.max(r.start, Y()?.getCurrentTime?.() || r.start);
 
   // ---------- a round ----------
   const nudge = r => store.get(NUDGE_KEY, {})[r.song.id] || 0;
@@ -369,9 +405,16 @@ window.TV = (() => {
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
     document.body.classList.toggle("finale", isDouble()); // the last round gets the gold, prime-time look
-    Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
+    const cued = Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
+    // Apple Music: Start round waits until the song has loaded, so the tap itself starts it (an iPhone blocks music started any later)
+    const btn = $("playBtn"), round = game.idx;
+    if (cued?.then) {
+      btn.disabled = true; btn.textContent = "Loading the song…";
+      const ok = () => { if (game?.idx === round) { btn.disabled = false; btn.textContent = "Start round"; btn.focus(); } };
+      cued.then(ok, ok); setTimeout(ok, 12000); // never stuck: after 12s it can be tapped anyway
+    } else { btn.disabled = false; btn.textContent = "Start round"; }
     renderMini(); updateTvAnswer(); broadcast();
-    $("playBtn").focus();
+    btn.focus();
   }
 
   function startRound() {
@@ -383,8 +426,9 @@ window.TV = (() => {
     $("songInfo").textContent = "";
     $("question").textContent = r.song.q;
     nowPlaying("Now playing", r.song);
-    document.body.classList.add("playing"); lastTick = -1; lyricKey = "";
+    document.body.classList.add("playing"); lastTick = -1; lyricKey = ""; lastRing = -1; fixAt = 0;
     y.setVolume(100); y.unMute?.(); y.seekTo(r.start, true); y.playVideo();
+    if (y.getPlayerState() !== 1) $("songInfo").textContent = "Starting the music…";
     checkPlaying();
     updateTvAnswer(); renderMini(); broadcast();
     tick();
@@ -405,16 +449,18 @@ window.TV = (() => {
     return masked ? `<span class="mask">${esc(text)}</span>` : esc(text);
   }
 
-  let lastSent = -1, lastTick = -1, lyricKey = "", chatTimer = 0;
+  let lastSent = -1, lastTick = -1, lyricKey = "", chatTimer = 0, lastRing = -1, lastSecs = -1, fixAt = 0;
   function tick() {
     if (game?.phase !== "live") return;
-    const r = cur(), y = Y();
-    const t = y?.getCurrentTime?.() || r.start, dl = deadline(r), left = dl - t;
+    const r = cur(), y = Y(), raw = y?.getCurrentTime?.() || 0;
+    // Safety net: playing well before the start point (it began from the top) → jump to the start point.
+    if (raw && raw < r.start - 3 && y.getPlayerState() === 1 && performance.now() - fixAt > 3000) { fixAt = performance.now(); y.seekTo(r.start, true); }
+    const t = songTime(r), dl = deadline(r), left = dl - t;
     const pct = Math.max(0, Math.min(100, left / Math.max(dl - r.start, 1) * 100)), timer = document.querySelector("#live .timer");
-    $("timeBar").style.width = pct + "%";
-    timer.style.setProperty("--p", pct.toFixed(2)); // the countdown ring
-    $("timeLeft").textContent = Math.max(0, Math.ceil(left));
-    timer.classList.toggle("hurry", left <= 5);
+    const ring = Math.round(pct * 5) / 5; // only touch the page when something visible changes
+    if (ring !== lastRing) { lastRing = ring; $("timeBar").style.width = ring + "%"; timer.style.setProperty("--p", ring); }
+    const shown = Math.max(0, Math.ceil(left));
+    if (shown !== lastSecs) { lastSecs = shown; $("timeLeft").textContent = shown; timer.classList.toggle("hurry", left <= 5); }
     // Last 5 seconds: the screen edges pulse, the number beats, a soft tick each second.
     const incoming = left <= 5 && left > 0;
     if (document.body.classList.contains("incoming") !== incoming) {
@@ -463,7 +509,7 @@ window.TV = (() => {
   function answer(p, text) {
     text = String(text || "").trim().slice(0, 60);
     if (game?.phase !== "live" || game.answers.has(p.id) || !text) return;
-    const r = cur(), t = Y()?.getCurrentTime?.() || r.start, dl = deadline(r);
+    const r = cur(), t = songTime(r), dl = deadline(r);
     const frac = Math.max(0, Math.min(1, (dl - t) / Math.max(dl - r.start, 1)));
     if (r.choices && !r.choices.includes(text)) return;
     const ok = r.choices ? text === r.song.a : judge(text, r.song);
@@ -844,11 +890,13 @@ window.TV = (() => {
       s = r.song; c = r;
     }
     if (!c?.videoId) return;
+    game.victory = s.id;
     const hook = (c.hits || [c])[0]?.at || 30;
     y.setVolume(100); y.loadVideoById({ videoId: c.videoId, art: c.art, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
+    if (APPLE) checkPlaying(); // Apple may want a tap for it
   }
-  function stopAll() { clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
+  function stopAll() { clearTimeout(playCheck); document.body.classList.remove("need-tap"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
 
   $("playBtn").addEventListener("click", startRound);
   $("nextBtn").addEventListener("click", nextRound);
