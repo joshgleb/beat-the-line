@@ -682,6 +682,11 @@ img.lk-pic.art.av.xs{display:inline-block;width:26px;height:26px;border-radius:6
 .lk.phone-fig.out{transform:rotate(-4deg)}
 .lk.phone-fig.out .win{filter:grayscale(1) brightness(.7)}
 
+/* The victory song waiting for a tap on the video (YouTube): big enough to tap, clear of Play again and Back to lobby */
+body[data-screen=end] .dock .player-wrap.big{width:min(400px,46vw,calc((100vh - 130px) * 16 / 9))}
+@media (orientation:portrait){body[data-screen=end] .dock .player-wrap.big{width:min(420px,78vw)}}
+body[data-screen=end] .dock:has(> .player-wrap.big){flex-direction:column-reverse;align-items:flex-end;gap:8px} /* the song's name under the video, not squeezed beside it */
+
 /* Stage backgrounds: two picture layers at the bottom of #atmo, under its colour washes and scan lines, and under the
    moving beams, the countdown ring, the lightning and the confetti, which all keep playing on top. The new picture
    fades in over the old one once it has loaded. A darker veil in the middle keeps the words easy to read. */

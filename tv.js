@@ -369,7 +369,10 @@ window.TV = (() => {
     if (APPLE) { // any tap can start Apple Music: a clear button, not a giant player
       $("tapStartText").textContent = game?.phase === "end" ? "▶ Tap anywhere for the victory song" : "▶ Tap anywhere to start the music";
       document.body.classList.add("need-tap");
-    } else { $("tapHint").hidden = false; $("playerWrap").classList.add("big"); } // YouTube only starts from a tap on the video itself
+    } else { // YouTube only starts from a tap on the video itself
+      $("tapHint").textContent = game?.phase === "end" ? "Tap the video for the victory song" : "Tap the video to start the music";
+      $("tapHint").hidden = false; $("playerWrap").classList.add("big");
+    }
   }
   function musicStarted() {
     $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); document.body.classList.remove("need-tap");
@@ -898,16 +901,16 @@ window.TV = (() => {
     const hook = (c.hits || [c])[0]?.at || 30;
     y.setVolume(100); y.loadVideoById({ videoId: c.videoId, art: c.art, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
-    if (APPLE) checkPlaying(); // Apple may want a tap for it
+    checkPlaying(); // the phone may want a tap for it (Apple Music: anywhere; YouTube: on the video), asked once
   }
-  function stopAll() { clearTimeout(playCheck); document.body.classList.remove("need-tap"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
+  function stopAll() { clearTimeout(playCheck); document.body.classList.remove("need-tap"); $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
 
   $("playBtn").addEventListener("click", startRound);
   $("nextBtn").addEventListener("click", nextRound);
   $("skipBtn").addEventListener("click", () => game && nextRound());
   $("quitBtn").addEventListener("click", () => game && endGame());
-  $("againBtn").addEventListener("click", () => { Y()?.pauseVideo?.(); nowPlaying(null); prepare(); });
-  $("lobbyBtn").addEventListener("click", () => { Y()?.pauseVideo?.(); nowPlaying(null); game = null; show("lobby"); broadcast(); });
+  $("againBtn").addEventListener("click", () => { stopAll(); Y()?.pauseVideo?.(); nowPlaying(null); prepare(); });
+  $("lobbyBtn").addEventListener("click", () => { stopAll(); Y()?.pauseVideo?.(); nowPlaying(null); game = null; show("lobby"); broadcast(); });
   document.addEventListener("keydown", e => {
     if (e.target.matches("input,select,textarea") || !game) return;
     if (e.code === "Space" && game.phase === "ready") { e.preventDefault(); startRound(); }
