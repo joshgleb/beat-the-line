@@ -46,7 +46,7 @@ window.AM = (() => {
       const gap = Math.min(...wants.map(d => Math.abs(dur - d)));
       let score = -gap * 2;
       // a live, remixed or covered take (but not a song whose own title has the word: "Live and Let Die")
-      const off = s => { const m = String(s).match(BAD); return m && !new RegExp("\\b" + m[1] + "\\b", "i").test(title); };
+      const off = s => BAD.test(String(s).toLowerCase().split(title.toLowerCase()).join(" "));
       if (off(name) || off(a.albumName || "")) score -= 60;
       if (/\b(edit|version|mix)\b/i.test(name)) score -= 3; // prefer the plain album cut when lengths tie
       if (/\[|\bfeat\.|\(with /i.test(name)) score -= 3; // ...and the version without guest verses or extra tags
