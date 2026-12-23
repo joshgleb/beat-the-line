@@ -34,13 +34,14 @@ window.ART = (() => {
         `<button type="button" class="cp-card" data-av="${c.id}" aria-pressed="false" style="--acc:${c.accent}"><img class="cp-img" src="${esc(root() + c.portrait)}" alt="" decoding="async" draggable="false"><span class="cp-name">${esc(c.label)}</span><span class="cp-tick" aria-hidden="true"></span></button>`).join("")}</div>`).join("")}</div>
         <div class="cp-nav"><button type="button" class="cp-arrow" data-go="-1" aria-label="Previous characters">‹</button><span class="cp-dots">${pages.map((_, n) => `<button type="button" class="cp-dot" data-page="${n}" aria-label="Characters page ${n + 1}"></button>`).join("")}</span><button type="button" class="cp-arrow" data-go="1" aria-label="More characters">›</button></div></div>`;
       const track = el.querySelector(".cp-track"), dots = [...el.querySelectorAll(".cp-dot")];
+      let target = null; // the page an arrow or dot is sliding to (a second quick tap goes on from there)
       const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-      const mark = () => { const n = page(); dots.forEach((d, i) => d.toggleAttribute("aria-current", i === n)); el.querySelector('[data-go="-1"]').disabled = n === 0; el.querySelector('[data-go="1"]').disabled = n === dots.length - 1; };
-      el._go = (n, smooth = true) => { track.scrollTo({ left: Math.max(0, Math.min(dots.length - 1, n)) * track.clientWidth, behavior: smooth ? "smooth" : "auto" }); if (!smooth) mark(); };
+      const mark = () => { if (target != null && Math.abs(track.scrollLeft - target * track.clientWidth) < 2) target = null; const n = target ?? page(); dots.forEach((d, i) => d.toggleAttribute("aria-current", i === n)); el.querySelector('[data-go="-1"]').disabled = n === 0; el.querySelector('[data-go="1"]').disabled = n === dots.length - 1; };
+      el._go = (n, smooth = true) => { n = Math.max(0, Math.min(dots.length - 1, n)); target = smooth ? n : null; track.scrollTo({ left: n * track.clientWidth, behavior: smooth ? "smooth" : "auto" }); mark(); };
       track.addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
       el.addEventListener("click", e => {
         const d = e.target.closest("[data-page]"), a = e.target.closest("[data-go]"), c = e.target.closest("[data-av]");
-        if (d) el._go(+d.dataset.page); else if (a) el._go(page() + +a.dataset.go);
+        if (d) el._go(+d.dataset.page); else if (a) el._go((target ?? page()) + +a.dataset.go);
         else if (c) { el.querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", x === c)); navigator.vibrate?.(15); el._onPick?.(c.dataset.av); }
       });
       requestAnimationFrame(mark);
