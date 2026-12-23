@@ -37,7 +37,7 @@ body[data-theme=main]{--bg:#0b0b12;--accent:#ff4fb9;--second:#c9ff3f;--glow:#4f2
     repeating-linear-gradient(90deg,transparent 0 18px,#ac65f920 19px 21px,transparent 22px 42px)}
 /* 80s: sunset, horizon and a neon grid. */
 body[data-theme=eighties]{--bg:#120826;--accent:#c79bff;--second:#55f0df;--glow:#5926c2;--hot:#ff7ec8;
-  --atmo-base:radial-gradient(circle at 88% 50%,#ed70c599 0 5%,#a944c033 8%,transparent 8.4%),radial-gradient(ellipse at 50% 58%,#ff5da644,transparent 46%),linear-gradient(180deg,#160b36 0 57%,#1a0b2b 57% 100%);
+  --atmo-base:radial-gradient(circle 24vh at 50% 100%,#ff7ec870 0 62%,#ff5da62a 82%,transparent 100%),radial-gradient(ellipse at 50% 60%,#ff5da633,transparent 46%),linear-gradient(180deg,#160b36 0 57%,#1a0b2b 57% 100%);
   --motif:repeating-linear-gradient(0deg,transparent 0 22px,#a36cff40 22px 24px),repeating-linear-gradient(90deg,transparent 0 46px,#a36cff30 46px 48px);
   --motif-mask:linear-gradient(180deg,transparent 58%,#000 92%)}
 /* 2000s club: laser beams from the corners. */
