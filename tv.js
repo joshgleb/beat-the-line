@@ -52,8 +52,8 @@ window.TV = (() => {
           if (m.t === "hello") {
             const name = String(m.name || "Player").slice(0, 16).trim() || "Player";
             me = players.get(m.cid) || [...players.values()].find(p => p.id !== "tv" && p.name.toLowerCase() === name.toLowerCase() && !p.online);
-            if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = ART.valid(m.avatar); }
-            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: ART.valid(m.avatar), score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
+            if (me) { me.conn = conn; me.online = true; me.name = name; me.avatar = ART.isValid(m.avatar) || ""; }
+            else { me = { id: String(m.cid || Math.random()), name: uniqueName(name), avatar: ART.isValid(m.avatar) || "", score: 0, conn, online: true, prop: 0, photo: null }; players.set(me.id, me); }
             if ("prop" in m) me.prop = LOOK.slot(m.prop);
             if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
             if ("win" in m) me.win = LOOK.okWin(m.win);
@@ -78,31 +78,37 @@ window.TV = (() => {
     renderMini();
   }
   $("lobbyPlayers").addEventListener("click", e => {
-    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) return hostLook("edit"); // tap your own picture to change your look
+    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) { hostFirst = !hostHasLook(); return hostLook(hostFirst ? "chars" : "edit"); } // tap your own picture to change your look
     const id = e.target.dataset.id; if (!id) return;
     const p = players.get(id); p?.conn?.send({ t: "kicked" }); players.delete(id); renderPlayers();
   });
   $("tvName").value = store.get(TVNAME_KEY, "");
   // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
   let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
-  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null)), hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit";
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null)), hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit", hostNext = "edit", hostFirst = false;
+  // Like a guest's phone: a new player picks a character (step 1), then its victory song (step 2)
+  const hostHasLook = () => !!hostPhoto || hostBadge !== null || (store.get("btl-tvchar", false) && !!ART.isValid(tvAvatar));
+  const hostSongs = (back, next) => { hostBack = back; hostNext = next; hostLook("songs"); };
   function hostLook(mode) {
     const box = $("tvLook"), me = players.get("tv");
-    if (!mode) { box.hidden = true; stopHostCam(); return; }
+    if (!mode) { box.hidden = true; stopHostCam(); const c = box.closest(".card"); if (c) c.scrollTop = 0; return; } // the lineup back in view, title and all
     if (mode !== "cam") stopHostCam();
-    box.hidden = false; box.dataset.mode = mode;
+    if (mode === "edit" || mode === "ready") hostFirst = false;
+    box.hidden = false; box.dataset.mode = mode; box.dataset.first = hostHasLook() ? "" : "1";
     const t = themeName(), look = { name: me?.name || $("tvName").value.trim() || "Host", avatar: tvAvatar, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin };
-    $("tvLookTitle").textContent = { edit: "Your look", cam: "Put your face in the oval", chars: "Pick a character", badges: "Pick your badge", songs: "Pick your victory song" }[mode];
+    const step = hostFirst ? { chars: 1, songs: 2 }[mode] : 0;
+    $("tvLookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", badges: "Pick your badge", songs: "Pick your victory song" }[mode];
     $("tvLookWin").innerHTML = LOOK.winLabel(look);
     if (mode === "songs") $("tvLookWins").innerHTML = LOOK.winRow(look);
     $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
     $("tvLookCamProp").innerHTML = LOOK.propSvg(t, hostProp);
     $("tvLookProps").innerHTML = LOOK.propRow(t, hostProp);
     $("tvLookPhoto").textContent = hostPhoto ? "Retake photo" : "Take my photo";
-    box.dataset.kind = hostPhoto ? "photo" : hostBadge !== null ? "badge" : "char"; // characters wear their own outfits: no props
+    box.dataset.kind = hostPhoto ? "photo" : hostBadge !== null ? "badge" : "char"; // characters are painted as they are: no props
     if (mode === "chars") ART.picker($("tvLookChars"), hostPhoto || hostBadge !== null ? "" : tvAvatar, id => {
-      tvAvatar = id; store.set("btl-tvavatar", id); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost(); hostLook("edit");
-    }, t);
+      tvAvatar = id; store.set("btl-tvavatar", id); store.set("btl-tvchar", true); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost();
+      setTimeout(() => hostSongs("chars", "edit"), 220);
+    });
     if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
   function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; p.win = hostWin; renderPlayers(); broadcast(); } }
@@ -117,22 +123,22 @@ window.TV = (() => {
   });
   $("tvLookSnap").addEventListener("click", () => {
     const shot = LOOK.snap($("tvLookVideo")); if (!shot) return;
-    hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostLook("edit");
+    hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostSongs("edit", "edit");
   });
   $("tvLookChar").addEventListener("click", () => hostLook("chars"));
   $("tvLookBadge").addEventListener("click", () => hostLook("badges"));
-  $("tvLookWin").addEventListener("click", () => { hostBack = $("tvLook").dataset.mode || "edit"; hostLook("songs"); });
+  $("tvLookWin").addEventListener("click", () => { const m = $("tvLook").dataset.mode || "edit"; hostSongs(m, m); });
   $("tvLookWins").addEventListener("click", e => {
     const b = e.target.closest("[data-win]"); if (!b) return;
-    hostWin = LOOK.okWin(b.dataset.win); store.set("btl-tvwin", hostWin); saveHost(); hostLook(hostBack);
+    hostWin = LOOK.okWin(b.dataset.win); store.set("btl-tvwin", hostWin); saveHost(); hostLook(hostNext);
   });
   $("tvLookBadges").addEventListener("click", e => {
     const b = e.target.closest("[data-badge]"); if (!b) return;
-    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostLook("edit");
+    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostSongs("badges", "edit");
   });
-  $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : "edit"));
+  $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : hostHasLook() ? "edit" : "chars"));
   $("tvLookDone").addEventListener("click", () => hostLook(null));
-  let tvAvatar = ART.isValid(store.get("btl-tvavatar", "")) || ART.random();
+  let tvAvatar = ART.isValid(store.get("btl-tvavatar", "")) || ""; // nothing picked for you
 
   $("tvPlayForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -142,7 +148,7 @@ window.TV = (() => {
     const fresh = !p;
     if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin });
     renderPlayers(); broadcast();
-    if (fresh) hostLook("edit"); // just like guests: make your look
+    if (fresh) { hostFirst = !hostHasLook(); hostLook(hostFirst ? "chars" : "edit"); } // just like guests: make your look
   });
 
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
@@ -158,10 +164,7 @@ window.TV = (() => {
     document.body.classList.toggle("kids-mode", kids);
     const was = document.body.dataset.theme;
     document.body.dataset.theme = themeName();
-    if (was && was !== themeName()) { // everyone's frame, prop and outfit switch to the new category
-      const t = themeName(), ids = [...players.values()].filter(p => !p.photo && p.badge == null).map(p => p.avatar);
-      Promise.race([ART.warm(ids, t), BTL.sleep(1500)]).then(() => { if (themeName() === t) { renderPlayers(); broadcast(); } }); // the new outfits loaded first: no empty frames
-    }
+    if (was && was !== themeName()) { renderPlayers(); broadcast(); } // everyone's frame (and a selfie's or badge's prop) switch to the new category; characters stay as they are
     const label = id => $(id).selectedOptions[0]?.text || "";
     const SHORT = { main: kids ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" };
     $("setSummary").textContent = [kids && "Kids", SHORT[prefs.cat] || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
@@ -503,7 +506,7 @@ window.TV = (() => {
     else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
-    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = ART.valid(m.avatar); p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
+    else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = ART.isValid(m.avatar) || ""; p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
     else if (m.t === "look") { // a selfie and/or a prop (photo is shrunk on the phone; kept only for this game, on this device)
       if ("photo" in m) p.photo = LOOK.okPhoto(m.photo) ? m.photo : null;
       if ("prop" in m) p.prop = LOOK.slot(m.prop);

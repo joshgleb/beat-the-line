@@ -1,6 +1,6 @@
-// Artwork: the eight characters (painted portraits that change outfit with the music category)
+// Artwork: the twelve characters (one painted portrait each, the same in every category)
 // and the stage backgrounds (one per category, plus the lightning round, the final round and the winner).
-// The list of characters and pictures comes from art/roster.js (made by tools/make-art.py from character-roster.json).
+// The list of characters and pictures comes from art/roster.js (made by tools/make-art.py from characters.json).
 window.ART = (() => {
   const A = window.BTL_ART;
   const root = () => window.BTL_ROOT || ""; // the Apple Music beta lives one folder down
@@ -9,31 +9,48 @@ window.ART = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- characters ----------
-  const list = A.characters;
+  const list = A.characters; // in the delivered order: {id, label, portrait, accent}
   const byId = Object.fromEntries(list.map(c => [c.id, c]));
-  const OLD = { neonkid: "dj" }; // a character from before, saved on someone's phone: the nearest one now
+  // Characters saved on phones by earlier versions: the same person in the new roster. Anyone else (the Neon Jacket
+  // Kid, say) has no match and simply picks again.
+  const OLD = { boyband: "boy-band-singer", hammer: "party-dancer", popstar: "pop-star", girlpower: "girl-power", grunge: "grunge-rocker", punk: "punk-rebel", disco: "disco-king" };
   const isValid = id => (byId[id] ? id : byId[OLD[id]] ? OLD[id] : null);
-  const valid = id => isValid(id) || list[0].id;
-  const random = () => list[Math.random() * list.length | 0].id;
-  const label = id => byId[valid(id)].label;
-  const portrait = (id, t) => { const c = byId[valid(id)]; return root() + (c.portraits[cat(t)] || c.portraits.main); };
-  const fallback = id => root() + byId[valid(id)].portraits.main;
-  // The portrait as an <img>: the category's outfit, or the 90s one if that doesn't load.
-  const img = (id, t, cls = "") => `<img class="lk-pic art ${cls}" src="${esc(portrait(id, t))}" data-fb="${esc(fallback(id))}" alt="" decoding="async" draggable="false">`;
-  document.addEventListener("error", e => {
-    const el = e.target;
-    if (el.tagName !== "IMG" || !el.dataset.fb) return;
-    if (!el.src.endsWith(el.dataset.fb)) el.src = el.dataset.fb; // the 90s portrait instead
-    else { el.removeAttribute("data-fb"); el.classList.add("missing"); } // that too: just the frame's colour
-  }, true);
-  // Grid of the eight characters, dressed for the category; calls onPick(id)
-  function picker(el, selected, onPick, t) {
-    el.innerHTML = list.map(c => `<button type="button" class="av-pick art-pick" data-av="${c.id}" aria-pressed="${c.id === selected}"><span class="art-frame">${img(c.id, t)}</span><span class="art-name">${esc(c.label)}</span></button>`).join("");
-    el.onclick = e => {
-      const b = e.target.closest("[data-av]"); if (!b) return;
-      el.querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", x === b));
-      onPick(b.dataset.av);
-    };
+  const label = id => byId[isValid(id)]?.label || "";
+  const accent = id => byId[isValid(id)]?.accent || "#2a2440";
+  const portrait = id => (isValid(id) ? root() + byId[isValid(id)].portrait : "");
+  // The portrait as an <img> (only for a real character: check isValid first)
+  const img = (id, cls = "") => `<img class="lk-pic art ${cls}" src="${esc(portrait(id))}" style="--acc:${accent(id)}" alt="" decoding="async" draggable="false">`;
+  document.addEventListener("error", e => { if (e.target.classList?.contains("art")) e.target.classList.add("missing"); }, true); // didn't load: the frame's colour shows
+
+  // The character picker: pages of four big cards (two by two on a phone, a row of four held sideways) that you swipe
+  // through, with dots and arrows. Calls onPick(id). Drawn again only if it isn't there yet, so a page you swiped to stays.
+  const PER_PAGE = 4;
+  function picker(el, selected, onPick) {
+    const fresh = !el.querySelector(".cp");
+    if (fresh) {
+      const pages = [];
+      for (let i = 0; i < list.length; i += PER_PAGE) pages.push(list.slice(i, i + PER_PAGE));
+      el.innerHTML = `<div class="cp"><div class="cp-track">${pages.map((pg, n) => `<div class="cp-page" role="group" aria-label="Characters, page ${n + 1} of ${pages.length}">${pg.map(c =>
+        `<button type="button" class="cp-card" data-av="${c.id}" aria-pressed="false" style="--acc:${c.accent}"><img class="cp-img" src="${esc(root() + c.portrait)}" alt="" decoding="async" draggable="false"><span class="cp-name">${esc(c.label)}</span><span class="cp-tick" aria-hidden="true"></span></button>`).join("")}</div>`).join("")}</div>
+        <div class="cp-nav"><button type="button" class="cp-arrow" data-go="-1" aria-label="Previous characters">‹</button><span class="cp-dots">${pages.map((_, n) => `<button type="button" class="cp-dot" data-page="${n}" aria-label="Characters page ${n + 1}"></button>`).join("")}</span><button type="button" class="cp-arrow" data-go="1" aria-label="More characters">›</button></div></div>`;
+      const track = el.querySelector(".cp-track"), dots = [...el.querySelectorAll(".cp-dot")];
+      const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      const mark = () => { const n = page(); dots.forEach((d, i) => d.toggleAttribute("aria-current", i === n)); el.querySelector('[data-go="-1"]').disabled = n === 0; el.querySelector('[data-go="1"]').disabled = n === dots.length - 1; };
+      el._go = (n, smooth = true) => { track.scrollTo({ left: Math.max(0, Math.min(dots.length - 1, n)) * track.clientWidth, behavior: smooth ? "smooth" : "auto" }); if (!smooth) mark(); };
+      track.addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
+      el.addEventListener("click", e => {
+        const d = e.target.closest("[data-page]"), a = e.target.closest("[data-go]"), c = e.target.closest("[data-av]");
+        if (d) el._go(+d.dataset.page); else if (a) el._go(page() + +a.dataset.go);
+        else if (c) { el.querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", x === c)); navigator.vibrate?.(15); el._onPick?.(c.dataset.av); }
+      });
+      requestAnimationFrame(mark);
+    }
+    el._onPick = onPick;
+    const sel = isValid(selected);
+    el.querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", x.dataset.av === sel));
+    // open on the page with your character (not again on every redraw: the page you swiped to stays)
+    if (fresh || el._sel !== sel) { const at = sel ? Math.floor(list.findIndex(c => c.id === sel) / PER_PAGE) : 0; requestAnimationFrame(() => el._go?.(at, false)); }
+    el._sel = sel;
   }
   // A quick happy bounce (a tap on your picture, a cheer on the TV)
   function play(el, cls = "bump", ms = 750) {
@@ -41,8 +58,6 @@ window.ART = (() => {
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove(cls), ms);
   }
-  // Load a category's portraits for these characters ahead of time (so a new category doesn't show empty frames)
-  const warm = (ids, t) => Promise.all([...new Set(ids)].map(id => load(portrait(id, t)).catch(() => {})));
 
   // ---------- stage backgrounds ----------
   // Two layers inside #atmo, under its colour washes and the moving lights: the new picture fades in over the old one
@@ -95,5 +110,5 @@ window.ART = (() => {
   // after every script has run (the Apple Music beta sets its folder, BTL_ROOT, in a later one)
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
-  return { list, valid, isValid, random, label, portrait, img, picker, play, warm, cat };
+  return { list, isValid, label, accent, portrait, img, picker, play, cat };
 })();

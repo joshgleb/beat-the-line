@@ -1,5 +1,5 @@
 // Player looks: a selfie, a badge or a character, in a frame that matches the category.
-// Selfies and badges wear a themed prop; characters are painted portraits that change outfit with the category (art.js).
+// Selfies and badges wear a themed prop; characters are painted portraits, the same in every category (art.js).
 // Props are drawn on a 100x120 "photo" where the face always sits in the same oval (the camera guide makes sure):
 //   face centre (50,55), about 46 wide and 54 tall, eyes at y≈56, top of the head y≈28, chin y≈82.
 window.LOOK = (() => {
@@ -81,11 +81,13 @@ window.LOOK = (() => {
   }
   // the row of badge choices, showing the player's own initial and colour
   const badgeRow = (p, sel) => BADGES.map(([, label], n) => `<button type="button" class="badge-pick" data-badge="${n}" aria-pressed="${n === sel}">${badge(p, n)}<span>${label}</span></button>`).join('');
-  // the picture inside a frame: the selfie or a badge (with the prop on top), or the character's portrait for this category
+  // the picture inside a frame: the selfie or a badge (with the prop on top), or the character's portrait;
+  // a player still picking shows a question mark until they choose
   function picture(p, t) {
     if (okPhoto(p.photo)) return `<svg viewBox="0 0 100 120" class="lk-pic photo"><image href="${p.photo}" width="100" height="120" preserveAspectRatio="xMidYMid slice"/>${propSvg(t, p.prop)}</svg>`;
     if (badgeSlot(p.badge) !== null) return badge(p, p.badge, propSvg(t, p.prop));
-    return ART.img(p.avatar, t);
+    if (ART.isValid(p.avatar)) return ART.img(p.avatar);
+    return `<svg viewBox="0 0 100 120" class="lk-pic picking" role="img" aria-label="Still picking"><text x="50" y="76" text-anchor="middle">?</text></svg>`;
   }
   // Framed look for big spots (lobby stage, round winner, final winner). size = width in px or a CSS length.
   function card(p, t, cls = '', name = true) {
@@ -113,15 +115,18 @@ window.LOOK = (() => {
   const propRow = (t, sel) => [-1, 0, 1, 2, 3].map(n => `<button type="button" class="prop-pick" data-prop="${n}" aria-pressed="${n === sel}">${n < 0 ? '<span class="none">✕</span>' : `<svg viewBox="0 8 100 104">${propSvg(t, n)}</svg>`}<small>${n < 0 ? "None" : esc(propNames(t)[n])}</small></button>`).join("");
   // ---------- victory songs: five to choose from for each character, each badge, and for selfies (the first is the default) ----------
   const WIN_SETS = {
-    popstar: ['bomt', 'genie', 'c-toxic', 'believe', 'e-girlsfun'],
-    boyband: ['everybody', 'iwitw', 'alylm', 'c-sexyback', 'mmmbop'],
-    girlpower: ['wannabe', 'mifl', 'dontimpress', 'c-singleladies', 'e-wannadance'],
-    neonkid: ['groove', 'vogue', 'whatislove', 'c-onemore', 'e-takeonme'], // from before the painted characters
+    'boy-band-singer': ['everybody', 'iwitw', 'alylm', 'c-sexyback', 'mmmbop'],
+    'party-dancer': ['canttouch', 'iceice', 'mambo5', 'c-partyrock', 'c-heyya'],
     dj: ['c-onemore', 'c-gotta', 'c-titanium', 'groove', 'c-dynamite'],
     cowboy: ['r-alabama', 'r-takeiteasy', 'r-proud', 'dontimpress', 'r-freefallin'],
+    'pop-star': ['bomt', 'genie', 'c-toxic', 'believe', 'e-girlsfun'],
+    'girl-power': ['wannabe', 'mifl', 'dontimpress', 'c-singleladies', 'e-wannadance'],
+    'grunge-rocker': ['whatsup', 'tubthumping', 'ironic', 'r-sweetchild', 'e-jett'],
     diva: ['believe', 's-circleoflife', 'vogue', 'e-eclipse', 'c-badromance'],
-    grunge: ['whatsup', 'tubthumping', 'ironic', 'r-sweetchild', 'e-jett'],
-    hammer: ['canttouch', 'iceice', 'mambo5', 'c-partyrock', 'c-heyya'],
+    'hair-metal-rocker': ['e-sugar', 'e-prayer', 'r-sweetchild', 'e-tiger', 'r-dreamon'],
+    'disco-king': ['s-stayin', 's-mammamia', 'groove', 'e-billiejean', 's-grease'],
+    'country-queen': ['mifl', 'dontimpress', 'alliwannado', 'r-proud', 'r-alabama'],
+    'punk-rebel': ['e-jett', 'r-satisfaction', 'tubthumping', 'r-rockyou', 'r-gotyou'],
     'b-vinyl': ['s-stayin', 'e-wakeme', 'r-dontstop', 's-mammamia', 'vidaloca'],
     'b-phones': ['c-titanium', 'c-summer', 'c-gotta', 'c-low', 's-happy'],
     'b-mic': ['e-believin', 'e-prayer', 'r-bohemian', 's-timeofmylife', 'r-pianoman'],
@@ -133,12 +138,12 @@ window.LOOK = (() => {
   let songMap = null;
   const songById = id => (songMap ??= new Map([window.SONGS, window.EIGHTIES_SONGS, window.CLUB_SONGS, window.ROCK_SONGS, window.SCREEN_SONGS, window.XMAS_SONGS, window.KIDS_SONGS]
     .flat().filter(Boolean).reverse().map(s => [s.id, s]))).get(id);
-  const winKey = p => okPhoto(p.photo) || p.photo === true ? 'photo' : badgeSlot(p.badge) !== null ? 'b-' + BADGES[p.badge][0] : WIN_SETS[ART.valid(p.avatar)] ? ART.valid(p.avatar) : 'popstar';
+  const winKey = p => okPhoto(p.photo) || p.photo === true ? 'photo' : badgeSlot(p.badge) !== null ? 'b-' + BADGES[p.badge][0] : WIN_SETS[ART.isValid(p.avatar)] ? ART.isValid(p.avatar) : 'photo';
   const winList = p => WIN_SETS[winKey(p)].map(songById).filter(Boolean);
   const GROWN_UP = ['c-toxic', 'c-sexyback', 'c-low', 'c-giveme', 'c-tiktok', 'c-yeah', 'c-crazyinlove', 'r-gotyou', 'c-badromance']; // not played in a kids game: the look's first song plays instead
   const winSong = (p, kids) => { const l = winList(p), pick = l.find(s => s.id === p.win); return pick && !(kids && GROWN_UP.includes(pick.id)) ? pick : l[0]; };
   const okWin = id => (typeof id === 'string' && Object.values(WIN_SETS).some(l => l.includes(id)) ? id : null);
-  const winRow = p => { const cur = winSong(p)?.id; return winList(p).map(s => `<button type="button" class="win-pick" data-win="${esc(s.id)}" aria-pressed="${s.id === cur}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join(''); };
+  const winRow = p => { const cur = winList(p).some(s => s.id === p.win) ? p.win : null; /* only a song they chose is marked */ return winList(p).map(s => `<button type="button" class="win-pick" data-win="${esc(s.id)}" aria-pressed="${s.id === cur}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join(''); };
   const winLabel = p => { const s = winSong(p); return s ? `<span class="trophy" aria-hidden="true">🏆</span><span>Victory song: <b>${esc(s.title)}</b></span>` : ''; };
 
   return { card, thumb, color, badge, badgeSlot, badgeRow, winSong, winList, winRow, winLabel, okWin, songById, hasLook: p => okPhoto(p.photo) || badgeSlot(p.badge) !== null, picture, propSvg, propNames, propRow, okPhoto, slot, startCam, snap, raw: P };
