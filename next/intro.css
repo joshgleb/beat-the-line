@@ -11,7 +11,13 @@
 .i-wait .brand h1{font-size:clamp(26px,4.6vw,44px);opacity:.92}
 .i-pill{margin-top:6px;font:800 15px/1 "BTL Text",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#17130b;background:#f4ead2;border-radius:999px;padding:15px 30px;box-shadow:0 12px 34px #000a;animation:iBreathe 2.6s ease-in-out infinite}
 @keyframes iBreathe{0%,100%{box-shadow:0 12px 34px #000a,0 0 0 0 #f4ead200}50%{box-shadow:0 12px 34px #000a,0 0 0 9px #f4ead222}}
-.i-note{margin:0;color:#8c86a0;font-size:12px;letter-spacing:.06em;min-height:1.3em}
+.i-pill{border:0;cursor:pointer;-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:10px}
+.i-note{margin:0;color:#b9b2cc;font-size:13px;letter-spacing:.04em;min-height:1.3em;max-width:34em;line-height:1.35}
+.i-alt{background:none;border:0;color:#d8d2e6;font:700 12px/1 "BTL Text",sans-serif;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;padding:10px 14px;cursor:pointer}
+/* getting the song ready, or starting it: the pill dims and a dot pulses (taps wait) */
+.intro:is([data-state="load"],[data-state="starting"]) .i-pill{background:#f4ead2a6;animation:none;cursor:default}
+.intro:is([data-state="load"],[data-state="starting"]) .i-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#17130b;animation:iDot .9s ease-in-out infinite}
+@keyframes iDot{50%{opacity:.25;transform:scale(.7)}}
 .intro.tapped .i-wait{animation:iGone .2s forwards;pointer-events:none}
 @keyframes iGone{to{opacity:0;visibility:hidden}}
 
