@@ -423,7 +423,6 @@ body.revealing .mini-scores{display:none} /* the results board already shows eve
 @media (orientation:landscape) and (max-height:620px){
   .choice-grid{gap:6px}
   .choice-grid .ch{min-height:0;padding:6px 12px;font-size:clamp(14px,4.4vh,22px)}
-  .mc-game .lprev{display:none} /* room for the four choices */
 }
 
 /* ---------- music tile: a small square showing just the album cover ----------
@@ -553,7 +552,6 @@ body[data-screen=end] .dock{top:clamp(10px,2vw,24px);bottom:auto;align-items:fle
   .live .timer .seconds{font-size:clamp(24px,8vh,40px)}
   .lyrics{min-height:0}
   .lnow{font-size:clamp(14px,4.4vh,22px)}
-  .mc-game .lyrics{display:none} /* choices matter more than karaoke here */
   .choice-grid{gap:6px}
   .choice-grid .ch{padding:5px 12px;font-size:clamp(14px,4.3vh,20px);border-radius:12px;box-shadow:0 3px 0 #0005}
   .lock-count{font-size:14px;margin:0}
