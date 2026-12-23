@@ -1,0 +1,103 @@
+# 2000s club. id|question|wrong choices (optional)
+c-justdance|Just dance. It's gonna be what?
+c-pokerface|What can't he read?
+c-badromance|She wants your love, and she wants your what?
+c-gotta|Fill up my cup! What do they shout?
+c-umbrella|When the sun shines, how will we shine?
+c-wefoundlove|Where did they find love?
+c-giveme|Why give me everything tonight? We might not get what?
+c-tiktok|She'll fight until we see the what?
+c-titanium|You shoot her down, but she won't what?
+c-partyrock|Every day I'm what?
+c-low|Apple Bottom jeans and boots with the what?
+c-summer|What color did the leaves turn?
+c-singleladies|If you liked it, what should you have put on it?
+c-dynamite|We're gonna light it up like what?
+c-hips|All the attraction, the what?
+c-heyya|Shake it like a Polaroid what?
+c-everytime|Every time we kiss, she swears she could what?
+c-yeah|"Baby, let's go," and he followed her to the what?
+c-onemore|One more time, we're gonna what?
+c-crazyinlove|Your love's got her looking so crazy when?
+c-sexyback|What is he bringing back?
+c-dontcha|Don't cha wish your girlfriend was what?
+ac-wheneverwherev|She'll be there, and you'll be what?
+ac-ladymarmalade|Voulez-vous coucher avec moi, ce what?
+ac-hotinherre|It's getting hot in here. What should you take off?
+ac-promiscuous|She's all alone, and it's you that she what?
+ac-gasolina|What does she like?
+ac-cantgetyououto|Your loving is all she thinks what?
+ac-itwasntme|How did she catch him?
+ac-wholetthedogso|Last year at the dance you had a what?
+ac-hotncold|You're in, then you're what?
+ac-thislove|She said goodbye too many times when?
+ac-milkshake|She could teach you, but she'd have to what?
+ac-paparazzi|She's your biggest what?
+ac-getthepartysta|She's coming up, so you'd better get this party what?
+ac-crazy|Does that make him what?
+ac-survivor|She's a survivor. She won't give what?
+ac-itsgonnabeme|Everything he does never seems what?
+ac-sos|Please, someone come and what?
+ac-pondereplay|Mr. DJ, won't you turn the music what?
+ac-dontstopthemus|DJ, let it what?
+ac-maneater|A maneater makes you buy what?
+ac-1thing|This one thing, your soul made me what?
+ac-geturfreakon|She's lasting 20 what?
+ac-lipgloss|Her lip gloss is what?
+ac-glamorous|No money? Take your broke self where?|out;away;back
+ac-familyaffair|Don't need no hateration, no what?
+ac-lovedontcostat|Even if you were broke, her love doesn't cost a what?
+ac-music|Do you like to boogie what?
+ac-getbusy|Let's get it on 'til the early what?
+ac-thongsong|Girl, I know you wanna what?
+ac-ridewitme|Hey, must be the what?
+ac-feelgoodinc|Windmill, windmill for the what?
+ac-girlfriend|I think you need a new what?
+ac-gimmemore|We keep on what?
+ac-comeonoverbaby|You'd better cross the what?
+ac-burninup|Who turned the temperature what?
+ac-losecontrol|Music makes you lose what?
+ac-temperature|He'll shelter you from the what?
+ac-smoothcriminal|Where did he leave the bloodstains?
+ac-neverleaveyou|Make her shine brighter than the what?
+ac-freaklikeme|A freak in the what?
+ac-meu|Baby, tell me if you what?
+ac-beggin|Put your loving hand out... what?
+ac-starsareblind|Even though the stars are what?
+ac-potentialbreak|You're not living 'til you're what?
+ac-allforyou|It's all for you if you make a what?
+ac-romeo|You used to be my who?
+ac-dance|The way you move is a what?
+ac-whosthatgirl|She can't take the what?
+ac-youngfolks|We don't care about the young what?
+ac-ibetyoulookgoo|Where do you look good?
+ac-shutupandletme|Now shut up and let me what?
+ac-damaged|She thought she should let you what?
+ac-oohlala|You're just made for what?
+ac-callonme|He's the same boy he used to what?
+ac-betteroffalone|Do you think you're better off how?
+ac-imnotalone|If I see a light what?
+ac-pokerface|Just like a chick in the what?
+ac-titanium|A stone heart loves bulletproof what?
+ac-low|Shawty was hot like a what?|oven;rocket;stove
+ac-singleladies|Like a ghost, she'll be what?
+ac-dynamite|He's gonna be the last one what?
+ac-heyya|Who doesn't he want to meet?
+ac-onemoretime|Music's got him feeling the what?
+ac-wheneverwherev2|The day you leave, she'll cry a what?
+ac-ladymarmalade2|She'll play these cats out like what?
+ac-promiscuous2|Roses are red, some diamonds are what?
+ac-cantgetyououto2|Who has a dark secret inside?|you;him;her
+ac-itwasntme2|Why should she believe whom?
+ac-wholetthedogso2|Me and my white short what?
+ac-hotncold2|The same energy is now a dead what?
+ac-thislove2|He tried his best to feed her what?
+ac-paparazzi2|We're plastic, but we still have what?
+ac-getthepartysta2|She's your operator. When can you call?
+ac-crazy2|He can die when he's what?
+ac-survivor2|Where won't she hate on you?
+ac-sos2|You got her head over what?|heart;hills;toes
+ac-pondereplay2|The bass runs through your what?
+ac-dontstopthemus2|What's your aura?
+ac-maneater2|When she walks, she walks with what?
+c-toxic|With a taste of your lips, she's on a what?

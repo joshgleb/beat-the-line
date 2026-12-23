@@ -1,0 +1,176 @@
+# 90s pop. id|question|wrong choices (optional; if left out the old ones stay)
+bomt|What is her loneliness doing to her?
+iwitw|Nothing but a heartache, and nothing but a what?
+wannabe|Want to be her lover? Who do you have to get with?
+waterfalls|What should you not go chasing?
+mmmbop|They'll stick around until you lose your what?
+sign|What opened up her eyes?
+barbie|What is life in plastic?
+mhwgo|Near, far... where are you?
+allstar|What should you get on before you go play?|your shoes on;your gear on;your hat on
+vidaloca|She takes you dancing in the what?
+mambo5|Who's the first girl in his life?
+torn|What is she all out of?
+dontspeak|Why doesn't she want you to tell her?|it's over;she knows;it's late
+ironic|What falls on your wedding day?
+tmd|Where does he want to stand with you?
+tubthumping|He gets knocked down, but he does what?
+genie|How do you have to rub her?
+aiwfc|What doesn't Mariah care about under the tree?
+kissme|What should the fireflies do?
+savetonight|Save tonight and fight the break of what?
+mifl|A woman gets to have a little what?
+dontimpress|What kind of scientist doesn't impress her?
+believe|She doesn't think you're strong... what?
+everybody|Rock your body right. Who's back?
+holdon|Hold on for one more what?
+canttouch|Stop! What time is it?
+iceice|He cooks MCs like a pound of what?
+whatislove|Baby don't hurt me, don't hurt me... what?
+everymorning|Where's the halo hanging every morning?
+iris|What does he just want you to know?
+unbreak|Un-break her heart and say you'll what?
+endofroad|They've come to the end of the what?
+groove|Where is the groove?
+vogue|What should you let move to the music?
+alliwannado|What does Sheryl want to have?|a drink;a dance;a nap
+lovefool|Love me, love me... what does she want to hear?
+allthatshewants|All that she wants is another what?
+whatsup|What does she scream at the top of her lungs?
+kissrose|What does he compare you to?
+alylm|He doesn't care who you are, or what?
+bomt-h|What did the boy get her?|dancing;crazy;hooked
+wannabe-h|What does friendship never do?
+waterfalls-h|What should you stick to instead?
+torn-h|Illusion never turned into something what?
+ironic-h|Ten thousand of what, when you need a knife?
+ironic-h2|What did Mr. Play It Safe wait his whole life to take?
+iris-h|You bleed just to know you're what?
+mmmbop-h|Plant a seed, plant a flower, plant a what?
+allstar-m|Hey now, you're a rock star. What do you get on?
+vidaloca-h|Which city did he wake up in?
+mambo5-h|After Monica, who's by his side?
+dontspeak-h|Some memories are mighty what?
+tmd-h|His dream, his wish, his what?
+genie-h|Her hormones race at the speed of what?
+aiwfc-h|What won't Mariah even wish for?
+kissme-h|Where does she want to be led out to?
+savetonight-h|Where's the log?
+mifl-m|Going out in men's shirts and what?
+dontimpress-h|Which movie star doesn't impress Shania?
+believe-h|There's no turning what?
+everybody-m|Oh my God, we're what?
+iceice-h|He drove down A1A Beachfront what?
+whatislove-h|He gives you his love, but what?
+iwitw-m|You are my fire, the one what?
+kissrose-h|When it snows, his eyes become what?
+lovefool-m|After "say that you love me," what does she ask?
+whatsup-h|How many years has she climbed that hill of hope?
+unbreak-m|What sad word should he take back?
+endofroad-m|It's the end of the road, but he can't what?
+barbie-m|Imagination: life is your what?
+sign-h|Life is demanding without what?
+tubthumping-h|Whisky, vodka, lager... and what drink?
+holdon-m|Things can change and go what?
+canttouch-m|How does his music hit him?
+vogue-e|Don't just stand there. Strike a what?
+alliwannado-h|The sun comes up over which boulevard?
+allthatshewants-h|She's the hunter. What are you?
+alylm-h|He hid it so that no one what?
+mhwgo-h|Love can touch us once and last for a what?
+am-wonderwall|You're gonna be the one that does what?
+am-justagirl|How far has she had it up to?
+am-noscrubs|Hanging out the passenger side of his friend's what?|window;house;bike
+am-mrjones|What do they stare at?
+am-fantasy|It's just a sweet, sweet what?
+am-nodiggity|What does he like the way you do?
+am-saymyname|What isn't he calling her anymore?|honey;back;boo
+am-gonnamakeyousw|What should you let the music take?
+am-theboyismine|It's not hard to what?
+am-whoompthereiti|Whoomp! There... what?
+am-rememberthetim|Remember when we fell in what?
+am-gettinjiggywit|Na na na na na, gettin' what?
+am-jump|What will Kris Kross make you do?
+am-stealmysunshin|He missed a million miles of what?
+am-twoprinces|How long do you like to talk?
+am-therhythmofthe|This is the rhythm of the what?
+am-gangstasparadi|We're so blind to what?
+am-spiceupyourlif|Which way do you slam it?|right;down;up
+am-oneweek|What does he laugh at?
+am-weliketoparty|What is the Vengabus doing?
+am-pony|What does Ginuwine want you to ride?
+am-thatsthewaylov|A moth to a flame, burned by the what?
+am-poison|What's it driving him out of?
+am-reallove|Someone to set her heart what?
+am-walkinginmemph|Which street is he walking ten feet above?
+am-summertime|Time to sit back and what?
+am-freedom90|Take these lies and what?
+am-heyjealousy|How do the cops chase them?
+am-youweremeantfo|Dreams last even after you're what?
+am-bailamos|Let the rhythm take you what?
+am-finally|Right in front of her what?
+am-motownphilly|Not too hard, not too what?
+am-iloveyoualways|Near or far, closer what?
+am-howbizarre|Every time he looks around, it's in his what?
+am-whattaman|Whatta mighty good what?
+am-iwantyou|He'd die to find what?
+am-thankyou|The best day of her what?
+am-handinmypocket|Where's one of her hands?
+am-3am|When does she sleep?
+am-fallinginlovew|For he can't help what?
+am-backforth|Back, back, forth and what?
+am-thepower|You could break her heart what?
+am-missing|He misses her like the deserts miss the what?
+am-intergalactic|Intergalactic, planetary, planetary... what?
+am-herecomestheho|Here comes the hotstepper... what?
+am-fastlove|Gotta get up to get what?
+am-iadoremiamor|Dream on, dream what?
+am-enjoythesilenc|All he needs is here in his what?
+am-iwish|A rabbit in a hat with a what?
+am-cestlavie|Say you will, say you what?
+am-informer|A licky boom-boom what?
+am-whenicomearoun|You know where he'll be what?
+am-praiseyou|We've come a long, long way what?
+am-yougottabe|Be cool, be calm, and stay what?
+am-comeundone|Who do you need? Who do you what?
+am-dreamlover|Dreamlover, come and what?
+am-wherehaveallth|Where is her John who?
+am-imeverywoman|How will she do it?
+am-diamondsandpea|A happy boy or a happy what?
+am-righthere|No tears. Where's love?
+am-constantcravin|Constant craving has always what?
+am-movingonup|Moving on up, moving on what?
+am-rayoflight|Quicker than a ray of what?
+am-babyonemoretim|What has the boy done to her?|crazy;waiting;hooked
+am-wannabe|A story from A to what?|B;M;Y
+am-waterfalls|Clear blue and unconditional what?
+am-thesign|What does a person like you bring her?
+am-barbiegirl|Hit the town, fool around, let's go what?
+am-mambono5|One step left and one step what?
+am-ironic|What do you need when you have ten thousand spoons?|fork;straw;napkin
+am-savetonight|Where's the log?
+am-believe|After all is said and what?
+am-everybody|Wanna party? What should you do?|clap;jump;dance
+am-holdon|Break free from the what?
+am-ucanttouchthis|Ring the bell, school's back what?
+am-iceicebaby|What kind of lyrical person is he?
+am-unbreakmyheart|Come and kiss this pain what?
+am-grooveisintheh|Playing Pied Piper, follow what's what?
+am-alliwannado|The bartender looks up from his want what?
+am-allthatshewant|She's a hunter. What are you?
+am-kissfromarose|His power, his pleasure, his what?
+am-vogue|Let your body go with the what?
+am-wonderwall2|What are the roads we have to walk?
+am-justagirl2|Is she making herself what?
+am-mrjones2|Show me some of that Spanish what?
+am-fantasy2|Darling, if you only what?
+am-saymyname2|Why do you feel you've got to what?
+am-gonnamakeyousw2|What is the music to him?
+am-theboyismine2|Time we got this what?
+am-rememberthetim2|They stayed on the phone until when?
+am-gettinjiggywit2|The fever for the flavor of a crowd what?
+am-stealmysunshin2|Big fat Slurpee what?
+am-twoprinces2|Marry him and your father will what?
+am-therhythmofthe2|She won't face the world in what?
+am-gangstasparadi2|What's the gleam in?
+am-oneweek2|What does he have a history of taking off?

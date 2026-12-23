@@ -1,0 +1,112 @@
+# Classic rock. id|question|wrong choices (optional)
+r-bohemian|Scaramouche, will you do the what?
+r-dontstop|A tiger defying the laws of what?
+r-alabama|In Sweet Home Alabama, what are the skies?
+r-hotelca|Check out any time you like, but you can never what?
+r-sweetchild|Her eyes are the bluest what?|seas;oceans;jeans
+r-feeling|It's more than a what?
+r-satisfaction|What can't he get?
+r-rain|The rain comes down on a what?
+r-dreams|Thunder only happens when it's what?
+r-freefallin|He's free... what?
+r-joker|A joker, a smoker, a midnight what?
+r-americanpie|He drove his Chevy to the levee. What was the levee?
+r-tinydancer|What do you count the headlights on?
+r-heyjude|Take a sad song and make it what?
+r-pianoman|Sing us a song, you're the what?
+r-dancingdark|You can't start a fire without a what?
+r-wayward|There'll be peace when you are what?
+r-dreamon|Dream until your dreams come what?
+r-gotyou|You shook him all night what?
+r-brown|You, my what?
+r-proud|What is Proud Mary rolling on?
+r-rockyou|Mud on your face, you big what?
+r-takeiteasy|Standing on a corner in Winslow, where?
+ar-fortunateson|He ain't no fortunate what?|son;man;soul
+ar-crazytrain|He's going off the rails on a crazy what?
+ar-anotheronebite|Out of the doorway, the bullets what?
+ar-theboysareback|Where are the boys back?
+ar-bornintheusa|Where was he born?
+ar-smokeonthewate|Smoke on the water, and a fire where?
+ar-backinblack|What is he back in?
+ar-borntobewild|Fire all of your guns when?
+ar-oldtimerockrol|What does that kind of music soothe?
+ar-badmoonrising|What's it bound to take?
+ar-goyourownway|Call it another lonely what?
+ar-everybreathyou|Every game you what?
+ar-herecomesthesu|Here comes the sun, and it's what?
+ar-underpressure|This is our last what?
+ar-anotherbrickin|We don't need no thought what?
+ar-highwaytohell|Where is the highway going?
+ar-schoolsout|No more pencils, no more what?
+ar-iwontbackdown|There ain't no easy way what?
+ar-takincareofbus|The eight-fifteen goes into the what?
+ar-gimmeshelter|It's just a shot what?
+ar-allalongthewat|What do the businessmen drink?
+ar-wishyouwereher|A green field from a cold steel what?
+ar-allrightnow|Where did he take her home to?
+ar-barracuda|You'd better make up something how?
+ar-sympathyforthe|Pleased to meet you. Hope you guess my what?
+ar-americangirl|Make it last all what?
+ar-wholelottalove|What is he gonna give you?
+ar-gimmeallyourlo|All your hugs and kisses... what?
+ar-surrender|Don't give yourself what?
+ar-comfortablynum|A distant ship's smoke on the what?
+ar-separateways|What won't true love do?
+ar-jukeboxhero|That boy has got to stay on what?
+ar-sweetemotion|You talk about things that nobody what?
+ar-moneyfornothin|What do they have to move?
+ar-borntorun|What were they born to do?
+ar-jump|His back is against the record what?
+ar-anywayyouwanti|Any way you want it, that's the way you what?|get it;like it;love it
+ar-hurtssogood|Sometimes love doesn't feel like it what?
+ar-walkthisway|Seesaw swinging with the boys in the what?
+ar-hardtohandle|What does he want to light?
+ar-ramblinman|Making a living and doing the best he what?
+ar-ainttalkinbout|His love is rotten to the what?
+ar-wherethestreet|Who is he going there with?
+ar-simpleman|Be a simple kind of what?
+ar-dontbringmedow|One more time before he gets off the what?
+ar-rockininthefre|Keep on rockin' in the free what?
+ar-mississippique|She moved better on what?
+ar-tomsawyer|What you say about his company, you say about what?
+ar-meandbobbymcge|Freedom's just another word for nothing left to what?
+ar-blackholesun|Come and wash away the what?
+ar-youaintseennot|He took what he could what?
+ar-blackbetty|Whoa, Black Betty... what?
+ar-reelinintheyea|Are you gathering up the what?
+ar-rebelyell|She cried more, more, what?
+ar-justwhatineede|It's not the perfume that you what?
+ar-nightmoves|Working on our night what?
+ar-thereaper|They were here, but now they're what?|home;free;lost
+ar-heartofgold|He's been a miner for a heart of what?
+ar-thechain|What would they never break?
+ar-rhiannon|What took the woman?
+ar-bangagong|Get it on, bang a what?
+ar-babaoriley|It's only teenage what?
+ar-sweethomealaba|Who do they love in Birmingham?
+ar-hotelcaliforni|Some dance to remember, some dance to what?
+ar-morethanafeeli|He closed his eyes, and she slipped what?
+ar-satisfaction|How white his shirts could what?
+ar-freefallin|Where do the vampires walk?
+ar-heyjude|Where's the movement you need?
+ar-pianoman|What do the businessmen slowly get?
+ar-dreamon|It went by like dusk to what?
+ar-youshookmealln|Working double time on the seduction what?
+ar-browneyedgirl|Who's with him along the waterfall?
+ar-fortunateson2|He ain't no military son, what?
+ar-crazytrain2|Maybe it's not too what?
+ar-anotheronebite2|Are you happy, are you what?
+ar-theboysareback2|Friday night, they'll be dressed to what?
+ar-bornintheusa2|He went down to see his V.A. what?
+ar-smokeonthewate2|Which town did they all come out to?
+ar-backinblack2|Number one with a bullet, he's a power what?
+ar-oldtimerockrol2|What dance won't he go hear them play?
+ar-badmoonrising2|What kind of nasty thing are we in for?
+ar-everybreathyou2|He feels so cold and longs for your what?
+ar-herecomesthesu2|What is the ice slowly doing?
+ar-anotherbrickin2|No meat, no what?
+ar-highwaytohell2|No stop signs, no speed what?
+ar-schoolsout2|They can't even think of a word that what?
+ar-iwontbackdown2|What does he stand?
+ar-takincareofbus2|If it were as easy as what?

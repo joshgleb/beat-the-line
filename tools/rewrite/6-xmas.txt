@@ -1,0 +1,108 @@
+# Christmas. id|question|wrong choices (optional)
+x-aiwfc|Mariah won't make a list and send it to whom?
+x-last|The very next day, what did you do with his heart?
+x-jbrock|What do you go gliding in?
+x-rockin|Later, we'll have some pumpkin what?
+x-feliz|Merry Christmas from the bottom of his what?
+x-beginning|Where's the holly that's the prettiest sight?
+x-letitsnow|How he'll hate going out in the what?
+x-holly|It's the best time of the what?
+x-rudolph|What wouldn't they let Rudolph join in?
+x-frosty|"Don't you cry, I'll be back again" when?
+x-santacoming|He's making a list and checking it how many times?
+x-sleighride|We're riding in a wonderland of what?
+x-whitexmas|Where do children listen for sleigh bells?
+x-mistletoe|Chestnuts roasting like a hot what?
+x-santatell|Santa, tell her if you're really what?
+x-wonderful|We're here tonight, and that's what?
+x-grinch|What does Mr. Grinch have garlic in?
+x-xmassong|Tiny tots with their eyes aglow will find it hard to what?
+x-merrylittle|Let your heart be what?
+x-wonderland|Build a snowman and pretend he's Parson who?
+x-blue|It won't be the same if you're not here with whom?
+x-mostwonderful|Parties for hosting, marshmallows for what?
+x-underneath|Snow is falling as the carolers what?
+x-happyxmas|So this is Christmas. What have you what?
+x-christmastree|What kind of Christmas tree is in her heart?
+x-babycome|The snow's coming down. She's watching it what?
+x-herecomes|Here comes Santa Claus, right down Santa Claus what?
+x-jinglebells|What fun it is to ride in a one-horse open what?
+ax-stepintochrist|Eat, drink and be what?
+ax-thischristmas|How is the fireside blazing?
+ax-santababy|When should Santa hurry down the chimney?
+ax-merrychristmas|Toast and pray for December what?
+ax-babyitscoldout|She'd really better what?
+ax-littlesaintnic|Christmas comes this time each what?
+ax-runrudolphrun|What road can Rudolph take?
+ax-uponthehouseto|Up on the house top: click, click, what?
+ax-homefortheholi|You can't beat home, sweet what?
+ax-isawmommykissi|What a laugh, if Daddy had only what?
+ax-dotheyknowitsc|Throw your arms around the what?
+ax-doyouhearwhati|A voice as big as the what?
+ax-thetwelvedayso|A partridge in a pear what?
+ax-silverbells|Soon it will be Christmas what?
+ax-melekalikimaka|Here, Christmas will be green and what?
+ax-iwantahippopot|Only a hippopotamus will what?
+ax-marydidyouknow|Mary, did you know that your baby what?
+ax-grandmagotruno|When was Grandma walking home?
+ax-illbehomeforch|He'll be home, if only in his what?
+ax-myonlywish|Underneath her Christmas what?
+ax-pleasecomehome|What will the choirs be singing?
+ax-whatchristmasm|That's what Christmas means to me, my what?
+ax-likeitschristm|She can't deny what she's feeling where?
+ax-officiallychri|She's officially what?
+ax-cozylittlechri|No diamonds, no sparkly what?
+ax-santacantyouhe|She doesn't need a what?
+ax-youmakeitfeell|What's the gingerbread made with?
+ax-somedayatchris|Someday, in a world where people are what?
+ax-underthemistle|You're walking towards me when?
+ax-myfavoritethin|Snowflakes that stay on my nose and what?
+ax-merrychristmas2|How do you surely treat him?
+ax-christmaswrapp|Couldn't miss this one this what?
+ax-snowman|You are her home for all what?
+ax-onemoresleep|Three more wishes, she can barely what?
+ax-grownupchristm|No more lives torn what?
+ax-themanwiththeb|Christmas is coming what?
+ax-santadoesntkno|Kiss all your tears away... what?
+ax-christmasallov|Underneath the mistletoe we what?
+ax-maybethischris|Falling on the city and the good souls where?
+ax-1wish|Where are they making angels?
+ax-wewishyoutheme|And the happiest new what?
+ax-thefirstnoel|Born is the King of where?
+ax-oholynight|Fall on your knees, hear the angel what?
+ax-takemehome|Not so we can make what?
+ax-merrychristmas22|A toast to me and you... what?
+ax-christmastimei|Sleigh bells in the what?
+ax-river|She wishes she had a river she could skate away what?
+ax-8daysofchristm|Doesn't it feel like Christmas? It feels what?
+ax-silentnight|Sleep in heavenly what?
+ax-harktheheralda|Where is Christ born?
+ax-whitewinterhym|Scarves of red tied around their what?
+ax-christmasdontb|He wants a plane that loops the what?
+ax-wintersong|Love and happiness surround whom?
+ax-christmaslight|May all your troubles soon be what?
+ax-auldlangsyne|We'll take a cup of kindness what?
+ax-takemehomeforc|Show her around your what?
+ax-wrappedinred|She's not afraid to what?
+ax-winterthings|Pretend we're at the North what?
+ax-christmaseve|Where is the sleigh flying?
+ax-ineedyouchrist|Seasons change, come and what?
+ax-snow|She just wants to be where the love what?
+ax-feelslikechris|Ho, ho, ho, where's the what?
+ax-lastchristmas|He thought you were someone to rely what?
+ax-herecomessanta|Sleigh bells jingle jangle. Oh, what a beautiful what?
+ax-stepintochrist2|Take care in all you do next what?
+ax-thischristmas2|Your eyes outshine the town, they what?
+ax-santababy2|Where does she want the decorations from?
+ax-merrychristmas222|Together where we all what?
+ax-littlesaintnic2|Why does he wear goggles? The snow really what?
+ax-uponthehouseto2|A whistle, a ball and a whip that what?
+ax-homefortheholi2|Take a bus, take a train, hop an what?
+ax-isawmommykissi2|Who is he gonna tell?
+ax-dotheyknowitsc2|Raise your glass for whom?
+ax-doyouhearwhati2|A child shivers in the what?
+ax-silverbells2|Shoppers rush home with their what?
+ax-iwantahippopot2|What does her teacher say a hippo is?
+ax-marydidyouknow2|The lame will leap, and the dumb will what?
+ax-grandmagotruno2|Who was Grandpa playing cards with?
+ax-illbehomeforch2|It's a long road what?

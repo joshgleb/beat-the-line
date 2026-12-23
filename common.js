@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "29"; // keep in step with sw.js (btl-v29)
+const APP_VERSION = "30"; // keep in step with sw.js (btl-v30)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -25,26 +25,35 @@ window.BTL = (() => {
 
   // ---------- judging a spoken or typed answer ----------
   const STOP = new Set(["the", "a", "an", "my", "your", "in", "on", "of", "to", "uh", "um", "its"]);
-  const words = s => norm(s).trim().split(" ").filter(w => w && !STOP.has(w));
+  // Numbers count whether typed as digits or words: "25" = "twenty-five", "1999" = "nineteen ninety-nine".
+  const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+  const TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+  const say = n => n < 20 ? ONES[n] : n < 100 ? TENS[n / 10 | 0] + (n % 10 ? " " + ONES[n % 10] : "") :
+    n % 1000 === 0 && n < 10000 ? ONES[n / 1000] + " thousand" : n >= 1100 && n < 2100 && n % 100 ? say(n / 100 | 0) + " " + say(n % 100) : String(n);
+  const words = s => norm(s).trim().split(" ").flatMap(w => /^\d{1,4}$/.test(w) ? say(+w).split(" ") : [w]).filter(w => w && !STOP.has(w));
   function lev(a, b) {
     const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
     for (let j = 1; j <= n; j++) d[0][j] = j;
     for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); // swapped letters
+    }
     return d[m][n];
   }
   // Spelling shouldn't cost anyone a point: about one slip per 3-4 letters, plus spellings that sound the same.
   const tol = n => n <= 3 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : 3;
   const sound = w => w.replace(/ph/g, "f").replace(/(.)\1+/g, "$1").replace(/[ckq]+/g, "k").replace(/[sz]+/g, "s").replace(/[gj]/g, "j")
     .replace(/(?!^)[aeiouyhw]+/g, "");
-  const close = (g, t) => g === t || lev(g, t) <= tol(t.length) ||
+  const close = (g, t) => g === t || lev(g, t) <= tol(t.length) || lev(g.replace(/ng$/, "n"), t) <= tol(t.length) ||
     (t.length >= 4 && sound(g) === sound(t)) || (t.length >= 7 && lev(sound(g), sound(t)) <= 1);
   // Right if every important word of the answer is in the guess (small typos and
   // sound-alikes allowed; extra words are fine, so singing the whole line counts).
   function judge(guess, song) {
-    const g = words(guess);
-    if (!g.length) return false;
-    const gJoined = g.join(""), rights = [song.a, ...(song.alt || [])];
+    const g = words(guess), rights = [song.a, ...(song.alt || [])];
+    // Answers that are only little words ("in", "on", "to") must be typed as they are.
+    if (!g.length) return !!norm(guess).trim() && rights.some(ans => !words(ans).length && norm(guess) === norm(ans));
+    const gJoined = g.join("");
     const ok = rights.some(ans => {
       const t = words(ans);
       if (!t.length) return norm(guess) === norm(ans);
@@ -100,7 +109,7 @@ window.BTL = (() => {
   function contextHits(lines, song, hits) {
     if (!hits || hits.length < 2 || !lines) return hits;
     const ans = new Set(norm([song.a, ...(song.alt || [])].join(" ")).trim().split(" "));
-    const q = [...new Set(norm(song.q.replace(/^\(.*?\)/, "")).trim().split(" ").filter(w => w.length > 2 && !CTX_STOP.has(w) && !ans.has(w)))];
+    const q = [...new Set(norm((song.lq || song.q).replace(/^\(.*?\)/, "")).trim().split(" ").filter(w => w.length > 2 && !CTX_STOP.has(w) && !ans.has(w)))];
     if (!q.length) return hits;
     // The answer's own line counts double, the line before once (questions often quote the set-up line).
     const score = h => { const own = norm(lines[h.i]?.text || ""), prev = norm(lines[h.i - 1]?.text || ""); return q.reduce((n, w) => n + (own.includes(" " + w + " ") ? 2 : prev.includes(" " + w + " ") ? 1 : 0), 0); };

@@ -1,0 +1,109 @@
+# 80s. id|question|wrong choices (optional)
+e-prayer|"Take my hand, we'll make it," and then what?|promise;pray;try
+e-believin|Hold on to that what?
+e-wannadance|She wants to dance with somebody who what?
+e-girlsfun|What do girls just want?
+e-africa|Where does he bless the rains?|Kenya;the valley;Brazil
+e-takeonme|When will he be gone?|three;so;a week
+e-billiejean|What is Billie Jean not?
+e-tiger|It's the thrill of the what?
+e-wakeme|Don't leave him hanging on like a what?
+e-rule|Nothing ever lasts how long?
+e-rick|Never gonna run around and what?
+e-eileen|At this moment, what does Eileen mean?
+e-eclipse|Now she's only falling what?
+e-footloose|What do you kick off?
+e-jett|Where does the dime go?
+e-summer69|Those were the best days of his what?
+e-sugar|Pour some sugar on me, in the name of what?
+e-likeavirgin|Touched for the very what?
+e-jessie|Whose girl does he want?
+e-walklike|What do the kids in the marketplace say?
+e-material|She's a material what?
+e-heaven|Where is heaven?
+e-hungry|What is he hungry like?
+e-hip2bsquare|It's hip to be what?
+ae-carelesswhispe|Who should he never have cheated?
+ae-sweetdreams|He travels the world and the seven what?
+ae-dontyouwantme|Don't you want me... what?
+ae-superfreak|Where would you read about this girl?
+ae-loveisabattlef|No one can tell us we're what?
+ae-karmachameleon|Red, gold and what color?
+ae-downunder|Where women glow and men do what?
+ae-loveshack|Bang, bang on the door... what?
+ae-manicmonday|What day does she wish it was?
+ae-taintedlove|Once he ran to you. Now he'll run from whom?
+ae-whendovescry|How can you just leave him what?
+ae-workingforthew|Where should you begin?
+ae-8675309jenny|What should Jenny never change?|name;mind;address
+ae-videokilledthe|When pictures came, what did they break?
+ae-webuiltthiscit|What's the city built on?|soul;stone;love
+ae-dontworrybehap|Here's a little song he did what?
+ae-youspinmeround|You spin him right round, like a what?
+ae-likeaprayer|Down on her knees, where does she want to take you?
+ae-letsgocrazy|Are we gonna let the elevator bring us what?
+ae-myprerogative|He doesn't need permission. He makes his own what?
+ae-icantgoforthat|I can't go for that. No... what?
+ae-callme|When can you call her?
+ae-faith|Before this river becomes an what?
+ae-nothingcompare|She goes out every night and sleeps all what?|week;morning;afternoon
+ae-sunglassesatni|When does he wear his sunglasses?
+ae-jackdiane|Oh yeah, life goes what?
+ae-littleredcorve|Baby, you're much too what?
+ae-venus|She's your Venus, she's your what?
+ae-whipit|Go forward, move what?|along;faster;on
+ae-electricavenue|And then we'll take it what?
+ae-centerfold|His blood runs cold. What happened to his memory?
+ae-1999|Tonight he's gonna party like it's what?
+ae-raspberryberet|Where would you find a hat like hers?
+ae-addictedtolove|What are you addicted to?
+ae-iwanttoknowwha|He knows you can what?
+ae-imsoexcited|She's about to lose control, and she thinks she what?
+ae-withorwithouty|And you give yourself what?
+ae-voicescarry|Hush, keep it down now. Voices what?
+ae-dancingwithmys|If he had the chance, he'd ask the world to what?
+ae-alwayssomethin|How can he forget you... what?
+ae-youmightthink|All he wants is whom?
+ae-theneverending|Rhymes that keep their what?
+ae-rockthistown|Rock it inside what?
+ae-ourhouse|Where's their house?
+ae-everybodyhavef|Everybody Wang Chung when?
+ae-alloutoflove|He's so lost without whom?
+ae-shout|These are the things I can do what?
+ae-sheblindedmewi|As deep as any what?
+ae-bettedaviseyes|She knows what it takes to make a pro do what?
+ae-keeponlovingyo|He meant every word he what?|wrote;sang;promised
+ae-iwantcandy|He's so fine, he can't be what?
+ae-onethingleadst|You tell me something wrong, and I listen too what?
+ae-holdingbackthe|Thinking of the fear he's had so what?
+ae-missingyou|How much isn't he missing you?
+ae-letshearitfort|Let's hear it for my what?
+ae-ownerofalonely|Better than the owner of a broken what?
+ae-holdonloosely|A whole lot of space to breathe what?
+ae-iwantanewdrug|He wants one that won't make him what?
+ae-talkinginyours|He hears the secrets that you what?
+ae-hardenmyheart|What is she going to swallow?
+ae-ifyouleave|He won't let go at any what?
+ae-dontstopbeliev|Where's the singer?|bar;club;crowd
+ae-iwannadancewit|She's been in love and lost her what?
+ae-africa|When do the wild dogs cry out?|dawn;noon;dusk
+ae-nevergonnagive|Don't tell him you're too blind to what?
+ae-footloose|Kick off the Sunday what?|best;boots;clothes
+ae-summerof69|Ain't no use in what?
+ae-jessiesgirl|Where can he find a woman like what?
+ae-materialgirl|What do the boys she likes save?
+ae-heavenisaplace|Where are the stars they spin with?
+ae-hungrylikethew|Straddle the line in discord and what?
+ae-carelesswhispe2|To the heart and mind, ignorance is what?
+ae-dontyouwantme2|Five years together were such good what?|friends;memories;nights
+ae-loveisabattlef2|You beg me to go, then make me do what?
+ae-downunder2|What did the man in Brussels give him?|toast;meat pie;biscuit
+ae-loveshack2|Bring your jukebox what?|records;dollars;quarters
+ae-manicmonday2|What does she have to catch early?
+ae-taintedlove2|He'll pack his things and what?
+ae-whendovescry2|An ocean of violets in what?
+ae-8675309jenny2|Where did he find Jenny's number?
+ae-videokilledthe2|What gets the blame?
+ae-webuiltthiscit2|Too many runaways eating up the what?
+ae-dontworrybehap2|Rent's late. What might the landlord do?
+ae-likeaprayer2|In the midnight hour, what can she feel?

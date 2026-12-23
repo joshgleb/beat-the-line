@@ -1,0 +1,105 @@
+# TV & movies. id|question|wrong choices (optional)
+s-friends|(Friends) You're always stuck in second what?
+s-ghost|(Ghostbusters) What ain't he afraid of?
+s-danger|(Top Gun) Where's the highway to?
+s-stayin|(Saturday Night Fever) Brother or mother, you're what?
+s-timeofmylife|(Dirty Dancing) He's had the time of his what?
+s-flashdance|(Flashdance) Take your passion and make it what?
+s-shallow|(A Star Is Born) We're far from the what?
+s-powerlove|(Back to the Future) That's the power of what?
+s-mammamia|(Mamma Mia!) Mamma mia, here I go what?
+s-skyfall|(James Bond) When it crumbles, how will we stand?
+s-cheers|(Cheers) You want to go where everybody knows your what?
+s-greatest|(The Greatest American Hero) What's he walking on?
+s-grease|(Grease) You're the one that I want, ooh ooh ooh... what?
+s-kissgirl|(Footloose) Everybody cut what?
+s-eye|(Rocky) Gonna fly when?
+s-happy|(Despicable Me 2) Clap along if you feel happiness is the what?
+s-greatestshow|(The Greatest Showman) Everything you ever want, everything you ever what?
+s-stand|(Stand by Me) Darling, darling... what?
+s-mrsrobinson|(The Graduate) Here's to you, Mrs. who?
+s-ilikeit|(The Breakfast Club) Don't you what?
+s-circleoflife|(The Bodyguard) And I will always what?
+s-oh|(Pretty Woman) Pretty woman, don't make me what?
+as-idontwanttomis|He doesn't wanna close his eyes or fall what?
+as-athousandyears|She'll love you for a thousand what?
+as-9to5|It's all taking and no what?
+as-stuckinthemidd|Clowns to the left, jokers to the what?
+as-liveandletdie|You used to say "live and let" what?
+as-unchainedmelod|Time can do so what?
+as-seeyouagain|It's been a long day without you, my what?
+as-imabeliever|He couldn't leave her if he what?
+as-mrbluesky|You had to hide away for so what?
+as-takemybreathaw|My love, take my breath what?
+as-fame|What is she gonna learn how to do?
+as-independentwom|Throw your hands up at whom?
+as-runningupthath|Who would she make a deal with?
+as-nothingsgonnas|We'll still have each what?
+as-kokomo|Bermuda, Bahama, come on, pretty what?
+as-holdingoutfora|He's gotta be strong, and he's gotta be what?
+as-hungryeyes|He's got you in his what?
+as-labamba|Para bailar la what?
+as-maniac|She's dancing like she's never danced when?
+as-bittersweetsym|He's here in his what?
+as-youngandbeauti|Will you love her when she's no longer young and what?
+as-whatwasimadefo|What doesn't she know how to do?
+as-whereismymind|Way out in the water, see it what?
+as-stay|You only hear what you want what?
+as-madworld|The dreams where he's dying are the best he's ever what?
+as-sunflower|Or you'll be left in the what?
+as-aharddaysnight|He's been working like a what?
+as-lovemelikeyoud|What are you waiting what?
+as-inyoureyes|Without a noise, without his what?
+as-streetsofphila|Who couldn't recognize him?
+as-writingsonthew|When you're not here, he's what?
+as-bangbang|Bang bang, that awful what?
+as-sonofapreacher|The only boy who could ever what?
+as-liftmeup|Keep her in the warmth of your what?
+as-notimetodie|Are you death or what?
+as-thegooniesrgoo|It's good enough for whom?
+as-stelmosfire|Where the eagle's flying higher and what?
+as-gloryoflove|He'll be the hero you're dreaming what?
+as-againstallodds|All he can do is watch you what?
+as-earnedit|He hates when the moment's what?
+as-loseyourself|You own it. Never let it what?
+as-fightthepower|Fight the powers that what?
+as-fallingslowly|Point this sinking boat where?
+as-again|She'll never fall in love with you when?
+as-saveme|From the ranks of the what?
+as-yellowflickerb|The start of how it all what?
+as-newslang|The rest of our lives would've fared what?
+as-tryagain|Dust yourself off and do what?
+as-girlyoullbeawo|Soon you'll need a what?
+as-thehardertheyc|The harder they fall, one and what?
+as-prettyinpink|Pretty in pink, isn't whom?
+as-theotherside|The grass ain't always greener on the other what?
+as-idontwannalive|What is happening to whom?
+as-yourethebest|Nothing's gonna ever keep you what?
+as-petsematary|He doesn't want to live his life when?
+as-kiss|You don't have to be cool to rule his what?
+as-mysteryoflove|Blessed be the mystery of what?
+as-playgroundlove|You're his favorite what?
+as-ghostbusters|Don't get caught alone, oh... what?
+as-dangerzone|Get it on the red line what?
+as-stayinalive|What does he have the wings of heaven on?
+as-thetimeofmylif|We seem to understand the what?
+as-thepoweroflove|You don't need money, don't take what?
+as-mammamia|Angry and sad about things that you what?
+as-standbyme|What could the mountains crumble into?
+as-mrsrobinson|They want to know about you for their what?
+as-iwillalwayslov|Who is she taking with her?
+as-idontwanttomis2|How long could he stay lost in this moment?
+as-athousandyears2|Every breath, every hour has come to what?
+as-9to52|You're just a step on the boss man's what?
+as-stuckinthemidd2|Is it cool to go to sleep on the what?
+as-liveandletdie2|You gotta give the other fellow what?
+as-unchainedmelod2|To the open arms of the what?
+as-seeyouagain2|Let the light guide your what?
+as-imabeliever2|He thought love was a giving what?
+as-mrbluesky2|Hey, you with the pretty what?
+as-fame2|She can ride your heart 'til it what?
+as-independentwom2|She worked hard to get what she what?
+as-kokomo2|Afternoon delight, cocktails and moonlit what?
+as-holdingoutfora2|Late at night, she tosses and she what?
+as-hungryeyes2|He wants to show you what love's all what?
+as-maniac2|She never stops, with her head against the what?
