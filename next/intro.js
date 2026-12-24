@@ -23,6 +23,12 @@
     + '<svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 
   let el = null, muteBtn = null, running = false, synced = false, anims = [], ref = null, done = 0, ours = false;
+  // Memory: on an iPhone each picture on screen (and each element mid-animation) is a full-size bitmap, and every sound the page
+  // makes goes through one helper process that iOS shuts down when memory runs short. With all 12 cuts held in the page for the
+  // whole intro (about 600 MB at 3 pixels per point) the music died right at the hand-off, whichever player made it. So each
+  // cut joins the page just before its beat and leaves right after it; the words and the flash leave once they're done.
+  let parts = [], partT = 0, tGo = 0;
+  const LEAD = 500, TAIL = 150; // ms
   // the tap screen: load (getting the music) · ready · silent (sound off, or no music) · starting (tapped, waiting for the music) · retry
   let state = "load", prep = 0, tries = 0, slowT = 0, want = false, wantT = 0;
   const START_LIMIT = 10000, READY_LIMIT = 15000; // ms: waiting for the music after the tap; for it to be ready before
@@ -50,6 +56,12 @@
       ${cuts}<div class="i-logo">${LOGO}<p class="tag">You know the song. Prove it.</p></div><div class="i-flash"></div>
       <div class="i-wait">${LOGO}<button class="i-pill" type="button">Tap to start</button><span class="i-note" aria-live="polite"></span><button class="i-alt" type="button" hidden>Start without sound</button></div>
       <button class="i-skip" type="button">Skip intro</button>`;
+    el.querySelectorAll(".i-cpt").forEach(i => i.decode?.().catch(() => {}));
+    const B = BEAT * 1000, logo = el.querySelector(".i-logo"), wait = el.querySelector(".i-wait");
+    const later = (n, from, to, before) => { n.remove(); return { n, from, to, before }; }; // held back until just before its moment
+    parts = [...el.querySelectorAll(".i-word")].map((n, k) => ({ n, from: k * B, to: (k + 1) * B }))
+      .concat([...el.querySelectorAll(".i-cut")].map((n, k) => later(n, (4 + k) * B, (5 + k) * B, logo)))
+      .concat([later(el.querySelector(".i-flash"), 16 * B, 16 * B + 280, wait)]);
     document.body.appendChild(el); document.body.classList.add("intro-on");
     for (const v of [el, document.body]) v.style.setProperty("--b", (BEAT * 1000).toFixed(2) + "ms");
     const w = el.querySelector(".i-wait"); w.addEventListener("click", tap); setTimeout(() => el?.querySelector(".i-pill")?.focus?.({ preventScroll: true }), 50);
@@ -59,7 +71,6 @@
     // and decode them during the tap screen, so the first frames after the tap don't stall (the pictures must keep time)
     const up = matchMedia("(orientation:portrait)").matches;
     CUTS.forEach(id => { const a = art(id), i = new Image(); i.src = up ? a[3] : a[2]; i.decode?.().catch(() => {}); });
-    el.querySelectorAll(".i-cpt").forEach(i => i.decode?.().catch(() => {}));
     if (!muteBtn) {
       muteBtn = document.createElement("button"); muteBtn.className = "i-mute"; muteBtn.type = "button"; muteBtn.innerHTML = ICON;
       muteBtn.addEventListener("click", toggleMute); document.body.appendChild(muteBtn);
@@ -82,6 +93,8 @@
     if (!ctx && AC) {
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} // an iPhone on silent still plays it, like a song
       ctx = new AC(); gain = ctx.createGain(); gain.connect(ctx.destination);
+      // the phone interrupted the sound (another app, a call, or memory running short): say so in the log, and pick it up again
+      ctx.onstatechange = () => { log("sound " + ctx.state); if (ours && ctx.state !== "running" && ctx.state !== "closed") setTimeout(revive, 300); };
     }
     return ctx;
   }
@@ -174,19 +187,25 @@
     if (!el && muteBtn) muteBtn.hidden = true;
     log(now ? "music stopped" : "music fades out");
   }
+  function revive() { if (ours && ctx && ctx.state !== "running" && ctx.state !== "closed") Promise.resolve(ctx.resume?.()).catch(() => {}); }
+  // an iPhone may only allow it from a tap: the next tap anywhere brings the music back
+  for (const ev of ["pointerdown", "touchend"]) document.addEventListener(ev, revive, { capture: true, passive: true });
   const setup = () => ["home", "lobby"].includes(document.body.dataset.screen || "home");
   window.BTL_INTRO_BUSY = () => !!el || (ours && setup()); // the opening, or its music playing on: no reload for an update now
   document.addEventListener("visibilitychange", () => { if (!document.hidden && ours && ctx && ctx.state !== "running") ctx.resume?.().catch?.(() => {}); });
 
   // ---------- what the music did, on screen with ?debug=1 (for a phone screenshot) ----------
-  const T0 = performance.now(), LOG = []; let dbg = null;
+  // kept for this tab, so if the phone ever reloads the page by itself (it does when memory runs out) the lines before it still show
+  const T0 = performance.now(), LOG_KEY = "btl-intro-log", LOG = (() => { try { return JSON.parse(sessionStorage.getItem(LOG_KEY)) || []; } catch { return []; } })(); let dbg = null;
   function log(t) {
     LOG.push(((performance.now() - T0) / 1000).toFixed(1).padStart(5) + "  " + t); if (LOG.length > 22) LOG.shift();
+    try { sessionStorage.setItem(LOG_KEY, JSON.stringify(LOG)); } catch {}
     if (!params.has("debug")) return;
     if (!dbg) { dbg = document.createElement("pre"); dbg.className = "i-debug"; document.body.appendChild(dbg); }
     dbg.textContent = LOG.join("\n");
   }
   window.BTL_INTRO_LOG = LOG; window.BTL_LOG = log; // the game's Apple player writes here too (apple.js)
+  if (params.has("debug")) log(`— page opened (${performance.getEntriesByType?.("navigation")?.[0]?.type || "?"}), version ${typeof APP_VERSION === "undefined" ? "?" : APP_VERSION}`);
   window.BTL_INTRO_STATE = () => ({ playing: ours, gain: gain ? +gain.gain.value.toFixed(3) : null, pos: ctx && ours ? ctx.currentTime - t0ctx - lat : null, ctx: ctx?.state || null });
 
   // ---------- the intro itself ----------
@@ -206,6 +225,22 @@
     Promise.all(anims.map(a => a.ready)).then(() => { if (running) { const t = performance.now() - t0; anims.forEach(a => { a.currentTime = t; }); } }).catch(() => {});
     clearTimeout(done); done = setTimeout(finish, BEAT * 19000 + 1400 + Math.max(0, t0 - performance.now()));
     clearInterval(followT); if (withMusic) followT = setInterval(follow, 200);
+    tGo = t0; clearInterval(partT); partT = setInterval(stage, 100); stage();
+  }
+  const clock = () => (ref && ref.currentTime != null ? ref.currentTime : performance.now() - tGo); // ms into the intro, on the beat
+  function stage() { // only what's on screen now, or about to be, is in the page
+    if (!el) return;
+    const t = clock();
+    for (const p of parts) {
+      if (p.gone) continue;
+      if (t >= p.to + TAIL) { // done: out of the page, and out of the beat-keeping
+        if (p.n.isConnected) { anims = anims.filter(a => !p.n.contains(a.effect?.target)); p.n.remove(); }
+        p.gone = true;
+      } else if (!p.n.isConnected && t >= p.from - LEAD) { // its moment is coming: in, already at the right point of its animation
+        el.insertBefore(p.n, p.before);
+        const as = p.n.getAnimations({ subtree: true }), now = clock(); as.forEach(a => { a.currentTime = now; }); anims.push(...as);
+      }
+    }
   }
   let followT = 0;
   function follow() { // keep the pictures on the beat with the audio clock (it can stall for a moment on a busy phone)
@@ -224,7 +259,7 @@
     } else { L.style.setProperty("--sc", ".85"); L.style.setProperty("--end", "0"); }
   }
   function finish() {
-    clearTimeout(done); clearInterval(followT); clearTimeout(wantT); running = false; want = false; prep++; markSeen(); // skipped on the tap screen counts too
+    clearTimeout(done); clearInterval(followT); clearInterval(partT); parts = []; clearTimeout(wantT); running = false; want = false; prep++; markSeen(); // skipped on the tap screen counts too
     el?.remove(); el = null; anims = []; ref = null;
     document.body.classList.remove("intro-go", "intro-on");
     log(`intro done: ${ours ? "music plays on" : "no music"}`);
