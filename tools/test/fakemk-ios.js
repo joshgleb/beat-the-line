@@ -5,7 +5,7 @@ const now=()=>playing?base+(performance.now()-since)/1000*window.__rate:base;win
 window.__log=[];const log=s=>window.__log.push(Math.round(performance.now())+' '+s);
 const inst={get isAuthorized(){return authorized},storefrontId:'us',volume:1,get isPlaying(){return playing},get playbackState(){return state},get currentPlaybackTime(){return now()},
 authorize(){authorized=true;window.__authorized=(window.__authorized||0)+1;return Promise.resolve('tok')},
-setQueue(o){log('setQueue '+o.song+' startTime='+o.startTime);playing=false;base=0;state=1;blocks=M.block;window.__queued=false;return new Promise(r=>setTimeout(()=>{state=3;window.__queued=true;log('queued');r()},M.slowQueue))},
+setQueue(o){log('setQueue '+o.song+' startTime='+o.startTime);window.__loaded={videoId:o.song,startTime:o.startTime};(window.__queues=window.__queues||[]).push(o.song);playing=false;base=0;state=1;blocks=M.block;window.__queued=false;return new Promise(r=>setTimeout(()=>{state=3;window.__queued=true;log('queued');r()},M.slowQueue))},
 play(){window.__plays=(window.__plays||0)+1;log('play() state='+state+' blocks='+blocks);
   if(!window.__queued){log('play while queue loading: ignored');return Promise.reject(new Error('not ready'))}
   if(blocks>0||performance.now()-lastTap>1000){if(blocks>0)blocks--;state=3;log('BLOCKED (no tap within 1s)');return Promise.reject(new DOMException('blocked','NotAllowedError'))}

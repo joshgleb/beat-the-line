@@ -28,9 +28,10 @@ const probe = pg => pg.evaluate(() => {
     mk: { queued: !!window.__queued, plays: window.__plays || 0 } };
 });
 const waitNote = (pg, t, ms = 6000) => pg.waitForFunction(t => document.querySelector('.i-note')?.textContent.includes(t), t, { timeout: ms }).then(() => true, () => false);
-async function timeline(pg, at, shots = {}) { // samples after the tap, in ms
-  const t0 = Date.now(); const res = {};
+async function timeline(pg, at, shots = {}) { // samples after the music starts, in ms (on a busy computer the sound can start late: the pictures wait for it)
   await pg.click('.i-wait');
+  const pos = await pg.waitForFunction(() => { const p = window.BTL_INTRO_STATE?.().pos; return p != null && p >= 0 && p; }, null, { timeout: 6000 }).then(h => h.jsonValue(), () => 0);
+  const t0 = Date.now() - pos * 1000; const res = {};
   for (const t of at) { const w = t - (Date.now() - t0); if (w > 0) await pg.waitForTimeout(w); res[t] = await probe(pg); if (shots[t]) await pg.shot(shots[t]); }
   return res;
 }

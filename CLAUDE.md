@@ -35,6 +35,7 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
   4. Push both branches.
   5. Check that `/beat-the-line/sw.js` serves the new version, and run `tools/test/run.sh live`.
 - **After every release,** post the links (live and beta, or preview and preview beta) with the version number.
+- **Before every release (preview or live):** run `tools/test/checkall.sh` and fix every FAIL first. It plays the whole party, start to finish, in every mode and category. The owner has had to report the same problems more than once (songs not starting, the victory song, the opening's music, the join steps). Nothing ships until those checks pass.
 - **Before every commit:** `! grep -rlE "AIza[S]y|BEGIN [P]RIVATE" . --exclude-dir=.git` (the brackets keep this file from matching itself). Keys never go in this repo; the YouTube key and the Apple signing key stay outside it.
 
 ## Rules that don't change
