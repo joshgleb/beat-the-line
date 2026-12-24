@@ -1075,5 +1075,5 @@ window.TV = (() => {
     }
   }
 
-  return { open, setPlayer, get song() { return game?.rounds[game.idx]?.song; } };
+  return { open, setPlayer, get song() { return game?.rounds[game.idx]?.song; }, get round() { return game?.rounds[game.idx]; }, get phase() { return game?.phase || null; } }; // round, phase: read by the tests
 })();
