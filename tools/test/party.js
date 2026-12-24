@@ -18,6 +18,21 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   await ctx.addInitScript(m => { window.__mk = m; }, { slowQueue: 2500, block: 1, playDelay: 900 });
   const page = async (w, h) => { const p = await ctx.newPage(); await p.setViewportSize({ width: w, height: h }); await mocks(p); p.on('pageerror', e => errs.push(e.message)); return p; };
   const tv = await (process.env.UP ? page(430, 932) : page(852, 393));
+  // the TV's picture memory through the whole party, at iPhone resolution (see memcheck.js): a bitmap per element mid-animation
+  await tv.addInitScript(() => {
+    window.__memPeak = { mb: 0 };
+    setInterval(() => {
+      const vw = innerWidth, vh = innerHeight, seen = new Set(), top = []; let px = 0;
+      for (const a of document.getAnimations()) {
+        const e = a.effect?.target; if (!e || seen.has(e) || !e.isConnected) continue; seen.add(e);
+        const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const v = Math.min(r.width, vw * 1.5) * Math.min(r.height, vh * 1.5); px += v; top.push([v, (e.id ? '#' + e.id : '') + (e.classList[0] ? '.' + e.classList[0] : e.tagName)]);
+      }
+      const mb = px * 9 * 4 / 1048576;
+      if (mb > window.__memPeak.mb) window.__memPeak = { mb: Math.round(mb), n: seen.size, screen: document.body.dataset.screen || 'home', intro: !!document.getElementById('intro'),
+        top: top.sort((x, y) => y[0] - x[0]).slice(0, 5).map(t => t[1] + ' ' + Math.round(t[0] * 36 / 1048576)).join(', ') };
+    }, 300);
+  });
   const shot = (p, n) => p.screenshot({ path: `${out}vis/party-${TAG}-${n}.png` });
   const port = process.env.PORT || 8766, root = `http://localhost:${port}/beta/`;
   const mk = () => tv.evaluate(() => { const m = MusicKit.getInstance(); return { song: window.__loaded?.videoId || null, start: window.__loaded?.startTime, playing: m.isPlaying, at: m.currentPlaybackTime, queues: (window.__queues || []).length, plays: window.__plays || 0, tap: document.body.classList.contains('need-tap') }; });
@@ -162,6 +177,8 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   await tv.click('#lobbyBtn'); await tv.waitForSelector('#lobby.active', { timeout: 10000 }); await tv.waitForTimeout(500);
   const l = await lineup(), mm = await mk();
   ok(['Josh', ...names].every(x => l.includes(x)) && !mm.playing, `back to the lobby: everyone still there, music stopped ("${l}")`);
+  const mp = await tv.evaluate(() => window.__memPeak);
+  ok(mp.mb <= (+process.env.MEMLIMIT || 300), `the TV's picture memory stayed low: peak ${mp.mb} MB on ${mp.intro ? 'the opening' : mp.screen} (${mp.n} animating; biggest: ${mp.top})`);
   ok(!errs.length, `no page errors${errs.length ? ': ' + [...new Set(errs)].join(' | ') : ''}`);
   console.log(bad ? `${bad} FAILED` : 'ALL OK');
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);

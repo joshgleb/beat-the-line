@@ -25,6 +25,7 @@ The tests need Node and Playwright with Chromium. The scratch folder is `$BTL_TE
 | `e2e-round` | One full round and the podium on the deployed preview, with the real connection between TV and phone. Only YouTube and lyrics use stand-ins. Set `BASE` to test another copy. |
 | `e2e-final`, `e2e-prev` | A real join over the internet against the deployed preview, or the live site with `BASE=https://joshgleb.github.io/beat-the-line/`. |
 | `live` | The live pages load with the right version and no errors. |
+| `memcheck` | **The opening's picture memory**, moment by moment, at iPhone resolution. When an iPhone runs short of memory, iOS shuts down the helper that plays every sound, so the music dies. That's what cut the opening's song at the hand-off when all 12 cuts stayed in the page (about 600 MB). `LIMIT=300` fails above 300 MB; `LIST=1` names what holds it. |
 | `e2e-apple` | **After publishing:** the deployed Apple copy with nothing stood in. Apple's real preview plays for the opening, a phone joins over the real internet connection step by step, and the TV shows it ready. `BASE=` the copy to test (default: the preview's Apple copy). |
 
 ## Screen sizes

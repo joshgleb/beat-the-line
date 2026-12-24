@@ -25,6 +25,7 @@ check() { # port, name, test, settings...
 batch() { local pids=(); while [ $# -gt 0 ]; do port=$((port + 1)); eval "check $port $1" & pids+=($!); shift; done; for p in "${pids[@]}"; do wait "$p" || fails=$((fails + 1)); done; } # each test its own port
 
 echo "== the opening (alone)"; check 9100 opening introcheck || fails=$((fails + 1))
+check 9099 opening-memory memcheck LIMIT=300 || fails=$((fails + 1)) # an iPhone that runs short of memory stops every sound
 echo "== the whole party"
 batch "party-kids party KIDS=1" "party-90s party CAT=main" "party-xmas-typed party CAT=xmas TYPE=1" "party-club-upright party CAT=club UP=1"
 batch "party-80s party CAT=eighties" "party-rock party CAT=rock" "party-tv-hits party CAT=screen" "party-kids-10-rounds party KIDS=1 ROUNDS=10"

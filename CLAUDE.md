@@ -46,6 +46,7 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
   - players' phones: 375×667 to 430×932
   - nothing cut off or overlapping; check with `tools/test` before calling anything done
 - **iPhone audio:** it only starts from a tap. Music must start inside the host's tap, or the game shows a tap prompt (`needTap`). Never move a song's start out of the tap that triggers it.
+- **iPhone memory:** each picture on screen, and each element mid-animation, is a full-size bitmap (3 pixels per point). When memory runs short, iOS shuts down the helper process that plays every sound, so Apple's songs and Web Audio stop together. Keep only what's on screen in the page; `tools/test/run.sh memcheck` measures it. The opening once held all 12 cuts for the whole intro (about 600 MB), and its music died at the hand-off.
 - **The opening (`intro.js`, Apple copy) never uses MusicKit.** Its music is Apple's 30-second preview, played with Web Audio. MusicKit dropped the opening song about 10 s in and was then left unable to start the game's first song. MusicKit is for the game's songs only.
 - **Accuracy over load speed.** No new runtime libraries without a strong reason; the browser's own features come first.
 - **Look, motion and artwork:** follow the `btl-design` skill (`.claude/skills/btl-design/SKILL.md`). Never replace approved artwork without a reason the owner agrees to.
