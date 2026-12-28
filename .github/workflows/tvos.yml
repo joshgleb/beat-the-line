@@ -1,0 +1,58 @@
+# Builds the Apple TV app on one of GitHub's Macs (no Mac of our own needed), runs it on a simulated Apple TV
+# and keeps a screenshot. Runs when anything in tvos/ changes on the tvos branch, or by hand from the Actions tab.
+name: Apple TV app
+on:
+  push:
+    branches: [tvos]
+    paths: ['tvos/**', '.github/workflows/tvos.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which Xcode and Apple TV simulators this Mac has
+        run: |
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app
+          xcrun simctl list runtimes | grep -i tvos || true
+
+      - name: Make the Xcode project
+        working-directory: tvos
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for the Apple TV simulator
+        working-directory: tvos
+        run: |
+          set -o pipefail
+          xcodebuild -project BeatTheLine.xcodeproj -scheme BeatTheLine \
+            -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+
+      - name: Run it on a simulated Apple TV and take a screenshot
+        working-directory: tvos
+        run: |
+          set -e
+          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="tvOS" and x["isAvailable"]]; print(r[-1]["identifier"])')
+          DT=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("Apple TV 4K")]; print(d[-1]["identifier"])')
+          echo "runtime $RT, device $DT"
+          UDID=$(xcrun simctl create "Beat the Line TV" "$DT" "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" io.github.joshgleb.beattheline
+          sleep 10
+          xcrun simctl io "$UDID" screenshot apple-tv.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-tv-screenshot
+          path: tvos/apple-tv.png
+          if-no-files-found: warn

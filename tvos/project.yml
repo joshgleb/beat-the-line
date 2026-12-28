@@ -1,0 +1,22 @@
+# The Apple TV app. There is no Xcode project in the repo: XcodeGen makes it from this file on a GitHub Mac
+# (see .github/workflows/tvos.yml), so the app can be built without a Mac of our own.
+name: BeatTheLine
+options:
+  deploymentTarget:
+    tvOS: "17.0"
+  createIntermediateGroups: true
+targets:
+  BeatTheLine:
+    type: application
+    platform: tvOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_NAME: Beat the Line
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.joshgleb.beattheline
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Beat the Line
+        TARGETED_DEVICE_FAMILY: "3"
+        SWIFT_VERSION: "5.0"
