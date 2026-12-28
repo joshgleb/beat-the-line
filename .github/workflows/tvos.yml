@@ -9,7 +9,12 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # GitHub's Apple-silicon Macs are often busy, so ask for an Intel Mac as well: either one is enough
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +58,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: apple-tv-screenshot
+          name: apple-tv-screenshot-${{ matrix.mac }}
           path: tvos/apple-tv.png
           if-no-files-found: warn
