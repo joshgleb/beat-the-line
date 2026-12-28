@@ -8,6 +8,11 @@ on:
   workflow_dispatch:
 
 jobs:
+  check:
+    # a one-second job on a Linux machine: if this runs but the Mac jobs don't, GitHub is short of Macs
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GitHub's machines are running jobs for this repository"
   build:
     # GitHub's Apple-silicon Macs are often busy, so ask for an Intel Mac as well: either one is enough
     strategy:
