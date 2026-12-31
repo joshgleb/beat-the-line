@@ -35,7 +35,8 @@ const data = {
   winSets: window.__WIN.WIN_SETS,
   grownUp: window.__WIN.GROWN_UP,
   // guests open the preview's Apple copy: the phone page the app was made with (it holds each answer back until
-  // the TV reveals it). The live /beta/ phone page (v35) also works, but shows answers early.
+  // the TV reveals it). The live /beta/ phone page (v35) joins too, but shows answers early, and on a first visit it
+  // reloads itself a few seconds in, wiping the name a new guest is typing (fixed in v45).
   joinBase: "https://joshgleb.github.io/beat-the-line/next/beta/",
 };
 const n = Object.values(data.songs).reduce((a, l) => a + l.length, 0);

@@ -97,13 +97,14 @@ jobs:
           if [ "$ARM" = 1 ]; then export PHONES_URL="$PAGE"; P=2; N=4; else P=7; N=7; fi
           bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -code "$CODE"
 
-      # Three phone pages: this checkout's, the one the app's QR code opens (online), and the live /beta/ (v35)
+      # Two phone pages: this checkout's, and the one the app's QR code opens (online). Not the live /beta/ (v35): on a
+      # first visit it reloads itself while a guest types their name (fixed in v45), which the test trips over.
       - name: Real phones play a whole game against the app's own game and link code (WebRTC.swift) on this Mac
         if: always()
         working-directory: tvos
         run: |
           JOIN=$(node -e 'console.log(require(process.argv[1]).joinBase)' "$PWD/Resources/data.json")
-          bash ci/hostcheck.sh "$PWD/Resources/data.json" "$RUNNER_TEMP/shots/phones" "$PAGE" "$JOIN" https://joshgleb.github.io/beat-the-line/beta/
+          bash ci/hostcheck.sh "$PWD/Resources/data.json" "$RUNNER_TEMP/shots/phones" "$PAGE" "$JOIN"
 
       - name: Keep the screenshots on the tvos-screens branch
         if: always()

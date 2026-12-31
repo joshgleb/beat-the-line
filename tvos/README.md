@@ -6,7 +6,8 @@ by QR code or the 4-letter code), and the songs play through the Apple TV's own 
 **Guests' phone page:** the QR code opens the preview's Apple copy, `/beat-the-line/next/beta/?join=CODE`
 (`joinBase` in `tools/make-tvos-data.js`). That is the phone page the app was made with: it holds each guest's result
 back while the TV builds up the reveal and the podium. The live `/beta/` page (v35) also joins and plays, but shows
-results on the phones straight away. Change `joinBase` to `/beta/` once the live game has the same phone page.
+results on the phones straight away, and on a first visit it reloads itself a few seconds in, wiping the name a new
+guest is typing (fixed in v45). Change `joinBase` to `/beta/` once the live game has the same phone page.
 
 ## How it fits together
 - **`Sources/Core/`: the game itself.** It uses only Foundation, so it also builds and runs on Linux.
@@ -46,8 +47,8 @@ results on the phones straight away. Change `joinBase` to `/beta/` once the live
   3. plays a whole game in the Apple TV simulator with 7 pretend players (`-demo -pretend 7 -autohost 7`)
   4. has real phones play a whole game against the app's own game and link code (`ci/hostcheck.sh`):
      `Tests/HostCheck` hosts like the app does (the core, `PeerHost` and `WebRTC.swift`, without the screens), and
-     `ci/phones.js` joins it from headless Chrome through PeerJS's real server. One game on each of three phone
-     pages: this checkout's, the one the QR code opens (online), and the live `/beta/` (v35)
+     `ci/phones.js` joins it from headless Chrome through PeerJS's real server. One game on each of two phone
+     pages: this checkout's, and the one the QR code opens (online)
   5. keeps screenshots of each big moment on the `tvos-screens` branch, one folder per kind of Mac
 
   Intel Macs can't run WebRTC in the Apple TV simulator, so there the simulator runs `BeatTheLineLook`: the same
