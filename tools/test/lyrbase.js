@@ -19,7 +19,7 @@ async function mocks(pg) {
   await pg.route('https://is1-ssl.mzstatic.com/**', r => r.fulfill({ body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#e0457b"/><circle cx="150" cy="150" r="60" fill="#1b0b3a"/></svg>', contentType: 'image/svg+xml' }));
   await pg.route('https://api.music.apple.com/**', r => {
     global.__amSearches = (global.__amSearches || 0) + 1;
-    const term = new URL(r.request().url()).searchParams.get('term'); (global.__terms = global.__terms || []).push(term);
+    const term = new URL(r.request().url()).searchParams.get('term'); if (term == null) return r.fulfill({ status: 404, json: { errors: [] }, headers: { 'access-control-allow-origin': '*' } }); // a song by its number (the final round's preview): not in the pretend catalog (global.__terms = global.__terms || []).push(term);
     const song = SONGS.find(s => term.startsWith(s.title.replace(/\(.*?\)/g, '').trim())) || SONGS[0];
     r.fulfill({ json: { results: { songs: { data: [{ id: 'am' + (++global.__vid || (global.__vid = 1)), attributes: { name: song.title, artistName: song.artist.replace(/^\*/, ''), albumName: 'Greatest Hits', durationInMillis: 150500, artwork: { url: 'https://is1-ssl.mzstatic.com/art/{w}x{h}.jpg' } } }] } } }, headers: { 'access-control-allow-origin': '*' } });
   });

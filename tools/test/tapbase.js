@@ -30,7 +30,7 @@ async function mocks(pg) {
     if (/\/songs\/[^/?]+$/.test(new URL(r.request().url()).pathname)) // one song by its number: the opening asks for its preview
       return r.fulfill({ json: { data: [{ id: '1631123438', attributes: { name: 'Better Off Alone', artistName: 'Alice Deejay', durationInMillis: 214883, previews: [{ url: 'https://audio-ssl.itunes.apple.com/itunes-assets/test/bol.p.m4a' }] } }] }, headers: { 'access-control-allow-origin': '*' } });
     global.__amSearches = (global.__amSearches || 0) + 1;
-    const term = new URL(r.request().url()).searchParams.get('term'); (global.__terms = global.__terms || []).push(term);
+    const term = new URL(r.request().url()).searchParams.get('term'); if (term == null) return r.fulfill({ status: 404, json: { errors: [] }, headers: { 'access-control-allow-origin': '*' } }); // a song by its number (the final round's preview): not in the pretend catalog (global.__terms = global.__terms || []).push(term);
     const song = SONGS.find(s => term.startsWith(s.title.replace(/\(.*?\)/g, '').trim())) || SONGS[0];
     r.fulfill({ json: { results: { songs: { data: [{ id: 'am' + (++global.__vid || (global.__vid = 1)), attributes: { name: song.title, artistName: song.artist.replace(/^\*/, ''), albumName: 'Greatest Hits', durationInMillis: 150500, artwork: { url: 'https://is1-ssl.mzstatic.com/art/{w}x{h}.jpg' } } }] } } }, headers: { 'access-control-allow-origin': '*' } });
   });
