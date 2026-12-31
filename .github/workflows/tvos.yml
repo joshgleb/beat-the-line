@@ -157,15 +157,11 @@ jobs:
           COMMON=(-project BeatTheLine.xcodeproj -scheme BeatTheLine -destination 'generic/platform=tvOS'
             -clonedSourcePackagesDirPath spm -archivePath build/BeatTheLine.xcarchive
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER")
-          # Signed archive first. Development signing can fail (no Apple TV registered on the account), so then
-          # archive unsigned: the export below signs it for the App Store with Apple's cloud-managed certificate.
-          if ! xcodebuild "${COMMON[@]}" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive > archive.log 2>&1; then
-            echo "Signed archive failed:"; grep -E "error:" archive.log | sort -u | head -20
-            echo "Archiving unsigned; the upload step signs it."
-            rm -rf build/BeatTheLine.xcarchive
-            xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > archive2.log 2>&1 \
-              || { grep -E "error:" archive2.log | sort -u | head -60; tail -40 archive2.log; rm -f "$KEY"; exit 1; }
-          fi
+          # Archived unsigned: development signing needs an Apple TV registered on the account, and every
+          # attempt makes another development certificate. The export below signs it for the App Store with
+          # Apple's cloud-managed distribution certificate (needs the key's Admin role).
+          xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > archive.log 2>&1 \
+            || { grep -E "error:" archive.log | sort -u | head -60; tail -40 archive.log; rm -f "$KEY"; exit 1; }
           cp ci/ExportOptions.plist "$RUNNER_TEMP/export.plist"
           plutil -replace teamID -string "$TEAM" "$RUNNER_TEMP/export.plist"
           xcodebuild -exportArchive -archivePath build/BeatTheLine.xcarchive -exportOptionsPlist "$RUNNER_TEMP/export.plist" \

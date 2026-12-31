@@ -47,16 +47,24 @@ by QR code or the 4-letter code), and the songs play through the Apple TV's own 
   Actions tab also runs an Apple-silicon Mac, where 2 real phones join the app itself in the simulator.
 
 ## TestFlight (installing on a real Apple TV)
-The workflow's `testflight` job builds a signed copy and uploads it to App Store Connect. Start it from the Actions
-tab: **Apple TV app → Run workflow**, tick **testflight**. Xcode signs with the App Store Connect API key, so there are
-no certificates to look after. It needs, once:
+The workflow's `testflight` job builds the app and uploads it to App Store Connect. Start it from the Actions tab:
+**Apple TV app → Run workflow**, tick **testflight**. It archives unsigned, and the upload signs it with Apple's
+cloud-managed distribution certificate through the App Store Connect API key, so there are no certificates to look
+after and no Apple TV has to be registered. Set up once (all done):
 1. **App ID** `io.github.joshgleb.beattheline` (developer.apple.com → Identifiers), with **MusicKit** ticked under
    App Services (the app's Apple Music requests are signed by MusicKit through this).
-2. **The app in App Store Connect** (Apps → + → New App, platform tvOS, that bundle ID).
+2. **The app in App Store Connect**: "Beat the Line: Party Game" (plain "Beat the Line" was taken on the store; the
+   name under the icon on the Apple TV is still "Beat the Line"), tvOS, that bundle ID, SKU `beattheline`.
 3. **An App Store Connect API key** with the Admin role (Users and Access → Integrations → Team Keys).
 4. **Four repository secrets** (Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`,
    `ASC_KEY_P8` (the whole text of the downloaded .p8 file) and `APPLE_TEAM_ID`. They never go in the code.
-5. **TestFlight** on the Apple TV, signed in with the same Apple account.
+5. **TestFlight group "Home"** (internal, automatic distribution), with the owner in it: every processed build
+   goes to it.
+6. **TestFlight** on the Apple TV, signed in with the same Apple account.
 
-After an upload, App Store Connect processes the build for a few minutes, and may ask once about encryption
-before TestFlight offers it.
+After an upload, App Store Connect processes the build for a few minutes (a refused build shows under TestFlight →
+Build Uploads, with the reason). Each build then shows **Missing Compliance → Manage** until the encryption questions
+are answered: *standard encryption algorithms* (WebRTC's DTLS), *not distributed in France*. Then it's "Testing".
+
+Apple refuses a build whose code can reach the camera or microphone without a purpose line in Info.plist; the
+WebRTC library has that code, so `project.yml` carries both lines although the app never turns either on.
