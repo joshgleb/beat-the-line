@@ -468,7 +468,7 @@ window.TV = (() => {
       $("readySong").innerHTML = isDouble() ? '<b class="rc-n">Final round</b>' : `<b class="rc-n">Round ${game.idx + 1}</b><span class="rc-of">of ${game.rounds.length}</span>`;
       replay($("ready"), "stamp");
     } else $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
-    showFilm($("readyFilm"), r.song, 440);
+    $("ready").classList.toggle("has-film", showFilm($("readyFilm"), r.song, 440));
     panel("ready");
     Object.assign(r, pickHit(contextHits(r.lines, r.song, r.hits || [{ i: r.i, at: r.at }]), prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;

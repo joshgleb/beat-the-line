@@ -2,7 +2,7 @@
 // Each song carries its level (lv 1 easy: the hits everyone knows, 2 medium, 3 hard: deeper cuts) and three wrong choices.
 window.COUNTRY_SONGS = [
   // ---- the '90s ----
-  { id: "cw-lowplaces", lv: 1, title: "Friends in Low Places", artist: "Garth Brooks", q: "His friends hang out in what kind of places?", a: "low", c: ["high", "cheap", "dark"] },
+  { id: "cw-johndeere", lv: 2, title: "John Deere Green", artist: "Joe Diffie", q: "What color did he paint the heart on the water tower? John Deere… what?", a: "green", c: ["yellow", "red", "blue"] },
   { id: "cw-achybreaky", lv: 1, title: "Achy Breaky Heart", artist: "Billy Ray Cyrus", q: "His heart is achy and… what?", a: "breaky", c: ["shaky", "lonely", "broken"] },
   { id: "cw-bootscootin", lv: 1, title: "Boot Scootin' Boogie", artist: "Brooks & Dunn", q: "Everybody's dancing the boot scootin'… what?", a: "boogie", c: ["shuffle", "two-step", "stomp"] },
   { id: "cw-stillone", lv: 1, title: "You're Still the One", artist: "Shania Twain", q: "Years on, he's still the man she says she… what?", a: "belong to", c: ["hold on to", "come home to", "talk to"] },
@@ -49,7 +49,7 @@ window.COUNTRY_SONGS = [
   { id: "cw-whatwasi", lv: 3, title: "What Was I Thinkin'", artist: "Dierks Bentley", q: "Looking back on that wild night: what was he… what?", a: "thinkin'", alt: ["thinking", "thinkin"], c: ["drinkin'", "doin'", "sayin'"] },
   { id: "cw-noshoes", lv: 3, title: "No Shoes, No Shirt, No Problems", artist: "Kenny Chesney", q: "No shoes, no shirt, no… what?", a: "problems", c: ["worries", "service", "shame"] },
   // ---- the 2010s ----
-  { id: "cw-oldtown", lv: 1, title: "Old Town Road (Remix)", artist: "Lil Nas X & Billy Ray Cyrus", q: "Where's he riding his horse? The old town… what?", a: "road", c: ["bar", "square", "trail"] },
+  { id: "cw-oldtown", lv: 1, title: "Old Town Road", artist: "Lil Nas X", q: "Where's he riding his horse? The old town… what?", a: "road", c: ["bar", "square", "trail"] },
   { id: "cw-wagonwheel", lv: 1, title: "Wagon Wheel", artist: "Darius Rucker", q: "Mama should rock him like a what?", a: "wagon wheel", alt: ["a wagon wheel"], c: ["rocking chair", "freight train", "hurricane"] },
   { id: "cw-cruise", lv: 1, title: "Cruise", artist: "Florida Georgia Line", q: "What's the plan for this girl and his truck?", a: "cruise", c: ["drive", "ride", "sing"] },
   { id: "cw-tnwhiskey", lv: 1, title: "Tennessee Whiskey", artist: "Chris Stapleton", q: "Besides whiskey, which sweet strawberry drink is she compared to?", a: "wine", alt: ["strawberry wine"], c: ["pie", "jam", "lemonade"] },
