@@ -52,7 +52,7 @@ jobs:
           brew install xcodegen
           cd tvos && xcodegen generate
 
-      - name: Build for a real Apple TV (unsigned: checks everything compiles, WebRTC included)
+      - name: Build for a real Apple TV (unsigned, to check everything compiles, WebRTC included)
         working-directory: tvos
         run: |
           xcodebuild -project BeatTheLine.xcodeproj -scheme BeatTheLine -destination 'generic/platform=tvOS' \
