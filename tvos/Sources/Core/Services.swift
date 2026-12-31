@@ -25,11 +25,17 @@ public struct CatalogError: Error { public var status: Int; public init(status: 
 /// Finds the studio recording whose length matches the synced lyrics (apple.js search()).
 public protocol SongFinder { func find(_ song: Song, durations: [Double]) async throws -> CatalogHit? }
 /// Synced lyrics versions of a song (lrclib.net).
-public protocol LyricsSource { func options(_ song: Song) async throws -> [LyricOption] }
+public protocol LyricsSource {
+    func options(_ song: Song) async throws -> [LyricOption]
+    /// Every synced version of a song, whether or not a question's line is in it (the lightning round's music).
+    func sheets(_ song: Song) async throws -> [LyricOption]
+}
+public extension LyricsSource { func sheets(_ song: Song) async throws -> [LyricOption] { try await options(song) } }
 
 public struct LrclibLyrics: LyricsSource {
     public init() {}
     public func options(_ song: Song) async throws -> [LyricOption] { try await Lyrics.options(song) }
+    public func sheets(_ song: Song) async throws -> [LyricOption] { try await Lyrics.options(song, keepAll: true) }
 }
 
 /// The game's little sounds (common.js tone(): short, quiet, made in code).

@@ -38,7 +38,8 @@ guest is typing (fixed in v45). Change `joinBase` to `/beta/` once the live game
   Then it plays whole games with pretend phones in four setups: grown-ups, multiple choice, kids and Christmas.
 - **`tools/test/tvos-songs.sh`**, on any computer with Swift and the web beta's Apple Music developer token in
   `AM_TOKEN` (it isn't kept in the repo). The app's own code loads a real 10-song game from lrclib and Apple's catalog
-  in every category and level, as the Apple TV does before a game, then looks up all 72 victory songs.
+  in every category and level, as the Apple TV does before a game, then looks up all 72 victory songs and the music for
+  every lightning-round question (`ONLY=lightning` runs just that part).
 - **No Mac needed.** There is no Xcode project in the repo. `project.yml` describes it, and
   [XcodeGen](https://github.com/yonaskolb/XcodeGen) makes it on one of GitHub's Macs (`.github/workflows/tvos.yml`).
   Each push to the `tvos` branch:

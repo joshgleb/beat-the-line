@@ -99,7 +99,7 @@ public enum Lyrics {
     }
 
     // ---------- lrclib.net ----------
-    public static func options(_ song: Song, session: URLSession = .shared, firstOnly: Bool = false) async throws -> [LyricOption] {
+    public static func options(_ song: Song, session: URLSession = .shared, firstOnly: Bool = false, keepAll: Bool = false) async throws -> [LyricOption] {
         let artist = song.artist.hasPrefix("*") ? String(song.artist.dropFirst()) : song.artist
         let title = song.title.replacingOccurrences(of: "\\(.*?\\)", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         var c = URLComponents(string: "https://lrclib.net/api/search")!
@@ -131,13 +131,28 @@ public enum Lyrics {
             let duration = r["duration"].number ?? 0
             if duration > 0, let last = lines.last, last.t < duration * 0.5 { continue } // squashed or broken timing
             let hits = locateAll(lines, song)
-            if !hits.isEmpty { out.append(LyricOption(lines: lines, duration: duration, hits: hits)); if firstOnly { break } }
+            if !hits.isEmpty || keepAll { out.append(LyricOption(lines: lines, duration: duration, hits: hits)); if firstOnly { break } }
         }
         return out
     }
 }
 
 extension Lyrics {
+    /// Where the chorus first comes in, `early` seconds ahead (lines of 3 words or more). nil when no line comes back.
+    public static func chorusStart(_ lines: [LyricLine], early: Double = 6) -> Double? {
+        var count: [String: Int] = [:], first: [String: Double] = [:]
+        for l in lines {
+            let k = Answers.norm(l.text).trimmingCharacters(in: .whitespaces)
+            guard k.split(separator: " ").count >= 3 else { continue }
+            count[k, default: 0] += 1
+            if first[k] == nil { first[k] = l.t }
+        }
+        // the chorus's lines come back the most: of those sung at least half as often as the most repeated one, the earliest
+        let most = count.values.max() ?? 0
+        guard let at = count.filter({ $0.value >= max(2, (most + 1) / 2) }).compactMap({ first[$0.key] }).min() else { return nil }
+        return max(0, at - early)
+    }
+
     /// The answer line split around the answer (tv.js lyricHtml): (before, the answer as sung, after).
     /// nil when the answer can't be found word for word: then the whole line is hidden.
     public static func answerParts(_ text: String, answer: String) -> (String, String, String)? {

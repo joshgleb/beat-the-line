@@ -108,7 +108,7 @@ extension Game {
         note = problem.isEmpty ? (got.count < want ? "Found \(got.count) songs this time." : "") : problem
         screen = .round
         setupRound()
-        Task { @MainActor [weak self] in await self?.ensureThemes() }
+        Task { @MainActor [weak self] in await self?.ensureThemes(); await self?.prepareLightning() }
     }
 
     // ---------- a round ----------
@@ -327,6 +327,59 @@ extension Game {
         sounds.play(.zap)
         broadcast()
         bonusClock(Game.betSecs) { [weak self] in self?.askBonus() }
+        playLightning(t)
+    }
+    /// Music under the lightning round, from the bet to the result. The next round's song stops it (nextRound).
+    func playLightning(_ t: Trivia) {
+        Task { @MainActor [weak self] in
+            guard let self, let s = await self.lightningSong(t) else { return }
+            let still = { self.inBonus && self.bonus?.t.id == t.id }
+            guard still() else { return }
+            if await self.music.cue(id: s.id, start: s.start), still() { self.music.play() }
+        }
+    }
+    func prepareLightning() async { for t in triviaQueue.prefix(bonusAt.count) { _ = await lightningSong(t) } }
+    /// The song the question is about, from just before its first chorus. If its title or words give the answer away
+    /// ("shake it like a…?"), or Apple hasn't got it, the first that works of: another recording of it in the library,
+    /// another of the artist's songs from the same kind of music, a big hit from the category that isn't in this game.
+    public func lightningSong(_ t: Trivia, theme: String? = nil) async -> LightningSong? {
+        if let s = bolts[t.id] { return s }
+        if demo { let s = LightningSong(id: "demo-" + t.id, start: 40, title: t.song, artist: t.artist); bolts[t.id] = s; return s }
+        let key = { (s: String) in " " + Answers.norm(s).trimmingCharacters(in: .whitespaces) + " " }
+        let answer = key(t.a)
+        let holds = { (s: String) in answer.count > 4 && key(s).contains(answer) }
+        let th = theme ?? self.theme
+        // never a Christmas song outside Christmas, nor a grown-ups' song in the kids' game
+        let fitsTheme = { (k: String) in th == "xmas" ? k == "xmas" : th == "kids" ? k == "kids" : k != "xmas" && k != "kids" }
+        let shelf = ["main", "eighties", "club", "rock", "screen", "xmas", "kids"].filter(fitsTheme)
+            .flatMap { k in (content.songs[k] ?? []).map { (k, $0) } }
+        let inGame = Set(rounds.map { key($0.song.title) })
+        var picks = [Song(id: "bolt-" + t.id, title: t.song, artist: t.artist, q: "", a: "")]
+        var seen: Set<String> = []
+        let add = { (s: Song) in let k = key(s.title) + "|" + key(s.artistName); if !seen.contains(k) { seen.insert(k); picks.append(s) } }
+        seen.insert(key(t.song) + "|" + key(t.artist))
+        for (_, s) in shelf where key(s.title) == key(t.song) { add(s) }
+        for (k, s) in shelf where k == th && key(s.artistName) == key(t.artist) { add(s) }
+        for (_, s) in shelf where key(s.artistName) == key(t.artist) { add(s) }
+        let mine = picks.count
+        for (k, s) in shuffle(shelf.filter { $0.0 == th && ($0.1.lv ?? 1) <= 1 && !inGame.contains(key($0.1.title)) }) where k == th { add(s) }
+        var tries = 0
+        for (n, s) in picks.enumerated() {
+            if holds(s.title) { continue }
+            if n >= mine { tries += 1; if tries > 4 { break } }
+            let sheets = (try? await lyrics.sheets(s)) ?? []
+            if sheets.contains(where: { holds($0.lines.map(\.text).joined(separator: " ")) }) { continue }
+            var hit = sheets.isEmpty ? nil : try? await finder.find(s, durations: sheets.map(\.duration))
+            if hit == nil { hit = try? await finder.find(s, durations: []) }
+            guard let v = hit else { continue }
+            var start = fits(sheets, v.dur).flatMap { Lyrics.chorusStart($0.lines) } ?? -1
+            if start < 0 || start > v.dur * 0.45 { start = min(45, v.dur * 0.25) }
+            start = max(0, min(start, v.dur - 75)) // the bet, the question and the result fit before the end
+            let found = LightningSong(id: v.id, start: start, title: s.title, artist: s.artistName)
+            bolts[t.id] = found
+            return found
+        }
+        return nil
     }
     func bonusClock(_ secs: Int, _ done: @escaping () -> Void) {
         seq += 1

@@ -8,6 +8,8 @@ import MusicKit
     let player = ApplicationMusicPlayer.shared
     private var cuedId = ""
     private var loading = false
+    private var cues = 0 // the newest load wins: one still loading when another starts (the lightning round's song, then
+                         // the next round's) mustn't move the newer song's start or report it ready
     private var songs: [String: MusicKit.Song] = [:]
 
     static func authorize() async -> Bool {
@@ -24,13 +26,16 @@ import MusicKit
     }
     /// Loads a song and waits at `start` seconds, ready to play the moment the host presses Start round.
     func cue(id: String, start: Double) async -> Bool {
+        cues += 1
+        let mine = cues
         loading = true
-        defer { loading = false }
-        guard await AppleMusicPlayer.authorize(), let song = await catalogSong(id) else { return false }
+        defer { if mine == cues { loading = false } }
+        guard await AppleMusicPlayer.authorize(), let song = await catalogSong(id), mine == cues else { return false }
         do {
             player.pause()
             player.queue = ApplicationMusicPlayer.Queue(for: [song])
             try await player.prepareToPlay()
+            guard mine == cues else { return false }
             player.playbackTime = start
             cuedId = id
             return true

@@ -77,6 +77,8 @@ struct Cache: Codable {
     var wins: [String: WinFound] = [:] // victory songs found without usable lyrics
 }
 struct WinFound: Codable { var videoId: String; var art: String; var at: Double }
+/// The lightning round's music: a recording, where to start it, and which song it is.
+public struct LightningSong: Equatable { public var id: String; public var start: Double; public var title: String; public var artist: String }
 
 @MainActor @Observable public final class Game {
     // ---------- set up by the app ----------
@@ -84,6 +86,7 @@ struct WinFound: Codable { var videoId: String; var art: String; var at: Double 
     @ObservationIgnored public let music: MusicControl
     @ObservationIgnored public let sounds: Sounds
     @ObservationIgnored let store: KeyValueStore
+    @ObservationIgnored var bolts: [String: LightningSong] = [:] // trivia id → the lightning round's music, once found
     @ObservationIgnored let finder: SongFinder
     @ObservationIgnored let lyrics: LyricsSource
     @ObservationIgnored public var demo = false      // test/demo: made-up rounds, no lookups
