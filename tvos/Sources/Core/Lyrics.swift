@@ -119,7 +119,13 @@ public enum Lyrics {
         }
         guard let body else { throw NSError(domain: "lyrics", code: status) }
         let aN = Answers.norm(artist).trimmingCharacters(in: .whitespaces)
-        let list = (try JSONValue.parse(body).array ?? []).filter { r in r["syncedLyrics"].string?.isEmpty == false && r["instrumental"].bool != true }
+        // not the words of a version in another language, or of a reprise (unless the song itself is one)
+        let other = "\\b(japanese|korean|spanish|espa[nñ]ol|castellano|latino|fran[cç]ais|french|deutsch|german|italiano|portugu[eê]s|reprise)\\b"
+        let foreign = { (s: String) in s.range(of: other, options: [.regularExpression, .caseInsensitive]) != nil }
+        let list = (try JSONValue.parse(body).array ?? []).filter { r in
+            r["syncedLyrics"].string?.isEmpty == false && r["instrumental"].bool != true
+                && !(foreign((r["trackName"].string ?? "") + " " + (r["albumName"].string ?? "")) && !foreign(song.title))
+        }
         // the artist's own versions first (a stable sort, like the web game's)
         let ordered = list.enumerated().sorted { x, y in
             let a = Answers.norm(x.element["artistName"].string ?? "").contains(aN), b = Answers.norm(y.element["artistName"].string ?? "").contains(aN)

@@ -21,7 +21,7 @@ struct BonusView: View {
                         Spacer(minLength: 0)
                         HStack { Spacer(); skip }
                     case .trivia?, .bonus?:
-                        Text(b.t.q).font(.display(58)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6).frame(maxWidth: 1200)
+                        Text(b.t.q).font(.display(game.phase == .bonus ? 46 : 58)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(game.phase == .bonus ? 2 : 3).minimumScaleFactor(0.6).frame(maxWidth: 1200)
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible(), spacing: 22)], spacing: 22) {
                             ForEach(Array(b.choices.enumerated()), id: \.offset) { i, c in
                                 let done = game.phase == .bonus, right = c == b.t.a
@@ -40,6 +40,7 @@ struct BonusView: View {
                         .frame(maxWidth: 1250)
                         if game.phase == .trivia { Clock(); Spacer(minLength: 0); HStack { Spacer(); skip } }
                         else {
+                            BonusWinners()
                             BonusResults()
                             Spacer(minLength: 0)
                             HStack { Spacer(); BigButton(title: game.idx >= game.rounds.count - 1 ? "See who won" : "Next round") { game.nextRound() } }
@@ -76,25 +77,55 @@ struct Clock: View {
     }
 }
 
+/// The lightning round's result in one line: who got it right (or that nobody did).
+struct BonusWinners: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        let right = game.ranked().filter { game.bonus?.res[$0.id]?.ok == true }
+        let names = right.map(\.name)
+        let list = names.count > 2 ? names.dropLast().joined(separator: ", ") + " & " + names.last! : names.joined(separator: " & ")
+        Group {
+            if right.isEmpty { Text("Nobody got it this time!").foregroundStyle(Color.ink) }
+            else { (Text("⚡ ") + Text(list).foregroundColor(pal.accent) + Text(" got it right!")).foregroundStyle(Color.ink) }
+        }
+        .font(.display(46)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+    }
+}
+
+/// Everyone's bet and what it won or lost: right answers first (biggest win first), then no answer, then wrong answers.
 struct BonusResults: View {
     @Environment(Game.self) var game
     var body: some View {
-        let list = game.ranked().filter { game.bonus?.res[$0.id].map { $0.bet > 0 || $0.pick != nil } ?? false }
-        HStack(spacing: 18) {
+        let res = { (p: Player) -> (bet: Int, pick: String?, ok: Bool, pts: Int) in
+            let r = game.bonus?.res[p.id]; return (r?.bet ?? 0, r?.pick, r?.ok ?? false, r?.pts ?? 0)
+        }
+        let order = { (p: Player) in res(p).ok ? 0 : res(p).pick == nil ? 1 : 2 }
+        let list = game.ranked().enumerated().sorted { x, y in
+            let a = order(x.element), b = order(y.element)
+            if a != b { return a < b }
+            if res(x.element).pts != res(y.element).pts { return res(x.element).pts > res(y.element).pts }
+            return x.offset < y.offset
+        }.map(\.element)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 420), spacing: 16)], spacing: 14) {
             ForEach(list) { p in
-                let r = game.bonus!.res[p.id]!
+                let r = res(p)
                 HStack(spacing: 12) {
                     Thumb(player: p, size: 48)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(p.name).font(.text(22, 800)).foregroundStyle(Color.ink).lineLimit(1)
-                        Text(r.pts > 0 ? "+\(r.pts)" : r.pts < 0 ? "\(r.pts)" : r.pick == nil ? "no answer" : "–").font(.display(24))
-                            .foregroundStyle(r.pts > 0 ? Color.right : r.pts < 0 ? Color.wrong : Color.muted)
+                        Text(r.pick == nil ? "no answer" : (r.ok ? "✓ right" : "✗ wrong") + " · bet \(r.bet)").font(.text(18, 700)).foregroundStyle(Color.muted).lineLimit(1)
                     }
+                    Spacer(minLength: 4)
+                    Text(r.pts > 0 ? "+\(r.pts)" : r.pts < 0 ? "−\(-r.pts)" : "0").font(.display(30)).monospacedDigit()
+                        .foregroundStyle(r.pts > 0 ? Color.right : r.pts < 0 ? Color.wrong : Color.muted)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
+                .background(r.ok ? Color.right.opacity(0.16) : Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(r.ok ? Color.right : Color.clear, lineWidth: 2))
             }
         }
+        .frame(maxWidth: 1300)
     }
 }
 

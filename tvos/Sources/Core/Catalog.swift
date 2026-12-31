@@ -30,7 +30,9 @@ public struct AppleCatalog: SongFinder {
         let cleaned = folded.replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)
         return " " + cleaned.trimmingCharacters(in: .whitespaces) + " "
     }
-    static let bad = try! NSRegularExpression(pattern: "\\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella)\\b", options: [.caseInsensitive])
+    static let bad = try! NSRegularExpression(pattern: "\\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|reprise)\\b", options: [.caseInsensitive])
+    /// a film's soundtrack in another language (Disney's Spanish, Japanese... editions), or a story album with narration over the songs
+    static let other = try! NSRegularExpression(pattern: "\\b(japanese|korean|mandarin|cantonese|chinese|thai|hindi|tamil|spanish|espa[nñ]ol|castellano|latino|latinoamericano|banda sonora|bande originale|fran[cç]ais|french|deutsch|german|italiano|italian|portugu[eê]s|brasil|polski|nederlands|dutch|songs and story|read-?along|storyteller|story ?book)\\b", options: [.caseInsensitive])
     static func has(_ re: String, _ s: String, ci: Bool = true) -> Bool { s.range(of: re, options: ci ? [.regularExpression, .caseInsensitive] : .regularExpression) != nil }
 
     /// Scores Apple's results like the web game: matching length, the artist, the plain album cut over live/remix/cover takes.
@@ -46,8 +48,9 @@ public struct AppleCatalog: SongFinder {
             let gap = wants.isEmpty ? 0 : wants.map { abs(dur - $0) }.min()!
             var score = -gap * 2
             // a live, remixed or covered take (but not a song whose own title has the word: "Live and Let Die")
-            func off(_ s: String) -> Bool { let x = s.lowercased().components(separatedBy: title.lowercased()).joined(separator: " "); return bad.firstMatch(in: x, range: NSRange(x.startIndex..., in: x)) != nil }
+            func off(_ s: String, _ re: NSRegularExpression = bad) -> Bool { let x = s.lowercased().components(separatedBy: title.lowercased()).joined(separator: " "); return re.firstMatch(in: x, range: NSRange(x.startIndex..., in: x)) != nil }
             if off(name) || off(album) { score -= 60 }
+            if off(name, other) || off(album, other) { score -= 60 }
             if has("\\b(edit|version|mix)\\b", name) { score -= 3 }
             if has("\\[|\\bfeat\\.|\\(with ", name) { score -= 3 }
             if has("\\b(hits|best of|collection|essentials?|anthology|compilation|now that|\\d0'?s)\\b", album) && !norm(album).contains(norm(artist)) { score -= 2 }

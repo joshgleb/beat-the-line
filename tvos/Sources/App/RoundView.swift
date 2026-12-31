@@ -46,6 +46,7 @@ struct ReadyCard: View {
             Spacer()
             Text(game.isDouble ? "Final round" : "Round \(game.idx + 1)").font(.display(120)).foregroundStyle(game.isDouble ? Color.gold : Color.ink)
             Text(game.isDouble ? "Double points. Everything to play for." : "Phones ready. Listen for the line.").font(.text(34, 700)).foregroundStyle(Color.muted)
+            if let f = game.film { FilmBadge(film: f, big: true).padding(.top, 6) }
             if !game.songInfo.isEmpty { Text(game.songInfo).font(.text(26, 700)).foregroundStyle(pal.accent) }
             BigButton(title: game.cueing ? "Loading the song…" : "Start round", enabled: !game.cueing) { game.startRound() }
                 .padding(.top, 20)
@@ -61,9 +62,11 @@ struct LiveRound: View {
     var body: some View {
         let pal = Palette.of(game.theme)
         let secs = max(0, Int(game.left.rounded(.up)))
-        VStack(spacing: 34) {
+        let film = game.film
+        VStack(spacing: film == nil ? 34 : 24) {
+            if let film { FilmBadge(film: film, big: false) }
             Text(game.current?.song.q ?? "")
-                .font(.display(66)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
+                .font(.display(film == nil ? 66 : 58)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
                 .lineLimit(3).minimumScaleFactor(0.6)
                 .frame(maxWidth: 1150)
                 .padding(.top, 10)
@@ -299,5 +302,32 @@ struct ChatMode: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// TV & movie hits and kids' films: the film or show the song is from, with its soundtrack's cover. Big on the round card,
+/// a tag above the question while the song plays.
+struct FilmBadge: View {
+    let film: Film
+    let big: Bool
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme), side: CGFloat = big ? 230 : 118
+        HStack(spacing: big ? 30 : 20) {
+            if let art = film.art, let url = URL(string: art.replacingOccurrences(of: "{w}", with: "600").replacingOccurrences(of: "{h}", with: "600")) {
+                AsyncImage(url: url) { img in img.resizable().scaledToFill() } placeholder: { Color.white.opacity(0.07) }
+                    .frame(width: side, height: side)
+                    .clipShape(RoundedRectangle(cornerRadius: big ? 18 : 12))
+                    .overlay(RoundedRectangle(cornerRadius: big ? 18 : 12).stroke(Color.white.opacity(0.16), lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.6), radius: 18, y: 10)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(film.kind == "tv" ? "From the TV show" : "From the movie")
+                    .font(.text(big ? 24 : 20, 800)).kerning(3).textCase(.uppercase).foregroundStyle(Color.muted)
+                Text(film.from).font(.display(big ? 64 : 44)).foregroundStyle(pal.accent)
+                    .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: big ? 760 : 820, alignment: .leading)
+        }
     }
 }

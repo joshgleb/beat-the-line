@@ -39,7 +39,9 @@ public struct LrclibLyrics: LyricsSource {
 }
 
 /// The game's little sounds (common.js tone(): short, quiet, made in code).
-public enum Fx: Equatable { case lock, tick(last: Bool), sting, chord, fanfare, miss, zap, ask, right(Int), wrong, stand(Int), bonusTick }
+public enum Fx: Equatable { case lock, tick(last: Bool), sting, chord, fanfare, miss, zap, ask, right(Int), wrong, stand(Int), bonusTick,
+    /// the lightning round's thunderclap; the final round's music: fetched (once a game), started on the card, faded out
+    thunder, finaleLoad, finale(Bool) }
 @MainActor public protocol Sounds: AnyObject { func play(_ fx: Fx) }
 
 /// Saved between games: settings, last night's code, songs already found (so the next game loads faster).

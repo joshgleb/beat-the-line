@@ -154,6 +154,9 @@ public struct LightningSong: Equatable { public var id: String; public var start
     @ObservationIgnored public var random: (Int) -> Int = { Int.random(in: 0..<max(1, $0)) }
     @ObservationIgnored public var timeScale = 1.0     // tests run the game's timers faster
 
+    /// the final round's music has started (once a game)
+    @ObservationIgnored var finaleCued = false
+
     public static let minCountdown = 10.0
     static let WIN = 500, SPEED = 500, WRONG = -250
     static let betSecs = 20, pickSecs = 15
@@ -161,9 +164,11 @@ public struct LightningSong: Equatable { public var id: String; public var start
     // ---------- small helpers ----------
     public var theme: String { prefs.mode == "kids" ? (prefs.cat == "xmas" ? "xmas" : "kids") : prefs.cat }
     public var catShort: String {
-        ["main": prefs.mode == "kids" ? "Disney & pop" : "90s pop", "club": "2000s club", "eighties": "80s", "rock": "Classic rock", "screen": "TV & movies", "xmas": "Christmas"][prefs.cat] ?? ""
+        ["main": prefs.mode == "kids" ? "Disney & pop" : "90s pop", "club": "2000s club", "eighties": "80s", "rock": "Classic rock", "screen": "TV & movies", "country": "Country", "xmas": "Christmas"][prefs.cat] ?? ""
     }
     public var current: Round? { rounds.indices.contains(idx) ? rounds[idx] : nil }
+    /// TV & movie hits and kids' films: the film or show the round's song is from, shown on the round card and during the song
+    public var film: Film? { guard let s = current?.song, prefs.cat == "screen" || prefs.mode == "kids" else { return nil }; return content.film(for: s) }
     public var isDouble: Bool { rounds.count > 1 && idx == rounds.count - 1 }
     public func ranked() -> [Player] { players.enumerated().sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }.map(\.element) }
     public func player(_ id: String?) -> Player? { players.first { $0.id == id } }

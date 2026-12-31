@@ -6,7 +6,7 @@ extension Game {
     var pool: [Song] {
         let kids = prefs.mode == "kids"
         if prefs.cat == "xmas" { return content.songs["xmas"] ?? [] }
-        if !kids, ["club", "eighties", "rock", "screen"].contains(prefs.cat) { return content.songs[prefs.cat] ?? [] }
+        if !kids, ["club", "eighties", "rock", "screen", "country"].contains(prefs.cat) { return content.songs[prefs.cat] ?? [] }
         return content.songs[kids ? "kids" : "main"] ?? []
     }
     /// Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium. Mixtape: all three, evenly.
@@ -41,6 +41,7 @@ extension Game {
         if players.isEmpty { setupMsg = "No players yet: scan the code with a phone to join."; return }
         setupMsg = ""
         stopAll(); music.pause(); nowPlaying = nil
+        finaleCued = false; sounds.play(.finaleLoad)
         screen = .loading; loadText = "Finding songs…"; loadFrac = 0
         cache = store.get("cache", Cache())
         loadTask?.cancel()
@@ -134,12 +135,14 @@ extension Game {
             if self.idx == round && self.seq == s { self.cueing = false; if !ok { self.songFailed() } }
         }
         later(12) { [weak self] in self?.cueing = false }
+        if isDouble && !finaleCued { finaleCued = true; sounds.play(.finale(true)) }
         broadcast()
     }
 
     public func startRound() {
         guard phase == .ready, let r = current else { return }
         phase = .live; songInfo = ""; playing = true
+        if isDouble { sounds.play(.finale(false)) }
         nowPlaying = ("Now playing", r.song.title, r.song.artistName)
         lastTick = -1; lastSent = -1; fixAt = .distantPast
         music.seek(to: r.start); music.play()
@@ -280,7 +283,7 @@ extension Game {
 
     // ---------- the end: the podium builds (3rd, 2nd, a breath, the winner), then the scores ----------
     public func endGame() {
-        stopAll(); music.pause(); playing = false
+        stopAll(); music.pause(); playing = false; sounds.play(.finale(false))
         nowPlaying = nil
         let list = ranked(), top = list.first
         phase = .end; screen = .end
@@ -301,7 +304,7 @@ extension Game {
     }
     public func skipPodium() { if phase == .end && podiumStep != 3 { crowned() } }
     public func backToLobby() {
-        stopAll(); music.pause(); playing = false; nowPlaying = nil
+        stopAll(); music.pause(); playing = false; nowPlaying = nil; sounds.play(.finale(false))
         phase = nil; rounds = []; idx = 0; bonus = nil; screen = .lobby
         broadcast()
     }
@@ -324,7 +327,7 @@ extension Game {
         store.put("trivia-recent", Array(([t.id] + store.get("trivia-recent", [String]()).filter { $0 != t.id }).prefix(40)))
         bonus = Bonus(t: t, choices: shuffle([t.a] + t.c))
         phase = .bet; chatting = false; nowPlaying = nil; songInfo = ""
-        sounds.play(.zap)
+        sounds.play(.zap); sounds.play(.thunder)
         broadcast()
         bonusClock(Game.betSecs) { [weak self] in self?.askBonus() }
         playLightning(t)
@@ -351,7 +354,7 @@ extension Game {
         let th = theme ?? self.theme
         // never a Christmas song outside Christmas, nor a grown-ups' song in the kids' game
         let fitsTheme = { (k: String) in th == "xmas" ? k == "xmas" : th == "kids" ? k == "kids" : k != "xmas" && k != "kids" }
-        let shelf = ["main", "eighties", "club", "rock", "screen", "xmas", "kids"].filter(fitsTheme)
+        let shelf = ["main", "eighties", "club", "rock", "screen", "country", "xmas", "kids"].filter(fitsTheme)
             .flatMap { k in (content.songs[k] ?? []).map { (k, $0) } }
         let inGame = Set(rounds.map { key($0.song.title) })
         var picks = [Song(id: "bolt-" + t.id, title: t.song, artist: t.artist, q: "", a: "")]

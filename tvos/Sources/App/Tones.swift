@@ -43,20 +43,38 @@ private final class Mixer: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let mixer: Mixer
     private var started = false
+    /// sounds made once into a buffer: the thunderclap, the drum roll
+    private let clips = AVAudioPlayerNode()
+    private let mono: AVAudioFormat
+    private var thunderClip: AVAudioPCMBuffer?, rollClip: AVAudioPCMBuffer?
+    /// false in the made-up demo game: no Apple Music (the final round gets the drum roll)
+    private let previews: Bool
 
-    init() {
+    init(previews: Bool = true) {
+        self.previews = previews
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         let hw = engine.outputNode.inputFormat(forBus: 0).sampleRate
         let rate = hw > 0 ? hw : 48000
         let m = Mixer(rate: rate)
         mixer = m
         let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+        self.mono = mono
         let src = AVAudioSourceNode(format: mono) { _, _, frames, abl -> OSStatus in
             if let out = UnsafeMutableAudioBufferListPointer(abl).first?.mData?.assumingMemoryBound(to: Float.self) { m.render(out, Int(frames)) }
             return noErr
         }
         engine.attach(src)
         engine.connect(src, to: engine.mainMixerNode, format: mono)
+        engine.attach(clips)
+        engine.connect(clips, to: engine.mainMixerNode, format: mono)
+    }
+
+    private func playClip(_ b: AVAudioPCMBuffer?) {
+        guard let b else { return }
+        if !started { started = (try? engine.start()) != nil }
+        guard started else { return }
+        clips.scheduleBuffer(b, at: nil, options: [], completionHandler: nil)
+        if !clips.isPlaying { clips.play() }
     }
 
     func tone(_ freq: Double, _ len: Double, _ wave: String = "square", _ vol: Double = 0.18, after: Double = 0) {
@@ -79,6 +97,83 @@ private final class Mixer: @unchecked Sendable {
         case .wrong: tone(233, 0.09, "sine", 0.06)
         case .stand(let k): tone(k > 0 ? 330 : 262, 0.14, "triangle", 0.12)
         case .bonusTick: tone(1000, 0.04, "sine", 0.08)
+        case .thunder:
+            if thunderClip == nil { thunderClip = Clips.thunder(mono) }
+            playClip(thunderClip)
+        case .finaleLoad: if previews { Task { _ = await FinalCountdown.shared.load() } }
+        case .finale(let on):
+            if !on { FinalCountdown.shared.stop() }
+            else if !FinalCountdown.shared.start() { // no preview: a drum roll that speeds up and swells, then a big chord
+                if rollClip == nil { rollClip = Clips.drumRoll(mono) }
+                playClip(rollClip)
+                for f in [262.0, 330, 392, 523] { tone(f, 0.9, "triangle", 0.12, after: 2.25) }
+            }
+        }
+    }
+}
+
+/// Sounds made in code, like the web game's (common.js thunder(), tv.js drumRoll()).
+enum Clips {
+    /// a quick, repeatable noise source (the system's random numbers are slow, sample by sample)
+    struct Noise { var s: UInt64 = 0x9E3779B97F4A7C15; mutating func next() -> Double { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return Double(s % 2_000_001) / 1_000_000 - 1 } }
+    static func buffer(_ f: AVAudioFormat, _ secs: Double, _ fill: (UnsafeMutablePointer<Float>, Int) -> Void) -> AVAudioPCMBuffer? {
+        let n = Int(f.sampleRate * secs)
+        guard let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(n)), let out = b.floatChannelData?[0] else { return nil }
+        b.frameLength = AVAudioFrameCount(n)
+        fill(out, n)
+        return b
+    }
+    /// exponential steps between (time, level) points, like Web Audio's exponentialRampToValueAtTime
+    static func envelope(_ pts: [(Double, Double)], _ t: Double) -> Double {
+        guard let i = pts.firstIndex(where: { $0.0 > t }) else { return pts.last!.1 }
+        if i == 0 { return pts[0].1 }
+        let (ta, a) = pts[i - 1], (tb, b) = pts[i]
+        return a * pow(b / a, (t - ta) / (tb - ta))
+    }
+    /// a bright crack, then a low rumble that rolls away (about 3 s)
+    static func thunder(_ f: AVAudioFormat, vol: Double = 0.5) -> AVAudioPCMBuffer? {
+        let rate = f.sampleRate, dt = 1 / rate
+        return buffer(f, 3.3) { out, n in
+            var noise = Noise(), hpY = 0.0, hpX = 0.0, brown = 0.0, lp1 = 0.0, lp2 = 0.0
+            let crackN = Int(rate * 0.35), rcH = 1 / (2 * Double.pi * 1200), aH = rcH / (rcH + dt)
+            let env: [(Double, Double)] = [(0.04, 0.0001), (0.16, 1), (0.74, 0.45), (1.14, 0.8), (3.24, 0.0001)]
+            for i in 0..<n {
+                let t = Double(i) / rate
+                var s = 0.0
+                if i < crackN { // white noise, high-passed, falling away
+                    let x = noise.next() * pow(1 - Double(i) / Double(crackN), 3)
+                    hpY = aH * (hpY + x - hpX); hpX = x
+                    s += hpY * vol * 0.9
+                }
+                if t >= 0.04 { // brown noise, low-passed from 900 Hz down to 140 Hz, swelling twice
+                    brown = (brown + 0.02 * noise.next()) / 1.02
+                    let fc = 900 * pow(140.0 / 900, min(1, t / 3.2)), rc = 1 / (2 * Double.pi * fc), a = dt / (rc + dt)
+                    lp1 += a * (brown * 3.5 - lp1); lp2 += a * (lp1 - lp2)
+                    s += lp2 * vol * envelope(env, t)
+                }
+                out[i] = Float(max(-1, min(1, s)))
+            }
+        }
+    }
+    /// a snare roll that speeds up and swells over 2.2 s
+    static func drumRoll(_ f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let rate = f.sampleRate, dt = 1 / rate
+        var hits: [(Int, Double)] = [], t = 0.0, k = 0.0
+        while t < 2.2 { hits.append((Int(t * rate), 0.05 + 0.25 * (t / 2.2))); t += max(0.035, 0.14 - k * 0.006); k += 1 }
+        return buffer(f, 2.4) { out, n in
+            var noise = Noise(), hp = 0.0, hx = 0.0, lp = 0.0
+            let hitN = Int(rate * 0.08), rcH = 1 / (2 * Double.pi * 1200), aH = rcH / (rcH + dt), rcL = 1 / (2 * Double.pi * 2600), aL = dt / (rcL + dt)
+            var h = 0
+            for i in 0..<n {
+                while h + 1 < hits.count && hits[h + 1].0 <= i { h += 1 }
+                var x = 0.0
+                for j in max(0, h - 1)...h where hits.indices.contains(j) {
+                    let d = i - hits[j].0
+                    if d >= 0 && d < hitN { x += noise.next() * pow(1 - Double(d) / Double(hitN), 2) * hits[j].1 }
+                }
+                hp = aH * (hp + x - hx); hx = x; lp += aL * (hp - lp) // a band around 1.8 kHz
+                out[i] = Float(max(-1, min(1, lp * 2)))
+            }
         }
     }
 }

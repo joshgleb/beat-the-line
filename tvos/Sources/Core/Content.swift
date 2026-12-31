@@ -53,6 +53,9 @@ public struct CharacterInfo: Codable, Equatable {
 
 public struct Category: Codable, Equatable { public var id: String; public var label: String; public var bg: String }
 
+/// The film or TV show a song is from, and its soundtrack album's cover in Apple Music ("{w}x{h}" in the address), if Apple has one.
+public struct Film: Codable, Equatable { public var from: String; public var kind: String; public var art: String? }
+
 public struct Content: Codable {
     public var songs: [String: [Song]]          // main, kids, xmas, club, eighties, rock, screen
     public var trivia: [String: [Trivia]]       // by theme: main, xmas, kids, club, eighties, rock, screen
@@ -62,6 +65,7 @@ public struct Content: Codable {
     public var winSets: [String: [String]]      // character id, "b-vinyl"..., "photo" → five song ids
     public var grownUp: [String]                // victory songs not played in a kids game
     public var joinBase: String                 // the page guests' phones open: <joinBase>?join=CODE
+    public var films: [String: Film]?           // TV & movie hits and kids' films, by title in lower-case letters and digits (songs-from.js)
 
     public static func load(from data: Data) throws -> Content { try JSONDecoder().decode(Content.self, from: data) }
 
@@ -74,10 +78,12 @@ public struct Content: Codable {
     /// ART.isValid: a known character id (an old one maps to its new self), or nil
     public func validAvatar(_ id: String?) -> String? { character(id)?.id }
 
-    public var allSongs: [Song] { ["main", "eighties", "club", "rock", "screen", "xmas", "kids"].flatMap { songs[$0] ?? [] } }
+    public func film(for s: Song) -> Film? { films?[s.title.lowercased().replacingOccurrences(of: "[^a-z0-9]", with: "", options: .regularExpression)] }
+
+    public var allSongs: [Song] { ["main", "eighties", "club", "rock", "screen", "country", "xmas", "kids"].flatMap { songs[$0] ?? [] } }
     /// looks.js songById: the first list a song id appears in wins (as there)
     public func song(id: String) -> Song? {
-        for k in ["main", "eighties", "club", "rock", "screen", "xmas", "kids"] { if let s = songs[k]?.first(where: { $0.id == id }) { return s } }
+        for k in ["main", "eighties", "club", "rock", "screen", "country", "xmas", "kids"] { if let s = songs[k]?.first(where: { $0.id == id }) { return s } }
         return nil
     }
 }

@@ -45,7 +45,7 @@ struct BeatTheLineApp: App {
         let demo = args.contains("-demo")
         let music: MusicControl = demo ? ClockMusic() : AppleMusicPlayer()
         let finder = AppleCatalog(storefront: { await AppleAPI.storefront() }, fetch: { try await AppleAPI.fetch($0) })
-        let g = Game(content: content, music: music, sounds: Tones(), store: DefaultsStore(), finder: finder, lyrics: LrclibLyrics())
+        let g = Game(content: content, music: music, sounds: Tones(previews: !demo), store: DefaultsStore(), finder: finder, lyrics: LrclibLyrics())
         g.demo = demo
         g.calm = UIAccessibility.isReduceMotionEnabled
         game = g

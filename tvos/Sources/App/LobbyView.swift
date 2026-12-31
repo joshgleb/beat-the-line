@@ -85,50 +85,87 @@ struct LobbyView: View {
 
 extension Color { static func hot(_ theme: String) -> Color { Palette.of(theme).hot } }
 
-/// The settings, as buttons that step through their choices (the remote's select button).
+/// The settings: each one opens a box with all its choices (the remote's select button), the current one ticked.
 struct SettingsRows: View {
     @Environment(Game.self) var game
     var body: some View {
         let p = game.prefs, kids = p.mode == "kids"
         let cats: [(String, String)] = kids ? [("main", "Disney & pop"), ("xmas", "Christmas")]
-            : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"), ("xmas", "Christmas")]
+            : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"), ("country", "Country"), ("xmas", "Christmas")]
+        let rounds = [5, 10, 15, 20], leads = [30, 45, 60, 0]
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 16) {
-                Setting(label: "Who's playing", value: kids ? "Kids" : "Grown-ups") { game.setPrefs { $0.mode = kids ? "adults" : "kids" } }
-                Setting(label: "Songs", value: cats.first { $0.0 == p.cat }?.1 ?? cats[0].1) {
-                    let i = cats.firstIndex { $0.0 == p.cat } ?? -1
-                    game.setPrefs { $0.cat = cats[(i + 1) % cats.count].0 }
-                }
+                Setting(label: "Who's playing", choices: ["Grown-ups", "Kids"], current: kids ? 1 : 0) { i in game.setPrefs { $0.mode = i == 1 ? "kids" : "adults" } }
+                Setting(label: "Songs", choices: cats.map(\.1), current: cats.firstIndex { $0.0 == p.cat } ?? 0) { i in game.setPrefs { $0.cat = cats[i].0 } }
                 if !kids {
-                    Setting(label: "Answers", value: p.answer == "mc" ? "Multiple choice" : "Type or say it") { game.setPrefs { $0.answer = p.answer == "mc" ? "type" : "mc" } }
+                    Setting(label: "Answers", choices: ["Type or say it", "Multiple choice"], current: p.answer == "mc" ? 1 : 0) { i in game.setPrefs { $0.answer = i == 1 ? "mc" : "type" } }
                 }
             }
             HStack(spacing: 16) {
-                Setting(label: "Level", value: ["Easy", "Medium", "Hard", "Mixtape"][max(0, min(3, p.level - 1))]) { game.setPrefs { $0.level = p.level % 4 + 1 } }
-                Setting(label: "Rounds", value: "\(p.rounds)") {
-                    let l = [5, 10, 15, 20]; game.setPrefs { $0.rounds = l[((l.firstIndex(of: p.rounds) ?? 1) + 1) % l.count] }
-                }
-                Setting(label: "Music starts", value: p.lead == 0 ? "From the start" : "\(p.lead)s before") {
-                    let l = [30, 45, 60, 0]; game.setPrefs { $0.lead = l[((l.firstIndex(of: p.lead) ?? 1) + 1) % l.count] }
-                }
+                Setting(label: "Level", choices: ["Easy", "Medium", "Hard", "Mixtape"], current: max(0, min(3, p.level - 1))) { i in game.setPrefs { $0.level = i + 1 } }
+                Setting(label: "Rounds", choices: rounds.map { "\($0)" }, current: rounds.firstIndex(of: p.rounds) ?? 1) { i in game.setPrefs { $0.rounds = rounds[i] } }
+                Setting(label: "Music starts", choices: leads.map { $0 == 0 ? "From the start" : "\($0)s before" }, current: leads.firstIndex(of: p.lead) ?? 1) { i in game.setPrefs { $0.lead = leads[i] } }
             }
         }
     }
 }
 
 struct Setting: View {
-    let label: String, value: String
-    let action: () -> Void
+    let label: String, choices: [String], current: Int
+    let pick: (Int) -> Void
     @Environment(Game.self) var game
+    @State private var open = false
     var body: some View {
-        Button(action: action) {
+        let accent = Palette.of(game.theme).accent
+        Button { open = true } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label.uppercased()).font(.text(15, 800)).kerning(1.2).opacity(0.7)
-                Text(value).font(.text(24, 700)).lineLimit(1)
+                Text(choices.indices.contains(current) ? choices[current] : "").font(.text(24, 700)).lineLimit(1)
             }
             .padding(.horizontal, 26).padding(.vertical, 12)
         }
-        .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+        .buttonStyle(StageButton(accent: accent))
+        .fullScreenCover(isPresented: $open) {
+            ChoiceBox(title: label, choices: choices, current: current, accent: accent) { i in
+                open = false
+                if i != current { pick(i) }
+            }
+            .presentationBackground(.clear)
+        }
+    }
+}
+
+/// A setting's choices in a box over the lobby. Select picks one; the remote's Menu button closes it unchanged.
+struct ChoiceBox: View {
+    let title: String, choices: [String], current: Int, accent: Color
+    let pick: (Int) -> Void
+    @FocusState private var focus: Int?
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.62).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title.uppercased()).font(.text(22, 800)).kerning(2.4).foregroundStyle(accent).padding(.leading, 8)
+                ForEach(choices.indices, id: \.self) { i in
+                    Button { pick(i) } label: {
+                        HStack(spacing: 20) {
+                            Text(choices[i]).font(.text(30, 700)).lineLimit(1)
+                            Spacer(minLength: 20)
+                            if i == current { Image(systemName: "checkmark").font(.system(size: 26, weight: .heavy)) }
+                        }
+                        .padding(.horizontal, 32).padding(.vertical, 16)
+                        .frame(width: 600)
+                    }
+                    .buttonStyle(StageButton(accent: accent, primary: i == current))
+                    .focused($focus, equals: i)
+                }
+                Text("Menu on the remote keeps it as it is").font(.text(18, 600)).foregroundStyle(Color.muted).padding(.leading, 8).padding(.top, 4)
+            }
+            .padding(.horizontal, 44).padding(.vertical, 40)
+            .background(Color(hex: "#1a1726").opacity(0.97), in: RoundedRectangle(cornerRadius: 34))
+            .overlay(RoundedRectangle(cornerRadius: 34).stroke(Color.line, lineWidth: 2))
+            .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
+        }
+        .defaultFocus($focus, current)
     }
 }
 
