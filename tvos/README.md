@@ -3,6 +3,11 @@
 The Apple TV app hosts the game on the TV. Guests still join on their phones' browsers (the web game's phone page,
 by QR code or the 4-letter code), and the songs play through the Apple TV's own Apple Music.
 
+**Guests' phone page:** the QR code opens the preview's Apple copy, `/beat-the-line/next/beta/?join=CODE`
+(`joinBase` in `tools/make-tvos-data.js`). That is the phone page the app was made with: it holds each guest's result
+back while the TV builds up the reveal and the podium. The live `/beta/` page (v35) also joins and plays, but shows
+results on the phones straight away. Change `joinBase` to `/beta/` once the live game has the same phone page.
+
 ## How it fits together
 - **`Sources/Core/`: the game itself.** It uses only Foundation, so it also builds and runs on Linux.
   - `Game.swift` and `GamePlay.swift` port the web game's `tv.js`: the lobby, rounds, scoring, the reveal build-up, the
@@ -30,6 +35,9 @@ by QR code or the 4-letter code), and the songs play through the Apple TV's own 
   - PeerJS's message bytes
 
   Then it plays whole games with pretend phones in four setups: grown-ups, multiple choice, kids and Christmas.
+- **`tools/test/tvos-songs.sh`**, on any computer with Swift and the web beta's Apple Music developer token in
+  `AM_TOKEN` (it isn't kept in the repo). The app's own code loads a real 10-song game from lrclib and Apple's catalog
+  in every category and level, as the Apple TV does before a game, then looks up all 72 victory songs.
 - **No Mac needed.** There is no Xcode project in the repo. `project.yml` describes it, and
   [XcodeGen](https://github.com/yonaskolb/XcodeGen) makes it on one of GitHub's Macs (`.github/workflows/tvos.yml`).
   Each push to the `tvos` branch:
@@ -38,7 +46,8 @@ by QR code or the 4-letter code), and the songs play through the Apple TV's own 
   3. plays a whole game in the Apple TV simulator with 7 pretend players (`-demo -pretend 7 -autohost 7`)
   4. has real phones play a whole game against the app's own game and link code (`ci/hostcheck.sh`):
      `Tests/HostCheck` hosts like the app does (the core, `PeerHost` and `WebRTC.swift`, without the screens), and
-     `ci/phones.js` joins it from headless Chrome on the phone page, through PeerJS's real server
+     `ci/phones.js` joins it from headless Chrome through PeerJS's real server. One game on each of three phone
+     pages: this checkout's, the one the QR code opens (online), and the live `/beta/` (v35)
   5. keeps screenshots of each big moment on the `tvos-screens` branch, one folder per kind of Mac
 
   Intel Macs can't run WebRTC in the Apple TV simulator, so there the simulator runs `BeatTheLineLook`: the same
@@ -62,9 +71,13 @@ after and no Apple TV has to be registered. Set up once (all done):
    goes to it.
 6. **TestFlight** on the Apple TV, signed in with the same Apple account.
 
-After an upload, App Store Connect processes the build for a few minutes (a refused build shows under TestFlight →
-Build Uploads, with the reason). Each build then shows **Missing Compliance → Manage** until the encryption questions
-are answered: *standard encryption algorithms* (WebRTC's DTLS), *not distributed in France*. Then it's "Testing".
+After the upload, the job waits while App Store Connect checks and processes the build (`ci/asc-wait.js`, which only
+reads): it fails with Apple's reasons if the build is refused, and passes once the build is in testing for the Home
+group, about 15 minutes after the upload. TestFlight on the Apple TV then offers the update.
+
+The encryption questions were answered once, for build 13: *standard encryption algorithms* (WebRTC's DTLS), *not
+distributed in France*. App Store Connect recorded that as no non-exempt encryption, so `project.yml` sets
+`ITSAppUsesNonExemptEncryption` to NO and later builds skip the questions.
 
 Apple refuses a build whose code can reach the camera or microphone without a purpose line in Info.plist; the
 WebRTC library has that code, so `project.yml` carries both lines although the app never turns either on.

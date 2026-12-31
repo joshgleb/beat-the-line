@@ -27,6 +27,10 @@ settingGroups:
     # only send data). App Store Connect refuses a build without these lines.
     INFOPLIST_KEY_NSCameraUsageDescription: Beat the Line never uses the camera. Guests' phones connect to the game by data only.
     INFOPLIST_KEY_NSMicrophoneUsageDescription: Beat the Line never uses the microphone. Guests' phones connect to the game by data only.
+    # The owner's answers to Apple's encryption questions (standard algorithms, WebRTC's DTLS; not on the App Store in
+    # France), which App Store Connect recorded as "no non-exempt encryption" on build 13. Saying the same here lets
+    # each new build skip the questions. Selling in France would need the questions answered again.
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: App Icon & Top Shelf Image

@@ -34,7 +34,9 @@ const data = {
   moments: Object.fromEntries(Object.entries(A.moments).map(([k, v]) => [k, v.bg])),
   winSets: window.__WIN.WIN_SETS,
   grownUp: window.__WIN.GROWN_UP,
-  joinBase: "https://joshgleb.github.io/beat-the-line/beta/",
+  // guests open the preview's Apple copy: the phone page the app was made with (it holds each answer back until
+  // the TV reveals it). The live /beta/ phone page (v35) also works, but shows answers early.
+  joinBase: "https://joshgleb.github.io/beat-the-line/next/beta/",
 };
 const n = Object.values(data.songs).reduce((a, l) => a + l.length, 0);
 if (n < 400 || data.characters.length !== 12) throw new Error(`unexpected data: ${n} songs, ${data.characters.length} characters`);

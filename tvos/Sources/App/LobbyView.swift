@@ -24,7 +24,7 @@ struct LobbyView: View {
                 .padding(.top, 6)
                 Text("Scan with your phone's camera").font(.text(28, 700)).foregroundStyle(Color.ink)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("or go to **joshgleb.github.io/beat-the-line/beta** and enter").font(.text(22)).foregroundStyle(Color.muted)
+                    Text("or go to **joshgleb.github.io/beat-the-line/next/beta** and enter").font(.text(22)).foregroundStyle(Color.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 12) {
                         ForEach(Array(Array(game.code.isEmpty ? "····" : game.code).enumerated()), id: \.offset) { _, ch in

@@ -97,10 +97,13 @@ jobs:
           if [ "$ARM" = 1 ]; then export PHONES_URL="$PAGE"; P=2; N=4; else P=7; N=7; fi
           bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -code "$CODE"
 
+      # Three phone pages: this checkout's, the one the app's QR code opens (online), and the live /beta/ (v35)
       - name: Real phones play a whole game against the app's own game and link code (WebRTC.swift) on this Mac
         if: always()
         working-directory: tvos
-        run: bash ci/hostcheck.sh "$PWD/Resources/data.json" "$PAGE" "$RUNNER_TEMP/shots/phones"
+        run: |
+          JOIN=$(node -e 'console.log(require(process.argv[1]).joinBase)' "$PWD/Resources/data.json")
+          bash ci/hostcheck.sh "$PWD/Resources/data.json" "$RUNNER_TEMP/shots/phones" "$PAGE" "$JOIN" https://joshgleb.github.io/beat-the-line/beta/
 
       - name: Keep the screenshots on the tvos-screens branch
         if: always()
@@ -167,6 +170,9 @@ jobs:
           xcodebuild -exportArchive -archivePath build/BeatTheLine.xcarchive -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -exportPath build/export "${AUTH[@]}" > upload.log 2>&1 \
             || { grep -iE "error" upload.log | sort -u | head -60; tail -40 upload.log; rm -f "$KEY"; exit 1; }
-          rm -f "$KEY"
           tail -5 upload.log
-          echo "Uploaded build $GITHUB_RUN_NUMBER. App Store Connect takes a few minutes to process it; then it shows in TestFlight."
+          echo "Uploaded build $GITHUB_RUN_NUMBER. Waiting for App Store Connect to check and process it…"
+          # fails with Apple's reasons if the build is refused, or if it doesn't reach the testers
+          ASC_KEY_PATH="$KEY" node ci/asc-wait.js "$GITHUB_RUN_NUMBER" && OK=0 || OK=$?
+          rm -f "$KEY"
+          exit $OK
