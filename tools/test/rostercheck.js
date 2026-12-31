@@ -61,7 +61,8 @@
   const p2 = await phone('Pat', { 'btl-avatar': 'popstar', 'btl-name': 'Pat' }); s = await panel(p2); console.log('had popstar (live game):', s.mode, s.title, '| highlighted:', s.picked, '| opened on page', s.page, '| back:', s.back);
   const p3 = await phone('Neo', { 'btl-avatar': 'neonkid' }); s = await panel(p3); console.log('had Neon Jacket Kid:', s.mode, '| highlighted:', s.picked);
   const p4 = await phone('Rae', { 'btl-avatar': 'diva', 'btl-char': true, 'btl-win': 'vogue' }); s = await panel(p4); console.log('returning Diva:', s.mode, '|', s.title, '|', await p4.textContent('#lookWin'));
-  const p5 = await phone('Bo', { 'btl-badge': 2 }); s = await panel(p5); console.log('returning badge:', s.mode);
+  const p5 = await phone('Bo', { 'btl-badge': 2 }); s = await panel(p5); console.log('had a badge (badges are gone, so pick a character):', s.mode, '| badge button:', s.badge ? 'SHOWN' : 'gone');
+  if (s.mode !== 'chars' || s.badge) errs.push('a player who had a badge should be asked to pick a character, with no badge button');
   // 4. rejoin: reload Sam's tab
   await p1.reload(); await p1.waitForSelector('#pgame.active', { timeout: 15000 }).catch(() => {}); await p1.waitForTimeout(1500);
   console.log('Sam reloads: rejoined', await p1.isVisible('#pgame.active'), '| still', await samImg());

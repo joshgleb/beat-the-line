@@ -86,9 +86,10 @@ window.TV = (() => {
   $("tvName").value = store.get(TVNAME_KEY, "");
   // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
   let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
-  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null)), hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit", hostNext = "edit", hostFirst = false;
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = null, hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit", hostNext = "edit", hostFirst = false;
   // Like a guest's phone: a new player picks a character (step 1), then its victory song (step 2)
-  const hostHasLook = () => !!hostPhoto || hostBadge !== null || (store.get("btl-tvchar", false) && !!ART.isValid(tvAvatar));
+  store.set("btl-tvbadge", null); // badges (icons instead of a character) are gone: a character or a photo
+  const hostHasLook = () => !!hostPhoto || (store.get("btl-tvchar", false) && !!ART.isValid(tvAvatar));
   const hostSongs = (back, next) => { hostBack = back; hostNext = next; hostLook("songs"); };
   function hostLook(mode) {
     const box = $("tvLook"), me = players.get("tv");
@@ -98,7 +99,7 @@ window.TV = (() => {
     box.hidden = false; box.dataset.mode = mode; box.dataset.first = hostHasLook() ? "" : "1";
     const t = themeName(), look = { name: me?.name || $("tvName").value.trim() || "Host", avatar: tvAvatar, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin };
     const step = hostFirst ? { chars: 1, songs: 2 }[mode] : 0;
-    $("tvLookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", badges: "Pick your badge", songs: "Pick your victory song" }[mode];
+    $("tvLookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", songs: "Pick your victory song" }[mode];
     $("tvLookWin").innerHTML = LOOK.winLabel(look);
     if (mode === "songs") $("tvLookWins").innerHTML = LOOK.winRow(look);
     $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
@@ -110,7 +111,6 @@ window.TV = (() => {
       tvAvatar = id; store.set("btl-tvavatar", id); store.set("btl-tvchar", true); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost();
       setTimeout(() => hostSongs("chars", "edit"), 220);
     });
-    if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
   function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; p.win = hostWin; renderPlayers(); broadcast(); } }
   function stopHostCam() { hostStream?.getTracks().forEach(t => t.stop()); hostStream = null; }
@@ -127,15 +127,10 @@ window.TV = (() => {
     hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostSongs("edit", "edit");
   });
   $("tvLookChar").addEventListener("click", () => hostLook("chars"));
-  $("tvLookBadge").addEventListener("click", () => hostLook("badges"));
   $("tvLookWin").addEventListener("click", () => { const m = $("tvLook").dataset.mode || "edit"; hostSongs(m, m); });
   $("tvLookWins").addEventListener("click", e => {
     const b = e.target.closest("[data-win]"); if (!b) return;
     hostWin = LOOK.okWin(b.dataset.win); store.set("btl-tvwin", hostWin); saveHost(); hostLook(hostNext);
-  });
-  $("tvLookBadges").addEventListener("click", e => {
-    const b = e.target.closest("[data-badge]"); if (!b) return;
-    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostSongs("badges", "edit");
   });
   $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : hostHasLook() ? "edit" : "chars"));
   $("tvLookDone").addEventListener("click", () => { const p = players.get("tv"); if (p) p.ready = true; hostLook(null); renderPlayers(); });
@@ -510,7 +505,6 @@ window.TV = (() => {
   // ---------- answers: everyone gets one, locked in until the reveal ----------
   function onPlayerMsg(p, m) {
     if (m.t === "answer") answer(p, m.text);
-    else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
     else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = ART.isValid(m.avatar) || ""; p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
@@ -767,20 +761,6 @@ window.TV = (() => {
       return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${isIn ? "in" : ""}">${LOOK.thumb(p, themeName(), "mini " + state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${isIn ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
     }).join("");
   }
-  // a player's character does its signature move (tapped on their phone)
-  const lastEmote = {};
-  function emote(p) {
-    if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
-    lastEmote[p.id] = Date.now();
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb):not(.out)`).forEach(el => ART.play(el));
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => {
-      el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
-      // a little burst of music notes floats up from their picture
-      const box = el.closest("li") || el.parentElement;
-      ["♪", "♫", "♪"].forEach((n, i) => { const x = document.createElement("i"); x.className = "react"; x.textContent = n; x.setAttribute("aria-hidden", "true"); x.style.cssText = `--dx:${(i - 1) * 16}px;--w:${i * .12}s`; box.appendChild(x); setTimeout(() => x.remove(), 1600); });
-    });
-  }
-  $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
     stopAll(); Y()?.pauseVideo?.();
     if (!game) return;

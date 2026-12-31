@@ -81,7 +81,7 @@ async function playBonus(tv, phones, shot) {
   await tv.screenshot({ path: out + 't1-lobby.png' });
   await phones[0].screenshot({ path: out + 't2-phone-lobby.png' });
   await phones[1].click('#lookPreview'); await tv.waitForTimeout(250);
-  console.log('emote playing on TV:', await tv.evaluate(() => document.querySelectorAll('#lobbyPlayers .bump').length));
+  console.log('tapping your picture does nothing on the TV (no dancing):', await tv.evaluate(() => document.querySelectorAll('#lobbyPlayers .bump').length) === 0);
   await tv.screenshot({ path: out + 't1b-lobby.png' });
   const sideways = await tv.isVisible('#setBtn'); if (sideways) await tv.click('#setBtn');
   await tv.selectOption('#roundCount', '5');
