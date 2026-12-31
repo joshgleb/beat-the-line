@@ -541,7 +541,6 @@
     {"id":"ak-digalittledeep","title":"Dig a Little Deeper","artist":"Jenifer Lewis","q":"You got to dig a little... what?","a":"deeper","c":["harder","faster","longer"],"lv":2},
     {"id":"ak-almostthere","title":"Almost There","artist":"Anika Noni Rose","q":"People down here think I'm crazy, but I don't... what?","a":"care","c":["stop","mind","stare"],"lv":2},
     {"id":"ak-wereback","title":"We're Back","artist":"Auli'i Cravalho","q":"Sailing from the... what?","a":"horizon","c":["island","ocean","harbor"],"lv":2},
-    {"id":"ak-dosoruguitas","title":"Dos Oruguitas","artist":"Sebastián Yatra","q":"El tiempo sigue... what?","a":"cambiando","c":["pasando","volando","corriendo"],"lv":2},
     {"id":"ak-whatelsecanido","title":"What Else Can I Do?","artist":"Diane Guerrero","q":"Flor de mayo by the... what?","a":"mile","c":["yard","pile","hour"],"lv":2},
     {"id":"ak-happyworkingso","title":"Happy Working Song","artist":"Amy Adams","q":"Hosing down the garbage pail and scrubbing up the... what?","a":"toilet","c":["kitchen","floor","dishes"],"lv":2},
     {"id":"ak-iwontsay","title":"I Won't Say (I'm in Love)","artist":"Susan Egan","q":"No chance, no... what?","a":"way","c":["how","more","thanks"],"lv":2},

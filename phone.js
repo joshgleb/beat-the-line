@@ -212,7 +212,7 @@ window.Phone = (() => {
         break;
       case "bonus": {
         const r = s.bonus.res;
-        const head = !r?.pick ? "No answer" : r.ok ? `Right! +${r.pts}` : r.pts ? `Wrong −${Math.abs(r.pts)}` : "Not this time!";
+        const head = !r?.pick ? "No answer" : r.ok ? (r.pts ? `Right! +${r.pts}` : "Right! (you bet 0)") : r.pts ? `Wrong −${Math.abs(r.pts)}` : "Not this time!";
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.bonus.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
         status.classList.add(r?.ok ? "ok" : r?.pick ? "no" : "x");
         if (prev.phase !== "bonus") navigator.vibrate?.(r?.ok ? 60 : [80, 60, 80]);

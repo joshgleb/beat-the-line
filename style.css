@@ -595,6 +595,8 @@ body[data-theme=rock]{--bg:#170e09;--bg2:#2a1a10;--pink:#ff6a2b;--teal:#ffd9a0;-
   --pattern:repeating-linear-gradient(45deg, transparent 0 3px, #ffffff05 3px 4px)}
 body[data-theme=screen]{--bg:#0d0b16;--bg2:#1c1830;--pink:#ff5a5a;--teal:#8fd3ff;--yellow:#ffd23f;--muted:#cfc8e8;--card:#1c1830cc;
   --pattern:radial-gradient(circle at 50% 0, #ffd23f14, transparent 55%)}
+body[data-theme=country]{--bg:#160d09;--bg2:#2a190f;--pink:#ff8a3d;--teal:#9fd4ff;--yellow:#ffc24d;--muted:#ead3b8;--card:#2a190fcc;
+  --pattern:repeating-linear-gradient(180deg, transparent 0 34px, #ffffff06 34px 36px)}
 .btn{box-shadow:0 5px 0 color-mix(in srgb, var(--pink) 60%, #000)}
 .btn.big{background:var(--yellow);box-shadow:0 6px 0 color-mix(in srgb, var(--yellow) 55%, #000)}
 .btn.ghost{box-shadow:none}
