@@ -110,7 +110,9 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   const answer1 = async (ph, text, right) => {
     if (TYPE) { await ph.waitForSelector('#pAnswer:not([hidden])', { timeout: 15000 }); await ph.fill('#pAnswerText', right ? text : 'banana'); return ph.press('#pAnswerText', 'Enter'); }
     await ph.waitForSelector('#pChoices:not([hidden])', { timeout: 15000 });
-    const pick = right ? ph.locator('#pChoices .ch', { hasText: text }).first() : ph.locator(`#pChoices .ch:not(:has-text("${text.replace(/"/g, '\\"')}"))`).first();
+    // by the exact choice ("here" is inside "there")
+    const q = `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    const pick = right ? ph.locator(`#pChoices .ch[data-choice=${q}]`).first() : ph.locator(`#pChoices .ch:not([data-choice=${q}])`).first();
     return pick.click();
   };
   async function bonus() {
@@ -119,8 +121,9 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     if (await tv.isVisible('#tvBet')) await tv.click('#tvBet [data-bet]:nth-of-type(2)');
     await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(300);
     const q = (await tv.textContent('#bonusQ')).trim(), right = await tv.evaluate(q => Object.values(TRIVIA).flat().find(t => t.q === q)?.a, q);
-    for (const [i, ph] of phones.entries()) { await ph.waitForSelector('#pChoices:not([hidden])'); await (i === 0 ? ph.locator('#pChoices .ch', { hasText: right }).first() : ph.locator(`#pChoices .ch:not(:has-text("${right.replace(/"/g, '\\"')}"))`).first()).click(); }
-    if (await tv.locator('#bonusChoices .ch:not([disabled])').count()) await tv.locator('#bonusChoices .ch', { hasText: right }).first().click();
+    const rq = `"${right.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    for (const [i, ph] of phones.entries()) { await ph.waitForSelector('#pChoices:not([hidden])'); await (i === 0 ? ph.locator(`#pChoices .ch[data-choice=${rq}]`).first() : ph.locator(`#pChoices .ch:not([data-choice=${rq}])`).first()).click(); }
+    if (await tv.locator('#bonusChoices .ch:not([disabled])').count()) await tv.locator(`#bonusChoices .ch[data-choice=${rq}]`).first().click();
     await tv.waitForSelector('#bonus[data-phase="bonus"]', { timeout: 20000 }); await tv.waitForTimeout(700);
     const sam = await title(phones[0], 'pStatus');
     ok(!!right && /right|won|\+/i.test(sam), `lightning round: "${q.slice(0, 50)}…" Sam right ("${sam.slice(0, 40)}")`);
@@ -138,7 +141,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     ok(m.playing && m.song === vid && fromStart, `${label}: "${song.title}" plays (${m.song === vid ? 'the right song' : 'WRONG SONG ' + m.song}, at ${m.at?.toFixed(1)} s from ${m.start}${asked ? ', after a tap prompt' : ''})`);
     return { song, vid };
   }
-  let last = null, n = 0;
+  let last = null, lastTitle = null, n = 0;
   while (n < 30) {
     await tv.waitForTimeout(200);
     if (await tv.isVisible('#end.active')) break;
@@ -146,7 +149,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     if (await tv.isVisible('#chat:not([hidden])')) { await tv.click('#chatNext'); continue; }
     if (!(await tv.isVisible('#ready:not([hidden])'))) { if (await tv.isVisible('#nextBtn')) await tv.click('#nextBtn').catch(() => {}); continue; }
     n++;
-    const { song, vid } = await playRound(`round ${n}`); last = vid;
+    const { song, vid } = await playRound(`round ${n}`); last = vid; lastTitle = song.title;
     await answer(phones[0], song.a, true); await answer(phones[1], (KIDS || !TYPE ? song.a : song.a), n % 2 === 0); await answer(phones[2], song.a, false);
     await tv.evaluate(() => window.__setRate(30));
     await tv.waitForSelector('#reveal:not([hidden])', { timeout: 60000 }); await tv.evaluate(() => window.__setRate(1));
@@ -165,9 +168,10 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   // ---------- 4. the end: the winner's victory song ----------
   await tv.waitForSelector('#end.active', { timeout: 30000 });
   let m = null;
-  for (let i = 0; i < 60; i++) { m = await mk(); if (m.tap) await tv.click('#tapStart'); if (m.playing && m.song !== last) break; await tv.waitForTimeout(250); }
+  const same = wins.Sam === lastTitle; // the winner's victory song can be the last round's song too
+  for (let i = 0; i < 60; i++) { m = await mk(); if (m.tap) await tv.click('#tapStart'); if (m.playing && (m.song !== last || same) && await tv.evaluate(() => /victory/i.test(document.getElementById('npLabel').textContent))) break; await tv.waitForTimeout(250); }
   const np = await tv.evaluate(() => ({ label: document.getElementById('npLabel').textContent, title: document.getElementById('npTitle').textContent }));
-  ok(m.playing && m.song !== last && np.title === wins.Sam, `victory song: "${np.label}: ${np.title}" (Sam won and picked "${wins.Sam}"), the last round's song stopped`);
+  ok(m.playing && (m.song !== last || same) && np.title === wins.Sam, `victory song: "${np.label}: ${np.title}" (Sam won and picked "${wins.Sam}"), the last round's song stopped`);
   await tv.waitForTimeout(5000); await shot(tv, '3-podium');
 
   // ---------- 5. Play again, then back to the lobby ----------
