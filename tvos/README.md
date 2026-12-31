@@ -46,6 +46,17 @@ by QR code or the 4-letter code), and the songs play through the Apple TV's own 
 - **GitHub is often short of Apple-silicon Macs**, so pushes use an Intel Mac. Starting the workflow by hand from the
   Actions tab also runs an Apple-silicon Mac, where 2 real phones join the app itself in the simulator.
 
-## Next
-Signing and TestFlight, so builds install on a real Apple TV. That step needs an App Store Connect API key, kept in
-the repository's GitHub secrets, never in the code.
+## TestFlight (installing on a real Apple TV)
+The workflow's `testflight` job builds a signed copy and uploads it to App Store Connect. Start it from the Actions
+tab: **Apple TV app → Run workflow**, tick **testflight**. Xcode signs with the App Store Connect API key, so there are
+no certificates to look after. It needs, once:
+1. **App ID** `io.github.joshgleb.beattheline` (developer.apple.com → Identifiers), with **MusicKit** ticked under
+   App Services (the app's Apple Music requests are signed by MusicKit through this).
+2. **The app in App Store Connect** (Apps → + → New App, platform tvOS, that bundle ID).
+3. **An App Store Connect API key** with the Admin role (Users and Access → Integrations → Team Keys).
+4. **Four repository secrets** (Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`,
+   `ASC_KEY_P8` (the whole text of the downloaded .p8 file) and `APPLE_TEAM_ID`. They never go in the code.
+5. **TestFlight** on the Apple TV, signed in with the same Apple account.
+
+After an upload, App Store Connect processes the build for a few minutes, and may ask once about encryption
+before TestFlight offers it.

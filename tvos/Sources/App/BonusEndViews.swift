@@ -101,6 +101,7 @@ struct BonusResults: View {
 /// The podium: 3rd, then 2nd, a breath, then the winner (with their victory song) and everyone's scores.
 struct EndView: View {
     @Environment(Game.self) var game
+    @FocusState private var playAgain: Bool
     var body: some View {
         let list = game.ranked(), step = game.podiumStep
         // fits the TV's safe area (about 1760×960): stands 620 tall at most, title, the rest, buttons
@@ -141,6 +142,7 @@ struct EndView: View {
                     Button { game.backToLobby() } label: { Text("Change players or settings").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
                         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
                     BigButton(title: "Play again") { game.playAgain() }
+                        .focused($playAgain) // the remote starts on Play again, not the button beside it
                 } else {
                     Button { game.skipPodium() } label: { Text("Skip").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
                         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
@@ -149,6 +151,8 @@ struct EndView: View {
         }
         .padding(.horizontal, 40).padding(.vertical, 10)
         .animation(.spring(response: 0.55, dampingFraction: 0.7), value: step)
+        .onChange(of: step) { _, s in if s == 3 { DispatchQueue.main.async { playAgain = true } } }
+        .onAppear { if game.podiumStep == 3 { playAgain = true } }
     }
     @ViewBuilder func stand(_ list: [Player], _ k: Int, height: CGFloat, show: Bool) -> some View {
         if k < list.count {
