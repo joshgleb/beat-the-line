@@ -1,0 +1,163 @@
+import SwiftUI
+
+// The lightning round (bet, then a quick trivia question) and the end (the podium, then the scores).
+
+struct BonusView: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        HStack(alignment: .top, spacing: 50) {
+            VStack(spacing: 26) {
+                Text("Lightning round").font(.display(76)).foregroundStyle(Color.gold)
+                if let b = game.bonus {
+                    Text("A question about **\(b.t.song)** · \(b.t.artist)").font(.text(28)).foregroundStyle(Color.muted)
+                    switch game.phase {
+                    case .bet?:
+                        Spacer(minLength: 0)
+                        Text("Place your bets!").font(.display(84)).foregroundStyle(Color.ink)
+                        Text(game.kids ? "Pick how many points to bet. Get it right and win them. Wrong costs nothing!" : "Bet on your phone. Get it right to win your bet, get it wrong and lose it.")
+                            .font(.text(30, 700)).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: 1100)
+                        Clock()
+                        Spacer(minLength: 0)
+                        HStack { Spacer(); skip }
+                    case .trivia?, .bonus?:
+                        Text(b.t.q).font(.display(58)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6).frame(maxWidth: 1200)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible(), spacing: 22)], spacing: 22) {
+                            ForEach(Array(b.choices.enumerated()), id: \.offset) { i, c in
+                                let done = game.phase == .bonus, right = c == b.t.a
+                                HStack(spacing: 18) {
+                                    Text(["A", "B", "C", "D"][min(i, 3)]).font(.display(34)).foregroundStyle(pal.accent).frame(width: 50)
+                                    Text(c).font(.text(32, 800)).foregroundStyle(Color.ink).lineLimit(2).minimumScaleFactor(0.6)
+                                    Spacer(minLength: 0)
+                                    if done { Text(right ? "✓" : "✗").font(.text(32, 800)).foregroundStyle(right ? Color.right : Color.wrong) }
+                                }
+                                .padding(.horizontal, 26).padding(.vertical, 22)
+                                .background(done ? (right ? Color.right.opacity(0.22) : Color.black.opacity(0.4)) : Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 20))
+                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(done && right ? Color.right : Color.line, lineWidth: 2))
+                                .opacity(done && !right ? 0.55 : 1)
+                            }
+                        }
+                        .frame(maxWidth: 1250)
+                        if game.phase == .trivia { Clock(); Spacer(minLength: 0); HStack { Spacer(); skip } }
+                        else {
+                            BonusResults()
+                            Spacer(minLength: 0)
+                            HStack { Spacer(); BigButton(title: game.idx >= game.rounds.count - 1 ? "See who won" : "Next round") { game.nextRound() } }
+                        }
+                    default: EmptyView()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .animation(.easeInOut(duration: 0.35), value: game.phase)
+            MiniScores().panel()
+        }
+        .padding(.horizontal, 90).padding(.vertical, 60)
+    }
+    var skip: some View {
+        Button { game.skipWait() } label: { Text("Don't wait").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 14) }
+            .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+    }
+}
+
+struct Clock: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.12), lineWidth: 12)
+            Circle().trim(from: 0, to: Double(game.bonusLeft) / Double(max(1, game.bonusTotal)))
+                .stroke(game.bonusLeft <= 5 ? pal.hot : Color.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 1), value: game.bonusLeft)
+            Text("\(game.bonusLeft)").font(.display(70)).monospacedDigit().foregroundStyle(Color.ink)
+        }
+        .frame(width: 170, height: 170)
+    }
+}
+
+struct BonusResults: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let list = game.ranked().filter { game.bonus?.res[$0.id].map { $0.bet > 0 || $0.pick != nil } ?? false }
+        HStack(spacing: 18) {
+            ForEach(list) { p in
+                let r = game.bonus!.res[p.id]!
+                HStack(spacing: 12) {
+                    Thumb(player: p, size: 48)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(p.name).font(.text(22, 800)).foregroundStyle(Color.ink).lineLimit(1)
+                        Text(r.pts > 0 ? "+\(r.pts)" : r.pts < 0 ? "\(r.pts)" : r.pick == nil ? "no answer" : "–").font(.display(24))
+                            .foregroundStyle(r.pts > 0 ? Color.right : r.pts < 0 ? Color.wrong : Color.muted)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+    }
+}
+
+/// The podium: 3rd, then 2nd, a breath, then the winner (with their victory song) and everyone's scores.
+struct EndView: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let list = game.ranked(), step = game.podiumStep
+        VStack(spacing: 20) {
+            Text(step == 3 && list.first != nil ? "\(list[0].name) wins!" : "And the winner is…")
+                .font(.display(84)).foregroundStyle(step == 3 ? Color.gold : Color.ink)
+                .contentTransition(.opacity)
+            HStack(alignment: .bottom, spacing: 50) {
+                stand(list, 1, height: 170, show: step >= 2)
+                stand(list, 0, height: 250, show: step >= 3)
+                stand(list, 2, height: 120, show: step >= 1)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            if step == 3 && list.count > 3 {
+                HStack(spacing: 18) {
+                    ForEach(Array(list.enumerated().dropFirst(3)), id: \.element.id) { k, p in
+                        HStack(spacing: 10) {
+                            Text("\(k + 1)").font(.display(24)).foregroundStyle(Color.muted)
+                            Thumb(player: p, size: 44)
+                            Text(p.name).font(.text(22, 700)).foregroundStyle(Color.ink).lineLimit(1)
+                            Text("\(p.score)").font(.display(24)).monospacedDigit().foregroundStyle(Color.ink)
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(.black.opacity(0.45), in: Capsule())
+                    }
+                }
+                .transition(.opacity)
+            }
+            HStack(alignment: .bottom, spacing: 24) {
+                NowPlaying()
+                Spacer()
+                if step == 3 {
+                    Button { game.backToLobby() } label: { Text("Change players or settings").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
+                        .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+                    BigButton(title: "Play again") { game.playAgain() }
+                } else {
+                    Button { game.skipPodium() } label: { Text("Skip").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
+                        .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+                }
+            }
+        }
+        .padding(.horizontal, 90).padding(.vertical, 60)
+        .animation(.spring(response: 0.55, dampingFraction: 0.7), value: step)
+    }
+    @ViewBuilder func stand(_ list: [Player], _ k: Int, height: CGFloat, show: Bool) -> some View {
+        if k < list.count {
+            let p = list[k], first = k == 0
+            VStack(spacing: 14) {
+                PlayerCard(player: p, width: first ? 290 : 220, crown: first)
+                Text("\(p.score)").font(.display(first ? 54 : 40)).monospacedDigit().foregroundStyle(first ? Color.gold : Color.ink)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14).fill(first ? Color.gold.opacity(0.3) : Color.white.opacity(0.1))
+                    Text(["1st", "2nd", "3rd"][k]).font(.display(first ? 56 : 40)).foregroundStyle(first ? Color.gold : Color.ink)
+                }
+                .frame(width: first ? 320 : 250, height: height)
+            }
+            .opacity(show ? 1 : 0)
+            .offset(y: show ? 0 : 60)
+        }
+    }
+}

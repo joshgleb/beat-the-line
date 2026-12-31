@@ -1,0 +1,293 @@
+import SwiftUI
+
+// A round: the round card, the live round (question, countdown, karaoke lyrics), then the reveal and chat mode.
+
+struct RoundView: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        VStack(alignment: .leading, spacing: 0) {
+            // top bar
+            HStack(alignment: .firstTextBaseline, spacing: 20) {
+                if game.isDouble {
+                    Text("Final round · double points").font(.display(34)).foregroundStyle(Color.gold)
+                } else {
+                    Text("Round \(game.idx + 1) of \(game.rounds.count)").font(.display(34)).foregroundStyle(Color.ink)
+                }
+                Text(game.catShort).font(.text(22, 800)).foregroundStyle(pal.accent).textCase(.uppercase).kerning(2)
+                Spacer()
+            }
+            .padding(.bottom, 24)
+            HStack(alignment: .top, spacing: 50) {
+                ZStack {
+                    switch game.phase {
+                    case .ready?: ReadyCard()
+                    case .live?: LiveRound()
+                    case .reveal?: if game.chatting { ChatMode() } else { Reveal() }
+                    default: Color.clear
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.35), value: game.phase)
+                .animation(.easeInOut(duration: 0.35), value: game.chatting)
+                if !(game.phase == .reveal && !game.chatting) { MiniScores().panel() }
+            }
+        }
+        .padding(.horizontal, 90).padding(.vertical, 60)
+    }
+}
+
+/// Before the music: the round number and Start round (it waits until the song has loaded).
+struct ReadyCard: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        VStack(spacing: 30) {
+            Spacer()
+            Text(game.isDouble ? "Final round" : "Round \(game.idx + 1)").font(.display(120)).foregroundStyle(game.isDouble ? Color.gold : Color.ink)
+            Text(game.isDouble ? "Double points. Everything to play for." : "Phones ready. Listen for the line.").font(.text(34, 700)).foregroundStyle(Color.muted)
+            if !game.songInfo.isEmpty { Text(game.songInfo).font(.text(26, 700)).foregroundStyle(pal.accent) }
+            BigButton(title: game.cueing ? "Loading the song…" : "Start round", enabled: !game.cueing) { game.startRound() }
+                .padding(.top, 20)
+            Text("or press ⏯ on the remote").font(.text(22)).foregroundStyle(Color.muted)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct LiveRound: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        let secs = max(0, Int(game.left.rounded(.up)))
+        VStack(spacing: 34) {
+            Text(game.current?.song.q ?? "")
+                .font(.display(66)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
+                .lineLimit(3).minimumScaleFactor(0.6)
+                .frame(maxWidth: 1150)
+                .padding(.top, 10)
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.12), lineWidth: 14)
+                Circle().trim(from: 0, to: game.progress)
+                    .stroke(game.incoming ? pal.hot : pal.accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.25), value: game.progress)
+                Text("\(secs)").font(.display(96)).monospacedDigit().foregroundStyle(game.incoming ? pal.hot : Color.ink)
+                    .scaleEffect(game.incoming ? 1.12 : 1)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.5), value: secs)
+            }
+            .frame(width: 220, height: 220)
+            LyricLines()
+            Group {
+                if !game.songInfo.isEmpty { Text(game.songInfo) }
+                else { Text("\(game.answers.count) of \(game.players.count) locked in") }
+            }
+            .font(.text(26, 700)).foregroundStyle(Color.muted)
+            Spacer(minLength: 0)
+            HStack { NowPlaying(); Spacer() }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Karaoke: the last line, then the current one lighting up word by word. The answer line is hidden.
+struct LyricLines: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        VStack(spacing: 14) {
+            if let r = game.current {
+                let c = game.lyricIndex
+                line(r, c - 1).font(.text(30, 700)).foregroundStyle(Color.muted.opacity(0.8))
+                Group {
+                    if c < 0 { Text(" ") }
+                    else if c == r.i { line(r, c) }
+                    else {
+                        let words = r.lines[c].text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+                        words.enumerated().reduce(Text("")) { acc, w in
+                            acc + Text((w.offset > 0 ? " " : "") + w.element).foregroundColor(w.offset < game.sungWords ? Color.ivory : Color.muted)
+                        }
+                    }
+                }
+                .font(.text(44, 800))
+            }
+        }
+        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+        .frame(maxWidth: 1250, minHeight: 150)
+        .tint(pal.accent)
+    }
+    /// a line of lyrics; on the answer line the answer is a solid bar
+    func line(_ r: Round, _ i: Int) -> Text {
+        guard i >= 0, i < r.lines.count else { return Text(" ") }
+        let text = r.lines[i].text
+        guard i == r.i else { return Text(text) }
+        var a = AttributedString()
+        if let parts = Lyrics.answerParts(text, answer: r.song.a) {
+            let (pre, mid, post) = parts
+            a += AttributedString(pre)
+            var m = AttributedString(mid); m.foregroundColor = Color.clear; m.backgroundColor = Palette.of(game.theme).accent.opacity(0.55)
+            a += m
+            a += AttributedString(post)
+        } else {
+            var m = AttributedString(text); m.foregroundColor = Color.clear; m.backgroundColor = Palette.of(game.theme).accent.opacity(0.55)
+            a += m
+        }
+        return Text(a)
+    }
+}
+
+/// Time's up → the answer → right and wrong, row by row → everyone slides into their new place.
+struct Reveal: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let step = game.revealStep
+        VStack(spacing: 22) {
+            if step == 0 {
+                Spacer()
+                Text("Time's up!").font(.display(130)).foregroundStyle(Color.ink)
+                    .transition(.scale(scale: 1.4).combined(with: .opacity))
+                Spacer()
+            } else if let r = game.current {
+                VStack(spacing: 10) {
+                    Text("THE LINE").font(.text(22, 800)).kerning(3).foregroundStyle(Color.muted)
+                    Text(r.song.a).font(.display(92)).foregroundStyle(Color.ivory).multilineTextAlignment(.center)
+                        .lineLimit(2).minimumScaleFactor(0.5)
+                        .transition(.scale(scale: 1.3).combined(with: .opacity))
+                    Text(answerLine(r)).font(.text(26, 700)).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.center)
+                    if step >= 2 { Tally().transition(.opacity) }
+                }
+                .frame(maxWidth: 1400)
+                if step >= 2 { Results().transition(.opacity) }
+                Spacer(minLength: 0)
+                HStack(alignment: .bottom) {
+                    NowPlaying()
+                    Spacer()
+                    BigButton(title: nextTitle) { step == 3 ? game.nextRound() : game.skipBuildUp() }
+                }
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: step)
+        .frame(maxWidth: .infinity)
+    }
+    var nextTitle: String {
+        if game.idx >= game.rounds.count - 1 { return "See who won" }
+        return game.nextIsBonus ? "Lightning round" : "Next round"
+    }
+    func answerLine(_ r: Round) -> AttributedString {
+        let full = r.lines.indices.contains(r.i) ? r.lines[r.i].text : ""
+        var out = AttributedString()
+        if Answers.norm(full) != Answers.norm(r.song.a), let parts = Lyrics.answerParts(full, answer: r.song.a) {
+            let (pre, mid, post) = parts
+            out += AttributedString("“" + pre)
+            var m = AttributedString(mid); m.foregroundColor = Color.ivory
+            out += m
+            out += AttributedString(post + "” · ")
+        }
+        out += AttributedString("\(r.song.title) · \(r.song.artistName)")
+        return out
+    }
+}
+
+struct Tally: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let n = game.players.count, right = game.players.filter { game.answers[$0.id]?.ok == true }.count
+        let text: String = n == 0 ? "" : n > 1 && right == n ? "Everyone got it!" : right == 0 ? (n > 1 ? "Nobody got it" : "Missed it") : "\(right) of \(n) got it right"
+        Text(text).font(.text(28, 800)).foregroundStyle(right > 0 ? Color.right : Color.wrong)
+            .padding(.horizontal, 20).padding(.vertical, 8)
+            .background((right > 0 ? Color.right : Color.wrong).opacity(0.12), in: Capsule())
+    }
+}
+
+/// The scoreboard rows: they appear in last round's order, then slide to their new places.
+struct Results: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let settled = game.revealStep == 3
+        let order = settled ? game.ranked() : game.previousOrder()
+        let shown = settled ? order.count : game.rowsShown
+        let rank = Dictionary(uniqueKeysWithValues: game.ranked().enumerated().map { ($0.element.id, $0.offset) })
+        let tall = order.count > 6
+        VStack(spacing: tall ? 6 : 10) {
+            ForEach(Array(order.enumerated()), id: \.element.id) { k, p in
+                ResultRow(player: p, rank: rank[p.id] ?? k, tall: tall)
+                    .opacity(k < shown ? 1 : 0)
+                    .offset(x: k < shown ? 0 : -40)
+            }
+        }
+        .frame(maxWidth: 1250)
+        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: order.map(\.id))
+        .animation(.easeOut(duration: 0.2), value: shown)
+    }
+}
+
+struct ResultRow: View {
+    let player: Player, rank: Int, tall: Bool
+    @Environment(Game.self) var game
+    /// places moved up (+) or down (-) since last round
+    var moved: Int {
+        guard game.revealStep == 3, game.idx > 0, let was = game.prevRank[player.id] else { return 0 }
+        return was - rank
+    }
+    var body: some View {
+        let a = game.answers[player.id], settled = game.revealStep == 3
+        let pts = settled ? (a?.pts ?? 0) : 0
+        let tint: Color = a == nil ? .clear : a!.ok ? .right : .wrong
+        HStack(spacing: 20) {
+            HStack(spacing: 4) {
+                Text("\(rank + 1)").font(.display(28)).monospacedDigit().foregroundStyle(Color.muted)
+                if moved > 0 { Text("▲\(moved)").font(.text(16, 800)).foregroundStyle(Color.right) }
+                if moved < 0 { Text("▼\(-moved)").font(.text(16, 800)).foregroundStyle(Color.wrong) }
+            }
+            .frame(width: 80, alignment: .leading)
+            Text(a == nil ? "–" : a!.ok ? "✓" : "✗").font(.text(30, 800)).foregroundStyle(a == nil ? Color.muted : tint)
+                .frame(width: 46, height: 46).background(tint.opacity(0.18), in: Circle())
+            Thumb(player: player, size: tall ? 50 : 60)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 10) {
+                    Text(player.name).font(.text(28, 800)).foregroundStyle(Color.ink).lineLimit(1)
+                    if game.fastest == player.id && settled { Text("⚡ Fastest").font(.text(18, 800)).foregroundStyle(Color.gold) }
+                    if player.streak >= 3 && settled { Text("🔥\(player.streak)").font(.text(20, 800)) }
+                }
+                Text(a == nil ? "no answer" : a!.ok ? "got it" : "said “\(a!.text)”").font(.text(20)).foregroundStyle(Color.muted).lineLimit(1)
+            }
+            Spacer()
+            Text(pts > 0 ? "+\(pts)" : pts < 0 ? "\(pts)" : "–").font(.display(30)).monospacedDigit()
+                .foregroundStyle(pts > 0 ? Color.right : pts < 0 ? Color.wrong : Color.muted)
+                .frame(width: 130, alignment: .trailing)
+            Text("\(settled ? player.score : game.before[player.id] ?? player.score)").font(.display(34)).monospacedDigit()
+                .foregroundStyle(rank == 0 && settled ? Color.gold : Color.ink)
+                .frame(width: 140, alignment: .trailing)
+                .contentTransition(.numericText())
+        }
+        .padding(.horizontal, 24).padding(.vertical, tall ? 6 : 10)
+        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(game.fastest == player.id && settled ? Color.gold.opacity(0.7) : Color.line, lineWidth: 2))
+        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 18))
+        .animation(.easeOut(duration: 0.6), value: settled)
+    }
+}
+
+/// After the reveal has sunk in: the song plays on, everyone chats; the leader and what's next.
+struct ChatMode: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        let r = game.current, top = game.ranked().first, left = game.rounds.count - game.idx - 1
+        VStack(spacing: 24) {
+            Spacer()
+            Text("NOW PLAYING").font(.text(22, 800)).kerning(3).foregroundStyle(Color.muted)
+            Text(r?.song.title ?? "").font(.display(96)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+            Text(r?.song.artistName ?? "").font(.text(38, 700)).foregroundStyle(Color.muted)
+            if let top { Text("Leader: \(top.name) · \(top.score)").font(.text(30, 800)).foregroundStyle(Color.gold).padding(.top, 20) }
+            Text(left > 1 ? "\(left) rounds to go" : left == 1 ? "Last round next · double points!" : "Final results next").font(.text(28, 700)).foregroundStyle(Color.muted)
+            Spacer()
+            HStack(spacing: 24) {
+                Button { game.showScores() } label: { Text("Scores").font(.text(28, 700)).padding(.horizontal, 36).padding(.vertical, 16) }
+                    .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+                BigButton(title: left > 0 ? (game.nextIsBonus ? "Lightning round" : "Next round") : "See who won") { game.nextRound() }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

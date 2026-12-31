@@ -1,22 +1,57 @@
 # The Apple TV app. There is no Xcode project in the repo: XcodeGen makes it from this file on a GitHub Mac
 # (see .github/workflows/tvos.yml), so the app can be built without a Mac of our own.
+# Before `xcodegen generate`: node tools/make-tvos-data.js (writes Resources/data.json from the web game's files).
+#
+# Two apps from the same code:
+#   BeatTheLine      the real one: phones join over WebRTC (LiveKit's build of Google's WebRTC library)
+#   BeatTheLineLook  the same screens without WebRTC, for Intel Macs, whose Apple TV simulator WebRTC doesn't support
 name: BeatTheLine
 options:
   deploymentTarget:
     tvOS: "17.0"
   createIntermediateGroups: true
+packages:
+  LiveKitWebRTC:
+    url: https://github.com/livekit/webrtc-xcframework
+    exactVersion: 150.7871.10
+settingGroups:
+  app:
+    PRODUCT_BUNDLE_IDENTIFIER: io.github.joshgleb.beattheline
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Beat the Line
+    INFOPLIST_KEY_NSAppleMusicUsageDescription: Beat the Line plays the game's songs from your Apple Music.
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: Lets guests' phones on your Wi-Fi connect straight to the game.
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    TARGETED_DEVICE_FAMILY: "3"
+    SWIFT_VERSION: "5.0"
 targets:
   BeatTheLine:
     type: application
     platform: tvOS
-    sources: [Sources]
+    sources: &sources
+      - path: Sources
+      - path: Resources/Fonts
+        buildPhase: resources
+      - path: Resources/data.json
+        buildPhase: resources
+      - path: ../art
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: LiveKitWebRTC
     settings:
+      groups: [app]
       base:
         PRODUCT_NAME: Beat the Line
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.joshgleb.beattheline
-        MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "1"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Beat the Line
-        TARGETED_DEVICE_FAMILY: "3"
-        SWIFT_VERSION: "5.0"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WEBRTC
+  BeatTheLineLook:
+    type: application
+    platform: tvOS
+    sources: *sources
+    settings:
+      groups: [app]
+      base:
+        PRODUCT_NAME: Beat the Line Look
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.joshgleb.beattheline.look

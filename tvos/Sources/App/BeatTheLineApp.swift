@@ -1,0 +1,221 @@
+import SwiftUI
+import UIKit
+
+// Beat the Line on Apple TV: the TV hosts the game; guests play on their phones (the web game's phone page).
+//
+// Test options (GitHub's Macs run these in the simulator):
+//   -demo           made-up rounds and a silent clock instead of Apple Music
+//   -pretend N      N pretend players who answer by themselves
+//   -autohost N     presses the host's buttons once N players have joined, and asks for screenshots
+//   -code ABCD      the code phones use to join (otherwise last time's)
+
+@main
+struct BeatTheLineApp: App {
+    @State private var model = AppModel()
+    var body: some Scene {
+        WindowGroup {
+            if let game = model.game {
+                RootView().environment(game)
+                    .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            } else {
+                Text(model.problem).font(.title2).padding(80)
+            }
+        }
+    }
+}
+
+@MainActor @Observable final class AppModel {
+    var game: Game?
+    var problem = ""
+    @ObservationIgnored var host: PeerHost?
+    @ObservationIgnored var pretend: Pretend?
+    @ObservationIgnored var autohost: Autohost?
+    @ObservationIgnored var timer: Timer?
+
+    init() {
+        Fonts.register()
+        let args = ProcessInfo.processInfo.arguments
+        func arg(_ name: String) -> String? { args.firstIndex(of: name).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
+        guard let url = Bundle.main.url(forResource: "data", withExtension: "json"), let data = try? Data(contentsOf: url), let content = try? Content.load(from: data) else {
+            problem = "The game's question file is missing from this build."
+            return
+        }
+        let demo = args.contains("-demo")
+        let music: MusicControl = demo ? ClockMusic() : AppleMusicPlayer()
+        let finder = AppleCatalog(storefront: { await AppleAPI.storefront() }, fetch: { try await AppleAPI.fetch($0) })
+        let g = Game(content: content, music: music, sounds: Tones(), store: DefaultsStore(), finder: finder, lyrics: LrclibLyrics())
+        g.demo = demo
+        g.calm = UIAccessibility.isReduceMotionEnabled
+        game = g
+
+        #if WEBRTC
+        let h = PeerHost(factory: WebRTCFactory.shared)
+        h.onReady = { [weak g] code in g?.codeReady(code) }
+        h.onError = { [weak g] why in g?.netStatus = why == "unavailable-id" ? "Couldn't get a code. Check the internet connection." : "Can't reach the joining service (\(why)). Check the internet connection." }
+        h.onLink = { [weak g] l in g?.connected(l) }
+        h.onData = { [weak g] l, m in g?.received(m, from: l) }
+        h.onClose = { [weak g] l in g?.disconnected(l) }
+        h.start(preferred: arg("-code") ?? g.hostCode())
+        host = h
+        #else
+        g.codeReady(arg("-code") ?? "TEST")
+        g.netStatus = "This test build can't take phones (no WebRTC on this Mac)."
+        #endif
+
+        if let n = arg("-pretend").flatMap(Int.init) { pretend = Pretend(g, count: n) }
+        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, players: n) }
+        // the round's clock, countdown and karaoke (the web game's requestAnimationFrame loop)
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak g] _ in MainActor.assumeIsolated { g?.tick() } }
+        if !demo { Task { _ = await AppleMusicPlayer.authorize() } }
+    }
+}
+
+struct RootView: View {
+    @Environment(Game.self) var game
+    @State private var leaving = false
+    var body: some View {
+        ZStack {
+            Stage(theme: game.theme, moment: moment)
+            Group {
+                switch game.screen {
+                case .lobby: LobbyView()
+                case .loading: LoadingView()
+                case .round:
+                    if game.inBonus { BonusView() } else { RoundView() }
+                case .end: EndView()
+                }
+            }
+            .transition(.opacity)
+        }
+        .animation(.easeInOut(duration: 0.35), value: game.screen)
+        .preferredColorScheme(.dark)
+        .onPlayPauseCommand { primary() }
+        .onExitCommand(perform: game.screen == .lobby ? nil : { leaving = true })
+        .confirmationDialog("End this game?", isPresented: $leaving, titleVisibility: .visible) {
+            Button("End the game", role: .destructive) { if game.screen == .loading { game.cancelLoading() } else { game.backToLobby() } }
+            Button("Keep playing", role: .cancel) {}
+        }
+    }
+    var moment: String? {
+        if game.screen == .end { return "winner" }
+        if game.inBonus { return "lightning" }
+        if game.screen == .round && game.isDouble { return "final" }
+        return nil
+    }
+    /// ⏯ on the remote: whatever the main button on screen does.
+    func primary() {
+        switch (game.screen, game.phase) {
+        case (.lobby, _): game.startGame()
+        case (.round, .ready?): if !game.cueing { game.startRound() }
+        case (.round, .reveal?): game.revealStep == 3 ? game.nextRound() : game.skipBuildUp()
+        case (.round, .bet?), (.round, .trivia?): game.skipWait()
+        case (.round, .bonus?): game.nextRound()
+        case (.end, _): game.podiumStep == 3 ? game.playAgain() : game.skipPodium()
+        default: break
+        }
+    }
+}
+
+/// Pretend players for tests and screenshots: they join, answer, bet and pick by themselves.
+@MainActor final class Pretend {
+    let game: Game
+    var links: [PhoneLink] = []
+    var acted: Set<String> = []
+    init(_ game: Game, count: Int) {
+        self.game = game
+        let names = ["Ana", "Ben", "Cy", "Dee", "Eli", "Fay", "Gus", "Hal"]
+        for i in 0..<min(count, names.count) {
+            let link = PhoneLink(id: "pretend-\(i)") { [weak self] v in self?.got(i, v) }
+            links.append(link)
+            game.connected(link)
+            var hello: [String: JV] = ["t": "hello", "name": .string(names[i]), "cid": .string("pretend-\(i)"), "ready": true]
+            if i == 3 { hello["badge"] = 2 } else { hello["avatar"] = .string(game.content.characters[(i * 3) % game.content.characters.count].id) }
+            game.received(.object(hello), from: link)
+        }
+    }
+    func got(_ i: Int, _ v: JV) {
+        guard v["t"].string == "state", let phase = v["phase"].string else { return }
+        let key = "\(i)-\(phase)-\(v["round"].int ?? 0)-\(game.idx)"
+        guard !acted.contains(key) else { return }
+        let link = links[i], good = Double.random(in: 0..<1) < 0.65
+        switch phase {
+        case "live" where v["locked"].bool == false:
+            acted.insert(key)
+            let r = game.current
+            let text = good ? (r?.song.a ?? "") : (v["choices"].array?.compactMap(\.string).first { $0 != r?.song.a } ?? "no idea")
+            after(Double.random(in: 1...5)) { [weak self] in self?.game.received(["t": "answer", "text": .string(text)], from: link) }
+        case "bet" where v["bonus"]["bet"].isNull:
+            acted.insert(key)
+            let opts = v["bonus"]["options"].array?.compactMap(\.int) ?? [0]
+            after(Double.random(in: 1...4)) { [weak self] in self?.game.received(["t": "bet", "amount": .int(opts.randomElement() ?? 0)], from: link) }
+        case "trivia" where v["bonus"]["picked"].isNull:
+            acted.insert(key)
+            let b = game.bonus
+            let pick = good ? (b?.t.a ?? "") : (b?.choices.randomElement() ?? "")
+            after(Double.random(in: 1...4)) { [weak self] in self?.game.received(["t": "pick", "text": .string(pick)], from: link) }
+        default: break
+        }
+    }
+    func after(_ s: Double, _ f: @escaping @MainActor () -> Void) { Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(s * 1e9)); f() } }
+}
+
+/// Presses the host's buttons by itself and asks the test machine for a screenshot at each big moment:
+/// it writes Documents/shots/<name>.want and waits (up to 10 s) for <name>.done.
+@MainActor final class Autohost {
+    let game: Game, players: Int
+    var taken: Set<String> = []
+    var busy = false
+    let dir: URL
+    init(_ game: Game, players: Int) {
+        self.game = game; self.players = players
+        dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = "main"; $0.level = 1 }
+        Task { @MainActor in
+            while true {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if !busy { await step() }
+            }
+        }
+    }
+    func shot(_ name: String) async {
+        guard !taken.contains(name) else { return }
+        taken.insert(name)
+        let n = String(format: "%02d-", taken.count) + name
+        FileManager.default.createFile(atPath: dir.appendingPathComponent(n + ".want").path, contents: Data())
+        print("BTL-SHOT \(n)")
+        for _ in 0..<50 {
+            if FileManager.default.fileExists(atPath: dir.appendingPathComponent(n + ".done").path) { return }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+    }
+    func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+    func step() async {
+        busy = true
+        defer { busy = false }
+        let g = game
+        switch (g.screen, g.phase) {
+        case (.lobby, _) where g.players.count >= players && g.players.allSatisfy(\.ready) && !taken.contains("lobby"):
+            await wait(1.5); await shot("lobby"); g.startGame()
+        case (.loading, _): await shot("loading")
+        case (.round, .ready?) where !g.cueing:
+            if g.idx == 0 { await wait(0.8); await shot("round-card") }
+            await wait(1); g.startRound()
+        case (.round, .live?) where g.lyricIndex >= 0 && g.left < 14:
+            if g.idx == 0 { await shot("round-live") }
+            if g.isDouble { await shot("final-round") }
+        case (.round, .reveal?) where g.revealStep == 1 && g.idx == 0: await shot("reveal-answer")
+        case (.round, .reveal?) where g.revealStep == 3 && !g.hold:
+            await wait(1.2)
+            await shot(g.idx == 0 ? "reveal" : "reveal-\(g.idx + 1)")
+            await wait(2); g.nextRound()
+        case (.round, .bet?): await wait(2); await shot("lightning-bet")
+        case (.round, .trivia?): await wait(2); await shot("lightning-question")
+        case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); g.nextRound()
+        case (.end, _) where g.podiumStep == 3 && !g.hold:
+            await wait(2); await shot("podium")
+            await shot("done")
+        default: break
+        }
+    }
+}

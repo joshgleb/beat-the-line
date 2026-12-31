@@ -1,0 +1,203 @@
+import Foundation
+import Core
+
+// Checks the Apple TV app's core on any computer: tools/test/tvos-core.sh runs it.
+//   CoreCheck <data.json> <fixtures.json> [--live]
+// 1. It judges answers, finds the line in lyrics and reads/writes PeerJS messages exactly like the web game
+//    (the expected results come from the web game's own code: tools/test/tvos-fixtures.js).
+// 2. It plays whole games with pretend phones and checks what each phone is told, step by step.
+// 3. With --live, it signs in to PeerJS's real server like the TV does.
+
+var fails = 0, passes = 0
+func ok(_ cond: Bool, _ what: @autoclosure () -> String) { if cond { passes += 1 } else { fails += 1; if fails <= 40 { print("FAIL:", what()) } } }
+
+let args = CommandLine.arguments
+guard args.count >= 3 else { print("usage: CoreCheck <data.json> <fixtures.json> [--live]"); exit(2) }
+let content = try Content.load(from: Data(contentsOf: URL(fileURLWithPath: args[1])))
+let fx = try JSONValue.parse(Data(contentsOf: URL(fileURLWithPath: args[2])))
+let byId = Dictionary(content.allSongs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+
+// ---------- 1. the same answers as the web game ----------
+for c in fx["norms"].array ?? [] { let s = c["s"].string!, n = c["n"].string!; ok(Answers.norm(s) == n, "norm(\(s)) = \(Answers.norm(s)), web says \(n)") }
+var judged = 0
+for c in fx["judge"].array ?? [] {
+    guard let s = byId[c["id"].string!] else { ok(false, "song \(c["id"]) missing"); continue }
+    let g = c["g"].string!, want = c["ok"].bool!
+    ok(Answers.judge(g, s) == want, "judge(\"\(g)\") for \(s.id) (answer \"\(s.a)\") = \(!want), web says \(want)")
+    judged += 1
+}
+print("judged \(judged) answers")
+for c in fx["lyrics"].array ?? [] {
+    guard let s = byId[c["id"].string!] else { continue }
+    let lines = Lyrics.parseLrc(c["lrc"].string!), want = c["parsed"].array ?? []
+    ok(lines.count == want.count, "\(s.id): \(lines.count) lyric lines, web found \(want.count)")
+    for (l, w) in zip(lines, want) { ok(abs(l.t - w["t"].number!) < 1e-9 && l.text == w["text"].string!, "\(s.id): line \(l) vs \(w)") }
+    let hits = Lyrics.locateAll(lines, s), wh = c["hits"].array ?? []
+    ok(hits.count == wh.count, "\(s.id): \(hits.count) answer moments, web found \(wh.count): \(hits) vs \(wh)")
+    for (h, w) in zip(hits, wh) { ok(h.i == w["i"].int! && abs(h.at - w["at"].number!) < 1e-6, "\(s.id): moment \(h) vs \(w)") }
+}
+// the answer line, hidden during the round
+do {
+    let s = Song(id: "x", title: "T", artist: "A", q: "q", a: "killing me")
+    let p = Lyrics.answerParts("My loneliness is killing me (and I)", answer: s.a)
+    ok(p?.0 == "My loneliness is " && p?.1 == "killing me" && p?.2 == " (and I)", "answer line split: \(String(describing: p))")
+    let q = Lyrics.answerParts("Oh, it's KILLIN' me!", answer: "killing me")
+    ok(q?.0 == "Oh, it's " && q?.1 == "KILLIN' me!" && q?.2 == "", "answer line split with a dropped g: \(String(describing: q))")
+    ok(Lyrics.answerParts("la la la", answer: "killing me") == nil, "answer not in the line: hide it all")
+}
+func hex(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joined() }
+func unhex(_ s: String) -> Data { var d = Data(); var i = s.startIndex; while i < s.endIndex { let j = s.index(i, offsetBy: 2); d.append(UInt8(s[i..<j], radix: 16)!); i = j }; return d }
+var mine: [JV] = []
+for c in fx["packs"].array ?? [] {
+    let v = c["value"], bytes = unhex(c["hex"].string!)
+    let got = try? BinaryPack.unpack(bytes)
+    ok(got == v, "BinaryPack read: \(String(describing: got).prefix(200)) vs \(String(describing: v).prefix(200))")
+    let again = try? BinaryPack.unpack(BinaryPack.pack(v))
+    ok(again == v, "BinaryPack write+read: \(String(describing: again).prefix(200))")
+    mine.append(["value": v, "hex": .string(hex(BinaryPack.pack(v)))])
+}
+// chunks: a big message split the way PeerJS does it, then put back together
+do {
+    let big: JV = ["t": "hello", "photo": .string("data:image/jpeg;base64," + String(repeating: "Q", count: 50000))]
+    let d = BinaryPack.pack(big), mtu = 16300, total = (d.count + mtu - 1) / mtu, j = ChunkJoiner()
+    var whole: JV? = nil
+    for n in 0..<total { whole = try j.receive(BinaryPack.pack(["__peerData": 3, "n": .int(n), "total": .int(total), "data": .binary(d.subdata(in: n * mtu..<min(d.count, (n + 1) * mtu)))])) }
+    ok(whole == big, "chunked message put back together")
+}
+if let out = ProcessInfo.processInfo.environment["PACK_OUT"] { try? Data(JSONValue.string(.array(mine)).utf8).write(to: URL(fileURLWithPath: out)) }
+
+// ---------- 2. whole games with pretend phones ----------
+struct NoFinder: SongFinder { func find(_ song: Song, durations: [Double]) async throws -> CatalogHit? { nil } }
+struct NoLyrics: LyricsSource { func options(_ song: Song) async throws -> [LyricOption] { [] } }
+
+@MainActor final class Phone {
+    let name: String, cid: String
+    var got: [JV] = []
+    var link: PhoneLink!
+    init(_ name: String, _ cid: String) { self.name = name; self.cid = cid; link = PhoneLink(id: cid) { [weak self] v in self?.got.append(v) } }
+    var last: JV { got.last { $0["t"].string == "state" } ?? .null }
+}
+
+@MainActor func waitFor(_ what: String, _ secs: Double = 10, _ cond: () -> Bool) async -> Bool {
+    let end = Date().addingTimeInterval(secs)
+    while !cond() { if Date() > end { ok(false, "timed out waiting for: \(what)"); return false }; try? await Task.sleep(nanoseconds: 5_000_000) }
+    return true
+}
+
+@MainActor func playGame(mode: String, answer: String, cat: String, rounds: Int) async {
+    let music = ClockMusic(); music.speed = 40
+    let sounds = SilentSounds()
+    let g = Game(content: content, music: music, sounds: sounds, store: MemoryStore(), finder: NoFinder(), lyrics: NoLyrics())
+    g.demo = true; g.timeScale = 0.02
+    g.setPrefs { $0.mode = mode; $0.answer = answer; $0.cat = cat; $0.rounds = rounds; $0.lead = 20; $0.level = 1 }
+    let tag = "[\(mode) \(cat) \(answer)]"
+    g.codeReady("TEST")
+    g.startGame(); ok(g.screen == .lobby && !g.setupMsg.isEmpty, "\(tag) a game can't start with nobody in it")
+    let phones = [Phone("Ana", "c-ana"), Phone("Ben", "c-ben"), Phone("Cy", "c-cy")]
+    for p in phones { g.connected(p.link); g.received(["t": "hello", "name": .string(p.name), "cid": .string(p.cid), "avatar": "dj", "prop": 0, "badge": nil, "win": nil, "ready": true], from: p.link) }
+    ok(g.players.count == 3, "\(tag) three players joined")
+    ok(phones.allSatisfy { $0.last["phase"].string == "lobby" }, "\(tag) phones see the lobby")
+    // a fourth joins with a name already taken, then leaves; Ana's phone drops and comes back
+    let dup = Phone("ana", "c-dup"); g.connected(dup.link); g.received(["t": "hello", "name": "ana", "cid": "c-dup"], from: dup.link)
+    ok(g.players.last?.name == "ana 2", "\(tag) a second Ana is called \"ana 2\" (got \(g.players.last?.name ?? "-"))")
+    g.kick("c-dup"); ok(dup.got.last?["t"].string == "kicked" && g.players.count == 3, "\(tag) removing a player tells their phone")
+    g.disconnected(phones[0].link); ok(g.players[0].online == false, "\(tag) a dropped phone shows as away")
+    let back = Phone("Ana", "c-ana"); g.connected(back.link); g.received(["t": "hello", "name": "Ana", "cid": "c-ana", "avatar": "diva", "ready": true], from: back.link)
+    ok(g.players.count == 3 && g.players[0].online && g.players[0].avatar == "diva", "\(tag) Ana rejoins as herself")
+    let ana = back, ben = phones[1], cy = phones[2]
+
+    g.startGame()
+    guard await waitFor("\(tag) the first round", 10, { g.screen == .round && g.phase == .ready }) else { return }
+    ok(g.rounds.count == rounds, "\(tag) \(g.rounds.count) rounds loaded (wanted \(rounds))")
+    var bonuses = 0, r = 0
+    while g.phase != .end {
+        if g.phase == .ready {
+            guard await waitFor("\(tag) round \(r + 1)'s song to load", 5, { !g.cueing }) else { return }
+            ok(ana.last["phase"].string == "ready" && ana.last["question"].isNull, "\(tag) round \(r + 1): phones wait for the round (and see no question yet)")
+            g.startRound()
+            ok(g.phase == .live, "\(tag) round \(r + 1) starts")
+            let s = ana.last
+            ok(s["phase"].string == "live" && s["question"].string == g.current?.song.q && s["locked"].bool == false, "\(tag) phones get the question: \(JSONValue.string(s).prefix(300))")
+            let mcGame = mode == "kids" || answer == "mc"
+            ok((s["choices"].array != nil) == mcGame, "\(tag) choices only in multiple-choice games")
+            let song = g.current!.song
+            g.received(["t": "answer", "text": .string(song.a)], from: ana.link)
+            let wrong = mcGame ? (s["choices"].array!.compactMap(\.string).first { $0 != song.a } ?? "nope") : "definitely not it"
+            g.received(["t": "answer", "text": .string(wrong)], from: ben.link)
+            g.received(["t": "answer", "text": "again"], from: ana.link) // one try each
+            ok(g.answers.count == 2 && ana.last["locked"].bool == true && cy.last["locked"].bool == false, "\(tag) answers lock in, one each")
+            guard await waitFor("\(tag) round \(r + 1)'s countdown", 5, { g.tick(); return g.phase == .reveal }) else { return }
+            ok(g.hold && ana.last["suspense"].bool == true, "\(tag) phones wait for the TV's reveal (no spoilers)")
+            guard await waitFor("\(tag) the reveal to land", 5, { !g.hold }) else { return }
+            let a = ana.last, b = ben.last, c = cy.last
+            let dbl = r == rounds - 1 ? 2 : 1
+            ok(a["result"]["ok"].bool == true && (a["result"]["pts"].int ?? 0) >= 500 * dbl, "\(tag) Ana scores for the right answer: \(a["result"])")
+            ok(b["result"]["ok"].bool == false && b["result"]["pts"].int == (mode == "kids" ? 0 : -250 * dbl), "\(tag) Ben's wrong answer: \(b["result"])")
+            ok(c["result"].isNull && c.has("result"), "\(tag) Cy didn't answer")
+            ok(a["answer"].string == song.a && a["fastest"].string == "Ana" && a["suspense"].isNull, "\(tag) everyone hears the answer and who was fastest")
+            ok(a["you"]["score"].int == g.players[0].score && a["rank"].int == 1, "\(tag) Ana leads")
+            r += 1
+            g.nextRound()
+        } else if g.phase == .bet {
+            bonuses += 1
+            let s = ana.last
+            ok(s["round"].int == 0 && s["bonus"]["options"].array?.isEmpty == false && s["bonus"]["bet"].isNull, "\(tag) lightning round: bets offered \(s["bonus"])")
+            let opts = s["bonus"]["options"].array!.compactMap(\.int)
+            g.received(["t": "bet", "amount": .int(opts.last!)], from: ana.link)
+            let benOpts = ben.last["bonus"]["options"].array!.compactMap(\.int)
+            g.received(["t": "bet", "amount": .int(benOpts[1])], from: ben.link)
+            g.received(["t": "bet", "amount": 0], from: cy.link)
+            guard await waitFor("\(tag) the trivia question", 3, { g.phase == .trivia }) else { return }
+            let t = ana.last
+            ok(t["bonus"]["choices"].array?.count == 4 && t["question"].string == g.bonus?.t.q, "\(tag) the trivia question and its four choices")
+            let right = g.bonus!.t.a, wrong = g.bonus!.choices.first { $0 != right }!
+            let anaScore = g.players[0].score, benScore = g.players[1].score
+            g.received(["t": "pick", "text": .string(right)], from: ana.link)
+            g.received(["t": "pick", "text": .string(wrong)], from: ben.link)
+            g.received(["t": "pick", "text": .string(right)], from: cy.link)
+            guard await waitFor("\(tag) the lightning round's answer", 3, { g.phase == .bonus }) else { return }
+            ok(g.players[0].score == anaScore + opts.last!, "\(tag) Ana wins her bet")
+            ok(g.players[1].score == benScore - (mode == "kids" ? 0 : benOpts[1]), "\(tag) Ben loses his (kids lose nothing): bet \(benOpts[1]), had \(benScore), now \(g.players[1].score)")
+            ok(ana.last["bonus"]["res"]["ok"].bool == true && ana.last["bonus"]["answer"].string == right, "\(tag) phones hear how they did in the lightning round")
+            g.nextRound()
+        } else if g.phase == .reveal { g.nextRound() }
+        else { ok(false, "\(tag) unexpected phase \(String(describing: g.phase))"); return }
+    }
+    ok(r == rounds, "\(tag) played all \(rounds) rounds (\(r))")
+    ok(bonuses == rounds / 5 - (rounds % 5 == 0 && rounds >= 5 && 4 * (rounds / 5) >= rounds ? 1 : 0), "\(tag) \(bonuses) lightning rounds")
+    ok(g.screen == .end && ana.last["phase"].string == "end", "\(tag) the end screen")
+    ok(ana.last["suspense"].bool == true, "\(tag) the winner is kept secret while the podium builds")
+    guard await waitFor("\(tag) the podium", 5, { g.podiumStep == 3 && !g.hold }) else { return }
+    let e = ana.last
+    ok(e["rank"].int == 1 && e["board"].array?.first?["name"].string == "Ana" && e["suspense"].isNull, "\(tag) Ana wins: \(e["board"])")
+    _ = await waitFor("\(tag) the victory song", 3, { g.nowPlaying != nil })
+    ok(g.nowPlaying?.label == "Ana's victory song", "\(tag) Ana's victory song plays: \(String(describing: g.nowPlaying))")
+    g.backToLobby()
+    ok(ana.last["phase"].string == "lobby" && g.players.count == 3, "\(tag) back to the lobby, everyone still in")
+    g.received(["t": "avatar", "avatar": "cowboy"], from: ben.link)
+    ok(g.players[1].avatar == "cowboy", "\(tag) a new character between games")
+}
+
+@MainActor func liveSignal() async {
+    let s = PeerSignal(), id = PeerHost.prefix + "ZZ" + PeerHost.newCode()
+    var opened = false, failed = ""
+    s.onOpen = { opened = true }; s.onFail = { failed = $0 }
+    s.connect(id: id)
+    _ = await waitFor("PeerJS server sign-in", 15, { opened || !failed.isEmpty })
+    ok(opened, "signed in to 0.peerjs.com as \(id) \(failed)")
+    let t = PeerSignal(); var taken = false
+    t.onIdTaken = { taken = true }
+    t.connect(id: id)
+    _ = await waitFor("PeerJS says the code is taken", 15, { taken })
+    ok(taken, "a second TV can't take the same code")
+    s.close(); t.close()
+}
+
+let started = Date()
+await playGame(mode: "adults", answer: "type", cat: "main", rounds: 10)
+await playGame(mode: "adults", answer: "mc", cat: "rock", rounds: 5)
+await playGame(mode: "kids", answer: "type", cat: "main", rounds: 6)
+await playGame(mode: "kids", answer: "type", cat: "xmas", rounds: 3)
+if args.contains("--live") { await liveSignal() }
+print("\(passes) checks passed, \(fails) failed (\(String(format: "%.1f", Date().timeIntervalSince(started)))s)")
+exit(fails == 0 ? 0 : 1)

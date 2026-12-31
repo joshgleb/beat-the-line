@@ -1,0 +1,163 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+// Time-synced lyrics from lrclib.net (free, no key), the same as common.js: where in a recording the answer is sung,
+// so the countdown ends on the line.
+
+public struct LyricLine: Codable, Equatable { public var t: Double; public var text: String }
+public struct Hit: Codable, Equatable { public var i: Int; public var at: Double }
+/// One synced-lyrics version of a song (different recordings have different timing).
+public struct LyricOption: Codable { public var lines: [LyricLine]; public var duration: Double; public var hits: [Hit] }
+
+public enum Lyrics {
+    static let stampRe = try! NSRegularExpression(pattern: "\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]")
+    static let tagRe = try! NSRegularExpression(pattern: "\\[[^\\]]*\\]")
+
+    public static func parseLrc(_ text: String) -> [LyricLine] {
+        var out: [LyricLine] = []
+        // split by code point: in Swift "\r\n" is one character, so splitting on "\n" alone would miss it
+        for raw in text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false) {
+            var scalars = String.UnicodeScalarView(raw)
+            if scalars.last == "\r" { scalars.removeLast() }
+            let line = String(scalars)
+            let ns = line as NSString, range = NSRange(location: 0, length: ns.length)
+            let stamps = stampRe.matches(in: line, range: range)
+            let words = tagRe.stringByReplacingMatches(in: line, range: range, withTemplate: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if stamps.isEmpty || words.isEmpty { continue }
+            for m in stamps {
+                let mins = Double(ns.substring(with: m.range(at: 1))) ?? 0, secs = Double(ns.substring(with: m.range(at: 2))) ?? 0
+                out.append(LyricLine(t: mins * 60 + secs, text: words))
+            }
+        }
+        // JavaScript's sort is stable: lines with the same time keep their order
+        return out.enumerated().sorted { $0.element.t != $1.element.t ? $0.element.t < $1.element.t : $0.offset < $1.offset }.map(\.element)
+    }
+
+    /// Every moment the answer is sung, in song order.
+    public static func locateAll(_ lines: [LyricLine], _ song: Song) -> [Hit] {
+        let targets = ([song.a] + song.alt).map { Answers.norm($0).trimmingCharacters(in: .whitespaces) }
+        var hits: [Hit] = []
+        for i in lines.indices {
+            let line = Answers.norm(lines[i].text), joined = Answers.norm(lines[i].text + " " + (i + 1 < lines.count ? lines[i + 1].text : ""))
+            for tgt in targets {
+                var pos = index(of: " " + tgt + " ", in: line), inLine = true
+                if pos < 0 { pos = index(of: " " + tgt + " ", in: joined); inLine = false; if pos < 0 { continue } }
+                let next = i + 1 < lines.count ? lines[i + 1].t : lines[i].t + 4
+                let dur = min(max(next - lines[i].t, 0.5), 8), len = line.utf16.count
+                var h: Hit
+                if inLine || pos < len { h = Hit(i: i, at: lines[i].t + dur * (Double(pos) / Double(len))) }
+                else {
+                    let after = i + 2 < lines.count ? lines[i + 2].t : next + 4
+                    let nDur = min(max(after - next, 0.5), 8)
+                    h = Hit(i: i + 1, at: next + nDur * (Double(pos - len) / Double(Answers.norm(lines[i + 1].text).utf16.count)))
+                }
+                if hits.isEmpty || h.at - hits[hits.count - 1].at > 1 { hits.append(h) } // same moment found twice via the joined line
+                break
+            }
+        }
+        return contextHits(lines, song, hits)
+    }
+    static func index(of needle: String, in hay: String) -> Int {
+        guard let r = hay.range(of: needle) else { return -1 }
+        return hay.utf16.distance(from: hay.utf16.startIndex, to: r.lowerBound)
+    }
+
+    static let ctxStop: Set<String> = Set("what who whom where when why how which does do did is are was were be been and but so or if then than that this these those there here i im me my you youre your he hes him his she shes her they them their we our us it its a an the of to in on at for with from by as up out about into over all just not no yes oh ooh yeah says say sings sing sang wants want will would can could cant wont dont gonna got get gets like one".split(separator: " ").map(String.init))
+    static let leadParen = try! NSRegularExpression(pattern: "^\\(.*?\\)")
+
+    /// Keep only the moments that match what the question describes (the answer word can be sung in other lines too).
+    public static func contextHits(_ lines: [LyricLine], _ song: Song, _ hits: [Hit]) -> [Hit] {
+        if hits.count < 2 || lines.isEmpty { return hits }
+        let ans = Set(Answers.norm(([song.a] + song.alt).joined(separator: " ")).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init))
+        let qText = song.lq.map { $0.isEmpty ? song.q : $0 } ?? song.q // ("lq || q", as on the web)
+        let stripped = leadParen.stringByReplacingMatches(in: qText, range: NSRange(location: 0, length: (qText as NSString).length), withTemplate: "")
+        var seen = Set<String>(), q: [String] = []
+        for w in Answers.norm(stripped).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init) where w.count > 2 && !ctxStop.contains(w) && !ans.contains(w) && !seen.contains(w) {
+            seen.insert(w); q.append(w)
+        }
+        if q.isEmpty { return hits }
+        func score(_ h: Hit) -> Int {
+            let own = h.i >= 0 && h.i < lines.count ? Answers.norm(lines[h.i].text) : Answers.norm("")
+            let prev = h.i - 1 >= 0 && h.i - 1 < lines.count ? Answers.norm(lines[h.i - 1].text) : Answers.norm("")
+            return q.reduce(0) { n, w in n + (own.contains(" " + w + " ") ? 2 : prev.contains(" " + w + " ") ? 1 : 0) }
+        }
+        let scored = hits.map { ($0, score($0)) }, best = scored.map(\.1).max() ?? 0
+        if best == 0 { return hits }
+        let need = Int((Double(best) * 0.75).rounded(.up))
+        return scored.filter { $0.1 >= need }.map(\.0)
+    }
+
+    /// When to stop the countdown. With the music starting `lead` seconds early, any earlier time the answer is sung
+    /// must come before the music starts. Prefer moments well into the song, and vary which one.
+    public static func pickHit(_ hits: [Hit], lead: Double, minCountdown: Double, random: (Int) -> Int = { Int.random(in: 0..<$0) }) -> Hit? {
+        let ok = hits.enumerated().filter { k, h in h.at >= minCountdown && (k == 0 || (lead > 0 && hits[k - 1].at < h.at - lead - 1)) }.map(\.element)
+        let deep = ok.filter { $0.at >= max(45, lead + 5) }
+        let pool = deep.isEmpty ? ok : deep
+        return pool.isEmpty ? nil : pool[random(pool.count)]
+    }
+
+    // ---------- lrclib.net ----------
+    public static func options(_ song: Song, session: URLSession = .shared, firstOnly: Bool = false) async throws -> [LyricOption] {
+        let artist = song.artist.hasPrefix("*") ? String(song.artist.dropFirst()) : song.artist
+        let title = song.title.replacingOccurrences(of: "\\(.*?\\)", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        var c = URLComponents(string: "https://lrclib.net/api/search")!
+        c.queryItems = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
+        var req = URLRequest(url: c.url!, timeoutInterval: 12)
+        req.setValue("BeatTheLine-AppleTV (https://github.com/joshgleb/beat-the-line)", forHTTPHeaderField: "User-Agent")
+        // The lyrics site turns away quick bursts of requests: wait and try again (up to 4 times) instead of skipping the song.
+        var body: Data? = nil, status = 0
+        for t in 0..<4 {
+            do {
+                let (d, r) = try await session.data(for: req)
+                status = (r as? HTTPURLResponse)?.statusCode ?? 0
+                if status == 200 { body = d; break }
+                if status < 429 && status != 408 { break }
+            } catch { if Task.isCancelled { throw error } }
+            try await Task.sleep(nanoseconds: UInt64(1_500_000_000 * Double(t + 1)))
+        }
+        guard let body else { throw NSError(domain: "lyrics", code: status) }
+        let aN = Answers.norm(artist).trimmingCharacters(in: .whitespaces)
+        let list = (try JSONValue.parse(body).array ?? []).filter { r in r["syncedLyrics"].string?.isEmpty == false && r["instrumental"].bool != true }
+        // the artist's own versions first (a stable sort, like the web game's)
+        let ordered = list.enumerated().sorted { x, y in
+            let a = Answers.norm(x.element["artistName"].string ?? "").contains(aN), b = Answers.norm(y.element["artistName"].string ?? "").contains(aN)
+            return a != b ? a : x.offset < y.offset
+        }.map(\.element)
+        var out: [LyricOption] = []
+        for r in ordered {
+            let lines = parseLrc(r["syncedLyrics"].string ?? "")
+            let duration = r["duration"].number ?? 0
+            if duration > 0, let last = lines.last, last.t < duration * 0.5 { continue } // squashed or broken timing
+            let hits = locateAll(lines, song)
+            if !hits.isEmpty { out.append(LyricOption(lines: lines, duration: duration, hits: hits)); if firstOnly { break } }
+        }
+        return out
+    }
+}
+
+extension Lyrics {
+    /// The answer line split around the answer (tv.js lyricHtml): (before, the answer as sung, after).
+    /// nil when the answer can't be found word for word: then the whole line is hidden.
+    public static func answerParts(_ text: String, answer: String) -> (String, String, String)? {
+        var parts: [String] = [], cur = "", space: Bool? = nil
+        for ch in text { let w = ch.isWhitespace; if space != nil && w != space { parts.append(cur); cur = "" }; cur.append(ch); space = w }
+        if !cur.isEmpty { parts.append(cur) }
+        let tgt = Answers.norm(answer).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init)
+        guard !tgt.isEmpty else { return nil }
+        let nw = parts.map { Answers.norm($0).trimmingCharacters(in: .whitespaces) }
+        for s in 0..<nw.count {
+            var k = s, j = 0, idx: [Int] = []
+            while k < nw.count && j < tgt.count {
+                if nw[k].isEmpty { k += 1; continue }
+                if nw[k] != tgt[j] { break }
+                idx.append(k); k += 1; j += 1
+            }
+            if j == tgt.count, let a = idx.first, let b = idx.last {
+                return (parts[..<a].joined(), parts[a...b].joined(), parts[(b + 1)...].joined())
+            }
+        }
+        return nil
+    }
+}

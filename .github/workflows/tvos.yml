@@ -1,24 +1,41 @@
-# Builds the Apple TV app on one of GitHub's Macs (no Mac of our own needed), runs it on a simulated Apple TV
-# and keeps a screenshot. Runs when anything in tvos/ changes on the tvos branch, or by hand from the Actions tab.
+# Builds the Apple TV app on GitHub's Macs (no Mac of our own needed), plays a whole game in a simulated Apple TV
+# and keeps screenshots on the tvos-screens branch. Runs when the app or the game's content changes on the tvos
+# branch, or by hand from the Actions tab.
+#   core:  the game's rules, answer judging, lyrics timing and phone messages, checked against the web game (Linux)
+#   mac:   the app, built for a real Apple TV and run in the simulator
+#          (Intel Macs: the simulator can't run WebRTC, so there it runs "BeatTheLineLook": the same screens, no phones)
 name: Apple TV app
 on:
   push:
     branches: [tvos]
-    paths: ['tvos/**', '.github/workflows/tvos.yml']
+    paths: ['tvos/**', '.github/workflows/tvos.yml', 'tools/make-tvos-data.js', 'tools/test/tvos-fixtures.js', 'songs*.js', 'trivia.js', 'looks.js', 'common.js', 'art/**']
   workflow_dispatch:
 
 permissions:
-  contents: write   # only to keep the screenshot on the tvos-screens branch
+  contents: write   # only to keep the screenshots on the tvos-screens branch
 
 jobs:
-  build:
-    # GitHub's Apple-silicon Macs are often busy, so ask for an Intel Mac as well: either one is enough
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the game's core against the web game
+        run: |
+          swift --version
+          node tools/make-tvos-data.js "$RUNNER_TEMP/data.json"
+          node tools/test/tvos-fixtures.js "$RUNNER_TEMP/fixtures.json"
+          cd tvos && swift build -c release --product CoreCheck 2>&1 | tail -5
+          .build/release/CoreCheck "$RUNNER_TEMP/data.json" "$RUNNER_TEMP/fixtures.json" --live
+
+  mac:
+    # GitHub's Apple-silicon Macs are often busy, so ask for an Intel Mac as well
     strategy:
       fail-fast: false
       matrix:
         mac: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -27,57 +44,53 @@ jobs:
           X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
-          xcrun simctl list runtimes | grep -i tvos || true
+          echo "ARM=$([ "$(uname -m)" = arm64 ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
 
       - name: Make the Xcode project
+        run: |
+          node tools/make-tvos-data.js
+          brew install xcodegen
+          cd tvos && xcodegen generate
+
+      - name: Build for a real Apple TV (unsigned: checks everything compiles, WebRTC included)
         working-directory: tvos
         run: |
-          brew install xcodegen
-          xcodegen generate
+          xcodebuild -project BeatTheLine.xcodeproj -scheme BeatTheLine -destination 'generic/platform=tvOS' \
+            -clonedSourcePackagesDirPath spm -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > device.log 2>&1 \
+            || { grep -E "error:" device.log | sort -u | head -80; tail -40 device.log; exit 1; }
+          grep -E "warning:" device.log | grep -v "/spm/" | sort -u | head -40 || true
+          tail -3 device.log
 
       - name: Build for the Apple TV simulator
         working-directory: tvos
         run: |
-          set -o pipefail
-          xcodebuild -project BeatTheLine.xcodeproj -scheme BeatTheLine \
-            -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          SCHEME=$([ "$ARM" = 1 ] && echo BeatTheLine || echo BeatTheLineLook)
+          echo "SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          xcodebuild -project BeatTheLine.xcodeproj -scheme "$SCHEME" -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
+            -clonedSourcePackagesDirPath spm -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 \
+            || { grep -E "error:" sim.log | sort -u | head -80; tail -40 sim.log; exit 1; }
+          tail -3 sim.log
 
-      - name: Run it on a simulated Apple TV and take a screenshot
+      - name: Play a whole game in the simulator, with screenshots
         working-directory: tvos
         run: |
-          set -e
-          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="tvOS" and x["isAvailable"]]; print(r[-1]["identifier"])')
-          DT=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("Apple TV 4K")]; print(d[-1]["identifier"])')
-          echo "runtime $RT, device $DT"
-          UDID=$(xcrun simctl create "Beat the Line TV" "$DT" "$RT")
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
           APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" io.github.joshgleb.beattheline
-          sleep 10
-          xcrun simctl io "$UDID" screenshot apple-tv.png
+          ID=$([ "$SCHEME" = BeatTheLine ] && echo io.github.joshgleb.beattheline || echo io.github.joshgleb.beattheline.look)
+          bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend 4 -autohost 4 -code "Q$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
 
-      - name: Keep the screenshot on the tvos-screens branch
+      - name: Keep the screenshots on the tvos-screens branch
+        if: always()
         env:
           TOKEN: ${{ github.token }}
-          SHOT: ${{ github.workspace }}/tvos/apple-tv.png
           NAME: ${{ matrix.mac }}
         run: |
-          cd "$RUNNER_TEMP" && rm -rf shots && git init -q shots && cd shots
+          [ -d "$RUNNER_TEMP/shots" ] || exit 0
+          cd "$RUNNER_TEMP" && rm -rf repo && git init -q repo && cd repo
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             if git fetch -q origin tvos-screens; then git checkout -q -B tvos-screens FETCH_HEAD; else git checkout -q --orphan tvos-screens 2>/dev/null || true; fi
-            cp "$SHOT" "$NAME.png"
-            git add -A && git -c user.name="Beat the Line" -c user.email=noreply@anthropic.com commit -qm "Apple TV screenshot ($NAME, ${GITHUB_SHA::7})"
+            rm -rf "$NAME" && mkdir -p "$NAME" && cp "$RUNNER_TEMP"/shots/* "$NAME"/
+            git add -A && git -c user.name="Beat the Line" -c user.email=noreply@anthropic.com commit -qm "Apple TV screenshots ($NAME, ${GITHUB_SHA::7})"
             git push -q origin HEAD:tvos-screens && break
-            sleep 5
+            sleep $((i * 5))
           done
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: apple-tv-screenshot-${{ matrix.mac }}
-          path: tvos/apple-tv.png
-          if-no-files-found: warn

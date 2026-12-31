@@ -1,0 +1,7 @@
+# made on the build machine
+BeatTheLine.xcodeproj/
+build/
+spm/
+.build/
+Resources/data.json
+*.log
