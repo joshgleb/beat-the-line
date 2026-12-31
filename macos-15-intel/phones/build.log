@@ -1,0 +1,16 @@
+Fetching https://github.com/livekit/webrtc-xcframework from cache
+Fetched https://github.com/livekit/webrtc-xcframework from cache (0.49s)
+Computing version for https://github.com/livekit/webrtc-xcframework
+Computed https://github.com/livekit/webrtc-xcframework at 150.7871.10 (1.39s)
+Creating working copy for https://github.com/livekit/webrtc-xcframework
+Working copy of https://github.com/livekit/webrtc-xcframework resolved at 150.7871.10
+Fetching binary artifact https://github.com/livekit/webrtc-xcframework/releases/download/150.7871.10/LiveKitWebRTC.xcframework.zip from cache
+Fetched https://github.com/livekit/webrtc-xcframework/releases/download/150.7871.10/LiveKitWebRTC.xcframework.zip from cache (97.27s)
+Building for production...
+[0/5] Write sources
+[1/5] Copying LiveKitWebRTC.framework
+[2/5] Write swift-version-1977FEB4D2752686.txt
+[4/6] Compiling HostCheck Answers.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking HostCheck
+Build complete! (239.18s)
