@@ -1,26 +1,26 @@
-READY HBJH
-PASS signed in to PeerJS with a code (HBJH)
-   5.8s a phone linked (1)
-   6.1s a phone linked (2)
+READY HDBK
+PASS signed in to PeerJS with a code (HDBK)
+  12.3s a phone linked (1)
+  12.4s a phone linked (2)
 PASS two phones joined and made their looks: ["Max (cowboy)", "Sam (dj)"]
 PASS their names came through
 PASS their characters and victory songs came through
-  10.7s round 1: start
-  21.1s round 1: 2 answers
-  26.4s round 2: start
-  36.6s round 2: 2 answers
-  41.9s round 3: start
-  51.2s round 3: 2 answers
-  56.6s round 4: start
-  66.8s round 4: 2 answers
-  72.1s lightning round: bets
-  75.5s lightning round: 2 bets, 2 picks
-  78.8s round 5: start
-  89.0s round 5: 2 answers
+  17.6s round 1: start
+  27.7s round 1: 2 answers
+  33.1s round 2: start
+  43.4s round 2: 2 answers
+  48.9s round 3: start
+  59.1s round 3: 2 answers
+  64.6s round 4: start
+  74.9s round 4: 2 answers
+  80.2s lightning round: bets
+  82.6s lightning round: 2 bets, 2 picks
+  85.9s round 5: start
+  96.3s round 5: 2 answers
 PASS the game reached the end
 PASS played all 5 rounds (5)
-PASS both phones answered nearly every round: ["m87iyq6mqu": 5, "ufwaigczbz": 5]
+PASS both phones answered nearly every round: ["puzl4w2vf5": 5, "41pjz53rsd": 5]
 PASS both phones bet and picked in the lightning round (2 bets, 2 picks)
 PASS no link dropped during the game (0)
-  96.4s podium up; messages from the phones: ["answer": 10, "hello": 2, "avatar": 2, "bet": 2, "pick": 2, "look": 8]
+ 103.8s podium up; messages from the phones: ["hello": 2, "answer": 10, "avatar": 2, "bet": 2, "look": 8, "pick": 2]
 all host checks passed
