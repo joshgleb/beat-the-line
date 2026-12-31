@@ -28,6 +28,10 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
   1. Commit on `redesign`.
   2. Build the preview into a `main` worktree: `node tools/make-next.js <main-worktree>/next`.
   3. Commit only `next/` on `main` ("Preview: …"), then push both branches.
+  4. **The Apple TV app's guests use the preview's phone page** (its QR code opens `/next/beta/?join=CODE`; the app
+     is on the `tvos` branch, see `tvos/README.md`). A preview that changes what the phone sends or expects
+     (`phone.js`, `net.js`, the state messages) must keep working with the app: the `tvos` workflow's host check
+     plays a whole game against the online preview page, so run it after publishing.
 - **Live release** (only when the owner says so):
   1. Bump `const V = "btl-vN"` in `sw.js` and `APP_VERSION` in `common.js`, keeping them equal.
   2. Run `node tools/make-beta.js`, then commit on `redesign`.
