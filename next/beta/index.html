@@ -100,7 +100,7 @@
         <select id="mode"><option value="adults">Grown-ups</option><option value="kids">Kids</option></select>
       </label>
       <label class="field">Songs
-        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="xmas">Christmas</option></select>
+        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="country" class="grown">Country</option><option value="xmas">Christmas</option></select>
       </label>
       <label class="field" id="answerField">Answers
         <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
@@ -187,10 +187,12 @@
     <div id="ready" class="ready">
       <p class="muted" id="readyKicker">Up next</p>
       <h2 id="readySong" class="song"></h2>
+      <div id="readyFilm" class="film-card" hidden></div>
       <button id="playBtn" class="btn big">Start round</button>
     </div>
 
     <div id="live" class="live" hidden>
+      <div id="liveFilm" class="film-tag" hidden></div>
       <p id="question" class="question"></p>
       <div class="timer">
         <div class="track"><div id="timeBar"></div></div>
@@ -250,6 +252,7 @@
       <div id="bonusChoices" class="choice-grid bonus-choices" hidden></div>
       <div id="tvBet" class="tv-bet" hidden></div>
       <p id="bonusStatus" class="muted lock-count"></p>
+      <p id="bonusWin" class="bonus-win" hidden></p>
       <ul id="bonusResults" class="bonus-results" hidden></ul>
       <button id="bonusNext" class="btn big" hidden>Next round</button>
     </div>
@@ -365,9 +368,11 @@
 <script src="../songs-eighties.js"></script>
 <script src="../songs-rock.js"></script>
 <script src="../songs-screen.js"></script>
+<script src="../songs-country.js"></script>
 <script src="../songs-levels.js"></script>
 <script src="../songs-apple.js"></script>
 <script src="../songs-rewrite.js"></script>
+<script src="../songs-from.js"></script>
   <script src="../trivia.js"></script>
 <script src="../art/roster.js"></script>
 <script src="../art.js"></script>
