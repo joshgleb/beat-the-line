@@ -16,7 +16,10 @@ struct Stage: View {
         ZStack {
             p.bg
             if let img = Art.image(path) {
+                // pinned to the screen: art that isn't 16:9 would otherwise make the page wider than the TV
                 Image(uiImage: img).resizable().scaledToFill()
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                    .clipped()
                     .transition(.opacity)
                     .id(path)
             }
@@ -105,22 +108,31 @@ struct MiniScores: View {
     @Environment(Game.self) var game
     var body: some View {
         let list = game.ranked()
-        VStack(alignment: .leading, spacing: list.count > 6 ? 8 : 14) {
+        // up to 8 players: name above score; more: one line each, so a big party still fits the screen's height
+        let dense = list.count > 8
+        VStack(alignment: .leading, spacing: dense ? 4 : list.count > 6 ? 8 : 14) {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, p in
                 let inNow = isIn(p)
-                HStack(spacing: 14) {
-                    Thumb(player: p, size: list.count > 6 ? 52 : 64)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.name).font(.text(24, 700)).lineLimit(1).foregroundStyle(Color.ink)
-                        HStack(spacing: 8) {
-                            Text("\(p.score)").font(.display(24)).monospacedDigit().foregroundStyle(i == 0 && p.score > 0 ? Color.gold : Color.muted)
-                            if p.streak >= 3 { Text("🔥\(p.streak)").font(.text(20, 700)) }
+                let score = Text("\(p.score)").font(.display(dense ? 22 : 24)).monospacedDigit().foregroundStyle(i == 0 && p.score > 0 ? Color.gold : Color.muted)
+                HStack(spacing: dense ? 10 : 14) {
+                    Thumb(player: p, size: dense ? 40 : list.count > 6 ? 52 : 64)
+                    if dense {
+                        Text(p.name).font(.text(22, 700)).lineLimit(1).foregroundStyle(Color.ink)
+                        Spacer(minLength: 4)
+                        score
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).font(.text(24, 700)).lineLimit(1).foregroundStyle(Color.ink)
+                            HStack(spacing: 8) {
+                                score
+                                if p.streak >= 3 { Text("🔥\(p.streak)").font(.text(20, 700)) }
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
-                    if inNow { Text("✓ in").font(.text(20, 800)).foregroundStyle(Color.right) }
+                    if inNow { Text(dense ? "✓" : "✓ in").font(.text(20, 800)).foregroundStyle(Color.right) }
                 }
-                .padding(.vertical, 6).padding(.horizontal, 12)
+                .padding(.vertical, dense ? 3 : 6).padding(.horizontal, 12)
                 .background(inNow ? Color.right.opacity(0.1) : Color.clear, in: RoundedRectangle(cornerRadius: 14))
                 .animation(.easeOut(duration: 0.2), value: inNow)
             }

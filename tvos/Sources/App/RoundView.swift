@@ -141,8 +141,8 @@ struct LyricLines: View {
 struct Reveal: View {
     @Environment(Game.self) var game
     var body: some View {
-        let step = game.revealStep
-        VStack(spacing: 22) {
+        let step = game.revealStep, big = game.players.count > 6 // big parties: results in two columns, a smaller heading
+        VStack(spacing: big ? 12 : 22) {
             if step == 0 {
                 Spacer()
                 Text("Time's up!").font(.display(130)).foregroundStyle(Color.ink)
@@ -151,7 +151,7 @@ struct Reveal: View {
             } else if let r = game.current {
                 VStack(spacing: 10) {
                     Text("THE LINE").font(.text(22, 800)).kerning(3).foregroundStyle(Color.muted)
-                    Text(r.song.a).font(.display(92)).foregroundStyle(Color.ivory).multilineTextAlignment(.center)
+                    Text(r.song.a).font(.display(big ? 64 : 92)).foregroundStyle(Color.ivory).multilineTextAlignment(.center)
                         .lineLimit(2).minimumScaleFactor(0.5)
                         .transition(.scale(scale: 1.3).combined(with: .opacity))
                     Text(answerLine(r)).font(.text(26, 700)).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.center)
@@ -208,15 +208,22 @@ struct Results: View {
         let order = settled ? game.ranked() : game.previousOrder()
         let shown = settled ? order.count : game.rowsShown
         let rank = Dictionary(uniqueKeysWithValues: game.ranked().enumerated().map { ($0.element.id, $0.offset) })
-        let tall = order.count > 6
-        VStack(spacing: tall ? 6 : 10) {
-            ForEach(Array(order.enumerated()), id: \.element.id) { k, p in
-                ResultRow(player: p, rank: rank[p.id] ?? k, tall: tall)
-                    .opacity(k < shown ? 1 : 0)
-                    .offset(x: k < shown ? 0 : -40)
+        // more than 6 players: two columns (1–6 on the left, the rest on the right) so everyone fits on screen
+        let cols = order.count > 6 ? 2 : 1, per = (order.count + cols - 1) / max(cols, 1)
+        let tall = cols > 1, compact = per > 6
+        HStack(alignment: .top, spacing: 18) {
+            ForEach(0..<cols, id: \.self) { c in
+                VStack(spacing: tall ? 6 : 10) {
+                    ForEach(Array(order.enumerated()).filter { $0.offset / per == c }, id: \.element.id) { k, p in
+                        ResultRow(player: p, rank: rank[p.id] ?? k, tall: tall, compact: compact)
+                            .opacity(k < shown ? 1 : 0)
+                            .offset(x: k < shown ? 0 : -40)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .top)
             }
         }
-        .frame(maxWidth: 1250)
+        .frame(maxWidth: tall ? 1580 : 1250)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: order.map(\.id))
         .animation(.easeOut(duration: 0.2), value: shown)
     }
@@ -224,6 +231,7 @@ struct Results: View {
 
 struct ResultRow: View {
     let player: Player, rank: Int, tall: Bool
+    var compact = false // more than 12 players: no second line
     @Environment(Game.self) var game
     /// places moved up (+) or down (-) since last round
     var moved: Int {
@@ -234,34 +242,36 @@ struct ResultRow: View {
         let a = game.answers[player.id], settled = game.revealStep == 3
         let pts = settled ? (a?.pts ?? 0) : 0
         let tint: Color = a == nil ? .clear : a!.ok ? .right : .wrong
-        HStack(spacing: 20) {
+        HStack(spacing: tall ? 14 : 20) {
             HStack(spacing: 4) {
-                Text("\(rank + 1)").font(.display(28)).monospacedDigit().foregroundStyle(Color.muted)
+                Text("\(rank + 1)").font(.display(tall ? 24 : 28)).monospacedDigit().foregroundStyle(Color.muted)
                 if moved > 0 { Text("▲\(moved)").font(.text(16, 800)).foregroundStyle(Color.right) }
                 if moved < 0 { Text("▼\(-moved)").font(.text(16, 800)).foregroundStyle(Color.wrong) }
             }
-            .frame(width: 80, alignment: .leading)
-            Text(a == nil ? "–" : a!.ok ? "✓" : "✗").font(.text(30, 800)).foregroundStyle(a == nil ? Color.muted : tint)
-                .frame(width: 46, height: 46).background(tint.opacity(0.18), in: Circle())
-            Thumb(player: player, size: tall ? 50 : 60)
+            .frame(width: tall ? 64 : 80, alignment: .leading)
+            Text(a == nil ? "–" : a!.ok ? "✓" : "✗").font(.text(tall ? 24 : 30, 800)).foregroundStyle(a == nil ? Color.muted : tint)
+                .frame(width: tall ? 38 : 46, height: tall ? 38 : 46).background(tint.opacity(0.18), in: Circle())
+            Thumb(player: player, size: compact ? 40 : tall ? 50 : 60)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 10) {
-                    Text(player.name).font(.text(28, 800)).foregroundStyle(Color.ink).lineLimit(1)
+                    Text(player.name).font(.text(tall ? 24 : 28, 800)).foregroundStyle(Color.ink).lineLimit(1)
                     if game.fastest == player.id && settled { Text("⚡ Fastest").font(.text(18, 800)).foregroundStyle(Color.gold) }
                     if player.streak >= 3 && settled { Text("🔥\(player.streak)").font(.text(20, 800)) }
                 }
-                Text(a == nil ? "no answer" : a!.ok ? "got it" : "said “\(a!.text)”").font(.text(20)).foregroundStyle(Color.muted).lineLimit(1)
+                if !compact {
+                    Text(a == nil ? "no answer" : a!.ok ? "got it" : "said “\(a!.text)”").font(.text(tall ? 18 : 20)).foregroundStyle(Color.muted).lineLimit(1)
+                }
             }
             Spacer()
-            Text(pts > 0 ? "+\(pts)" : pts < 0 ? "\(pts)" : "–").font(.display(30)).monospacedDigit()
+            Text(pts > 0 ? "+\(pts)" : pts < 0 ? "\(pts)" : "–").font(.display(tall ? 26 : 30)).monospacedDigit()
                 .foregroundStyle(pts > 0 ? Color.right : pts < 0 ? Color.wrong : Color.muted)
-                .frame(width: 130, alignment: .trailing)
-            Text("\(settled ? player.score : game.before[player.id] ?? player.score)").font(.display(34)).monospacedDigit()
+                .frame(width: tall ? 100 : 130, alignment: .trailing)
+            Text("\(settled ? player.score : game.before[player.id] ?? player.score)").font(.display(tall ? 28 : 34)).monospacedDigit()
                 .foregroundStyle(rank == 0 && settled ? Color.gold : Color.ink)
-                .frame(width: 140, alignment: .trailing)
+                .frame(width: tall ? 110 : 140, alignment: .trailing)
                 .contentTransition(.numericText())
         }
-        .padding(.horizontal, 24).padding(.vertical, tall ? 6 : 10)
+        .padding(.horizontal, tall ? 16 : 24).padding(.vertical, compact ? 4 : tall ? 6 : 10)
         .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(game.fastest == player.id && settled ? Color.gold.opacity(0.7) : Color.line, lineWidth: 2))
         .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 18))

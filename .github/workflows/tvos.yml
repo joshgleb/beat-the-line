@@ -8,7 +8,7 @@ name: Apple TV app
 on:
   push:
     branches: [tvos]
-    paths: ['tvos/**', '.github/workflows/tvos.yml', 'tools/make-tvos-data.js', 'tools/test/tvos-fixtures.js', 'songs*.js', 'trivia.js', 'looks.js', 'common.js', 'art/**']
+    paths: ['tvos/**', '.github/workflows/tvos.yml', 'tools/make-tvos-data.js', 'tools/test/tvos-fixtures.js', 'songs*.js', 'trivia.js', 'looks.js', 'common.js', 'art/**', 'beta/**']
   workflow_dispatch:
 
 permissions:
@@ -29,11 +29,13 @@ jobs:
           .build/release/CoreCheck "$RUNNER_TEMP/data.json" "$RUNNER_TEMP/fixtures.json" --live
 
   mac:
-    # GitHub's Apple-silicon Macs are often busy, so ask for an Intel Mac as well
+    # GitHub's Apple-silicon Macs are often too busy to get at all, so pushes use the Intel Mac only.
+    # The Apple-silicon one (whose Apple TV simulator has WebRTC, so real phones join the app itself) runs when the
+    # workflow is started by hand.
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-latest, macos-15-intel]
+        mac: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["macos-15-intel", "macos-latest"]') || fromJSON('["macos-15-intel"]') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
@@ -71,13 +73,13 @@ jobs:
             || { grep -E "error:" sim.log | sort -u | head -80; tail -40 sim.log; exit 1; }
           tail -3 sim.log
 
-      - name: Real phones for the game (headless Chrome on the phone page, Apple-silicon Macs only)
-        if: env.ARM == '1'
+      - name: Headless Chrome for real phones, and the phone page served from this checkout
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1 >/dev/null
-          npx playwright install chromium >/dev/null
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1 >/dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium >/dev/null
           (python3 -m http.server 8766 --bind 127.0.0.1 >/dev/null 2>&1 &)
-          echo "PHONES_URL=http://localhost:8766/beta/" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "PAGE=http://localhost:8766/beta/" >> "$GITHUB_ENV"
 
       - name: Play a whole game in the simulator, with screenshots
         working-directory: tvos
@@ -85,9 +87,15 @@ jobs:
           APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
           ID=$([ "$SCHEME" = BeatTheLine ] && echo io.github.joshgleb.beattheline || echo io.github.joshgleb.beattheline.look)
           export CODE="Q$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
-          # with real phones: 2 phones + 2 pretend players; otherwise 4 pretend players
-          if [ -n "${PHONES_URL:-}" ]; then P=2; else P=4; fi
-          NODE_PATH="$GITHUB_WORKSPACE/node_modules" bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost 4 -code "$CODE"
+          # Apple silicon: 2 real phones join the app + 2 pretend players. Intel (no WebRTC in its simulator):
+          # 7 pretend players, which also shows a big party's screens (two rows of cards, results in two columns).
+          if [ "$ARM" = 1 ]; then export PHONES_URL="$PAGE"; P=2; N=4; else P=7; N=7; fi
+          bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -code "$CODE"
+
+      - name: Real phones play a whole game against the app's own game and link code (WebRTC.swift) on this Mac
+        if: always()
+        working-directory: tvos
+        run: bash ci/hostcheck.sh "$PWD/Resources/data.json" "$PAGE" "$RUNNER_TEMP/shots/phones"
 
       - name: Keep the screenshots on the tvos-screens branch
         if: always()
@@ -100,7 +108,7 @@ jobs:
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           for i in 1 2 3 4; do
             if git fetch -q origin tvos-screens; then git checkout -q -B tvos-screens FETCH_HEAD; else git checkout -q --orphan tvos-screens 2>/dev/null || true; fi
-            rm -rf "$NAME" && mkdir -p "$NAME" && cp "$RUNNER_TEMP"/shots/* "$NAME"/
+            rm -rf "$NAME" && mkdir -p "$NAME" && cp -R "$RUNNER_TEMP"/shots/* "$NAME"/
             git add -A && git -c user.name="Beat the Line" -c user.email=noreply@anthropic.com commit -qm "Apple TV screenshots ($NAME, ${GITHUB_SHA::7})"
             git push -q origin HEAD:tvos-screens && break
             sleep $((i * 5))

@@ -103,19 +103,21 @@ struct EndView: View {
     @Environment(Game.self) var game
     var body: some View {
         let list = game.ranked(), step = game.podiumStep
-        VStack(spacing: 20) {
+        // fits the TV's safe area (about 1760×960): stands 620 tall at most, title, the rest, buttons
+        VStack(spacing: 16) {
             Text(step == 3 && list.first != nil ? "\(list[0].name) wins!" : "And the winner is…")
-                .font(.display(84)).foregroundStyle(step == 3 ? Color.gold : Color.ink)
+                .font(.display(72)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(step == 3 ? Color.gold : Color.ink)
                 .contentTransition(.opacity)
             HStack(alignment: .bottom, spacing: 50) {
-                stand(list, 1, height: 170, show: step >= 2)
-                stand(list, 0, height: 250, show: step >= 3)
-                stand(list, 2, height: 120, show: step >= 1)
+                stand(list, 1, height: 130, show: step >= 2)
+                stand(list, 0, height: 190, show: step >= 3)
+                stand(list, 2, height: 90, show: step >= 1)
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
             if step == 3 && list.count > 3 {
+                // everyone else in one row: up to 6, then "and N more" (each phone shows the whole board)
                 HStack(spacing: 18) {
-                    ForEach(Array(list.enumerated().dropFirst(3)), id: \.element.id) { k, p in
+                    ForEach(Array(list.enumerated().dropFirst(3).prefix(6)), id: \.element.id) { k, p in
                         HStack(spacing: 10) {
                             Text("\(k + 1)").font(.display(24)).foregroundStyle(Color.muted)
                             Thumb(player: p, size: 44)
@@ -124,6 +126,10 @@ struct EndView: View {
                         }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(.black.opacity(0.45), in: Capsule())
+                    }
+                    if list.count > 9 {
+                        Text("and \(list.count - 9) more").font(.text(22, 700)).foregroundStyle(Color.muted)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
                     }
                 }
                 .transition(.opacity)
@@ -141,20 +147,20 @@ struct EndView: View {
                 }
             }
         }
-        .padding(.horizontal, 90).padding(.vertical, 60)
+        .padding(.horizontal, 40).padding(.vertical, 10)
         .animation(.spring(response: 0.55, dampingFraction: 0.7), value: step)
     }
     @ViewBuilder func stand(_ list: [Player], _ k: Int, height: CGFloat, show: Bool) -> some View {
         if k < list.count {
             let p = list[k], first = k == 0
-            VStack(spacing: 14) {
-                PlayerCard(player: p, width: first ? 290 : 220, crown: first)
-                Text("\(p.score)").font(.display(first ? 54 : 40)).monospacedDigit().foregroundStyle(first ? Color.gold : Color.ink)
+            VStack(spacing: 10) {
+                PlayerCard(player: p, width: first ? 220 : 180, crown: first)
+                Text("\(p.score)").font(.display(first ? 46 : 36)).monospacedDigit().foregroundStyle(first ? Color.gold : Color.ink)
                 ZStack {
                     RoundedRectangle(cornerRadius: 14).fill(first ? Color.gold.opacity(0.3) : Color.white.opacity(0.1))
-                    Text(["1st", "2nd", "3rd"][k]).font(.display(first ? 56 : 40)).foregroundStyle(first ? Color.gold : Color.ink)
+                    Text(["1st", "2nd", "3rd"][k]).font(.display(first ? 50 : 36)).foregroundStyle(first ? Color.gold : Color.ink)
                 }
-                .frame(width: first ? 320 : 250, height: height)
+                .frame(width: first ? 260 : 210, height: height)
             }
             .opacity(show ? 1 : 0)
             .offset(y: show ? 0 : 60)

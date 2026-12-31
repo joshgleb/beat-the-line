@@ -9,8 +9,8 @@ struct LobbyView: View {
         let pal = Palette.of(game.theme)
         HStack(alignment: .top, spacing: 70) {
             // ---- joining ----
-            VStack(alignment: .leading, spacing: 22) {
-                Text("Beat the Line").font(.display(78)).foregroundStyle(Color.ink)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Beat the Line").font(.display(72)).foregroundStyle(Color.ink)
                 Text("You know the song. Prove it.").font(.text(30, 700)).foregroundStyle(Color.muted)
                 ZStack {
                     RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white)
@@ -20,11 +20,12 @@ struct LobbyView: View {
                         ProgressView().tint(.black)
                     }
                 }
-                .frame(width: 360, height: 360)
-                .padding(.top, 10)
+                .frame(width: 320, height: 320)
+                .padding(.top, 6)
                 Text("Scan with your phone's camera").font(.text(28, 700)).foregroundStyle(Color.ink)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("or go to **joshgleb.github.io/beat-the-line/beta** and enter").font(.text(22)).foregroundStyle(Color.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 12) {
                         ForEach(Array(Array(game.code.isEmpty ? "····" : game.code).enumerated()), id: \.offset) { _, ch in
                             Text(String(ch)).font(.display(64)).foregroundStyle(Color.ink)
@@ -35,11 +36,12 @@ struct LobbyView: View {
                     }
                 }
                 Text(game.netStatus).font(.text(22)).foregroundStyle(Color.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 560, alignment: .leading)
 
             // ---- players and settings ----
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Players").font(.display(48)).foregroundStyle(Color.ink)
                     if !game.players.isEmpty { Text("\(game.players.count)").font(.display(40)).foregroundStyle(pal.accent) }
@@ -50,8 +52,10 @@ struct LobbyView: View {
                         .frame(maxWidth: .infinity, minHeight: 300, alignment: .center)
                         .background(Color.surface, in: RoundedRectangle(cornerRadius: 24))
                 } else {
-                    let w: CGFloat = game.players.count > 8 ? 150 : game.players.count > 4 ? 190 : 230
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(w + 16), spacing: 18), count: game.players.count > 8 ? 6 : 4), alignment: .leading, spacing: 18) {
+                    // one row of 4 big cards, then two rows of 4, then rows of 6: the column is about 950 wide and has room for about 530 of cards
+                    let n = game.players.count
+                    let w: CGFloat = n > 8 ? 120 : n > 4 ? 160 : 230
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(w + 16), spacing: 18), count: n > 8 ? 6 : 4), alignment: .leading, spacing: 18) {
                         ForEach(game.players) { p in
                             Button { removing = p } label: { PlayerCard(player: p, width: w) }
                                 .buttonStyle(.card)
@@ -69,7 +73,7 @@ struct LobbyView: View {
                 }
             }
         }
-        .padding(.horizontal, 90).padding(.vertical, 60)
+        .padding(.horizontal, 90).padding(.vertical, 20)
         .focusScope(lobbyFocus)
         .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
             Button("Remove from the game", role: .destructive) { if let p = removing { game.kick(p.id) }; removing = nil }
