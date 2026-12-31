@@ -94,7 +94,8 @@ struct LiveRound: View {
     }
 }
 
-/// Karaoke: the last line, then the current one lighting up word by word. The answer line is hidden.
+/// Karaoke: the last line, then the current one lighting up word by word. The answer is hidden: on the answer line,
+/// and anywhere else it shows up on screen before the reveal.
 struct LyricLines: View {
     @Environment(Game.self) var game
     var body: some View {
@@ -105,13 +106,7 @@ struct LyricLines: View {
                 line(r, c - 1).font(.text(30, 700)).foregroundStyle(Color.muted.opacity(0.8))
                 Group {
                     if c < 0 { Text(" ") }
-                    else if c == r.i { line(r, c) }
-                    else {
-                        let words = r.lines[c].text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-                        words.enumerated().reduce(Text("")) { acc, w in
-                            acc + Text((w.offset > 0 ? " " : "") + w.element).foregroundColor(w.offset < game.sungWords ? Color.ivory : Color.muted)
-                        }
-                    }
+                    else { line(r, c, sung: c == r.i ? nil : game.sungWords) }
                 }
                 .font(.text(44, 800))
             }
@@ -120,21 +115,25 @@ struct LyricLines: View {
         .frame(maxWidth: 1250, minHeight: 150)
         .tint(pal.accent)
     }
-    /// a line of lyrics; on the answer line the answer is a solid bar
-    func line(_ r: Round, _ i: Int) -> Text {
+    /// A line of lyrics with every copy of the answer as a solid bar (the whole answer line when the answer can't be
+    /// found in it word for word). `sung`: how many words have lit up so far.
+    func line(_ r: Round, _ i: Int, sung: Int? = nil) -> Text {
         guard i >= 0, i < r.lines.count else { return Text(" ") }
-        let text = r.lines[i].text
-        guard i == r.i else { return Text(text) }
+        let words = r.lines[i].text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        var hide = Lyrics.answerWords(words, song: r.song)
+        if i == r.i && hide.isEmpty { hide = Set(words.indices) }
+        let bar = Palette.of(game.theme).accent.opacity(0.55)
         var a = AttributedString()
-        if let parts = Lyrics.answerParts(text, answer: r.song.a) {
-            let (pre, mid, post) = parts
-            a += AttributedString(pre)
-            var m = AttributedString(mid); m.foregroundColor = Color.clear; m.backgroundColor = Palette.of(game.theme).accent.opacity(0.55)
-            a += m
-            a += AttributedString(post)
-        } else {
-            var m = AttributedString(text); m.foregroundColor = Color.clear; m.backgroundColor = Palette.of(game.theme).accent.opacity(0.55)
-            a += m
+        for (k, w) in words.enumerated() {
+            if k > 0 {
+                var gap = AttributedString(" ")
+                if hide.contains(k) && hide.contains(k - 1) { gap.foregroundColor = .clear; gap.backgroundColor = bar }
+                a += gap
+            }
+            var piece = AttributedString(w)
+            if hide.contains(k) { piece.foregroundColor = .clear; piece.backgroundColor = bar }
+            else if let n = sung { piece.foregroundColor = k < n ? Color.ivory : Color.muted }
+            a += piece
         }
         return Text(a)
     }

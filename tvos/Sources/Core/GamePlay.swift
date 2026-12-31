@@ -33,7 +33,7 @@ extension Game {
         return opts.filter { abs($0.duration - d) <= 4 }.sorted { abs($0.duration - d) < abs($1.duration - d) }.first
     }
     func hitFor(_ lines: [LyricLine], _ song: Song, _ hits: [Hit]) -> Hit? {
-        Lyrics.pickHit(Lyrics.contextHits(lines, song, hits), lead: Double(prefs.lead), minCountdown: Game.minCountdown, random: random)
+        Lyrics.pickHit(Lyrics.contextHits(lines, song, hits), lines: lines, song: song, lead: Double(prefs.lead), minCountdown: Game.minCountdown, random: random)
     }
 
     /// Finds the next game's songs in the background for the current settings (the join screen and the podium call

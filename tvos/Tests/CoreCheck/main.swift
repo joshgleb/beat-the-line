@@ -78,6 +78,37 @@ struct NoLyrics: LyricsSource { func options(_ song: Song) async throws -> [Lyri
     var last: JV { got.last { $0["t"].string == "state" } ?? .null }
 }
 
+// the line asked about: never one whose answer was already sung or shown since the music started
+do {
+    func song(_ a: String, alt: [String] = []) -> Song {
+        try! JSONDecoder().decode(Song.self, from: JSONSerialization.data(withJSONObject: ["id": "t-\(a)", "title": "T", "artist": "A", "q": "What does the river do?", "a": a, "alt": alt, "c": []]))
+    }
+    func L(_ pairs: [(Double, String)]) -> [LyricLine] {
+        Lyrics.parseLrc(pairs.map { String(format: "[%02d:%05.2f]", Int($0.0) / 60, $0.0.truncatingRemainder(dividingBy: 60)) + $0.1 }.joined(separator: "\n"))
+    }
+    let s = song("shine on")
+    // a chorus repeat 30 s before the line the question is about (the river), which the old pick allowed
+    let a = L([(5, "la la la"), (30, "oh you shine on"), (50, "we go round"), (70, "the river will shine on")])
+    let hitsA = Lyrics.locateAll(a, s)
+    ok(Lyrics.moments(a, s).count == 2 && hitsA.count == 1 && hitsA[0].i == 3, "only the river line matches the question: \(hitsA)")
+    ok(Lyrics.pickHit(hitsA, lines: a, song: s, lead: 45, minCountdown: 10) == nil, "45 s early: \"shine on\" is sung on the way, so not this line")
+    ok(Lyrics.pickHit(hitsA, lines: a, song: s, lead: 30, minCountdown: 10) == nil, "30 s early: the TV shows \"oh you shine on\" (the line playing when the music starts)")
+    ok(Lyrics.pickHit(hitsA, lines: a, song: s, lead: 0, minCountdown: 10) == nil, "from the start: the chorus comes first")
+    // the repeat long before the music starts, and off screen: fine
+    let b = L([(5, "oh you shine on"), (20, "x y"), (40, "z w"), (60, "p q"), (80, "the river will shine on")])
+    ok(Lyrics.pickHit(Lyrics.locateAll(b, s), lines: b, song: s, lead: 30, minCountdown: 10)?.i == 4, "a repeat well before the music starts is fine")
+    ok(Lyrics.pickHit(Lyrics.locateAll(b, s), lines: b, song: s, lead: 0, minCountdown: 10) == nil, "but not when the music plays from the start")
+    // an accepted other form of the answer counts too
+    let s2 = song("colour", alt: ["color"])
+    let c2 = L([(5, "a"), (40, "what a color"), (50, "b"), (70, "the river turns colour")])
+    ok(Lyrics.moments(c2, s2).count == 2 && Lyrics.pickHit(Lyrics.moments(c2, s2).filter { $0.i == 3 }, lines: c2, song: s2, lead: 45, minCountdown: 10) == nil, "\"color\" sung on the way gives away \"colour\"")
+    // every copy of the answer in a line is hidden
+    let lg = song("let it go")
+    ok(Lyrics.answerWords(["Let", "it", "go,", "let", "it", "go!"], song: lg) == Set(0...5), "both \"let it go\"s are hidden: \(Lyrics.answerWords(["Let", "it", "go,", "let", "it", "go!"], song: lg))")
+    ok(Lyrics.answerWords(["Can't", "hold", "it", "back", "anymore"], song: lg).isEmpty, "a line without it hides nothing")
+    ok(Lyrics.answerWords(["the", "cold", "never", "bothered", "me", "anyway,", "let", "it", "go"], song: lg) == Set(6...8), "only the answer's words are hidden")
+}
+
 @MainActor func waitFor(_ what: String, _ secs: Double = 10, _ cond: () -> Bool) async -> Bool {
     let end = Date().addingTimeInterval(secs)
     while !cond() { if Date() > end { ok(false, "timed out waiting for: \(what)"); return false }; try? await Task.sleep(nanoseconds: 5_000_000) }

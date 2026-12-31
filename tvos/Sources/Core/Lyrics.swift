@@ -35,9 +35,15 @@ public enum Lyrics {
         return out.enumerated().sorted { $0.element.t != $1.element.t ? $0.element.t < $1.element.t : $0.offset < $1.offset }.map(\.element)
     }
 
-    /// Every moment the answer is sung, in song order.
-    public static func locateAll(_ lines: [LyricLine], _ song: Song) -> [Hit] {
-        let targets = ([song.a] + song.alt).map { Answers.norm($0).trimmingCharacters(in: .whitespaces) }
+    /// The moments the answer is sung where the question describes, in song order.
+    public static func locateAll(_ lines: [LyricLine], _ song: Song) -> [Hit] { contextHits(lines, song, moments(lines, song)) }
+    /// The answer and its other accepted forms, normalised ("hey jude").
+    static func targets(_ song: Song) -> [String] {
+        ([song.a] + song.alt).map { Answers.norm($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+    /// Every moment the answer (or another accepted form of it) is sung, whatever the line is about, in song order.
+    public static func moments(_ lines: [LyricLine], _ song: Song) -> [Hit] {
+        let targets = targets(song)
         var hits: [Hit] = []
         for i in lines.indices {
             let line = Answers.norm(lines[i].text), joined = Answers.norm(lines[i].text + " " + (i + 1 < lines.count ? lines[i + 1].text : ""))
@@ -57,7 +63,7 @@ public enum Lyrics {
                 break
             }
         }
-        return contextHits(lines, song, hits)
+        return hits
     }
     static func index(of needle: String, in hay: String) -> Int {
         guard let r = hay.range(of: needle) else { return -1 }
@@ -89,13 +95,47 @@ public enum Lyrics {
         return scored.filter { $0.1 >= need }.map(\.0)
     }
 
-    /// When to stop the countdown. With the music starting `lead` seconds early, any earlier time the answer is sung
-    /// must come before the music starts. Prefer moments well into the song, and vary which one.
-    public static func pickHit(_ hits: [Hit], lead: Double, minCountdown: Double, random: (Int) -> Int = { Int.random(in: 0..<$0) }) -> Hit? {
-        let ok = hits.enumerated().filter { k, h in h.at >= minCountdown && (k == 0 || (lead > 0 && hits[k - 1].at < h.at - lead - 1)) }.map(\.element)
+    /// When to stop the countdown (`hits`: the moments that match the question). The answer mustn't be given away
+    /// before it: not sung after the music starts `lead` seconds early (any time it's sung, a chorus repeat too), and
+    /// not written in a line the TV shows on the way. Prefer moments well into the song, and vary which one.
+    public static func pickHit(_ hits: [Hit], lines: [LyricLine], song: Song, lead: Double, minCountdown: Double, random: (Int) -> Int = { Int.random(in: 0..<$0) }) -> Hit? {
+        let all = moments(lines, song)
+        let ok = hits.filter { h in
+            h.at >= minCountdown && !givenAway(h, start: lead > 0 ? max(0, h.at - lead) : 0, lines: lines, song: song, moments: all)
+        }
         let deep = ok.filter { $0.at >= max(45, lead + 5) }
         let pool = deep.isEmpty ? ok : deep
         return pool.isEmpty ? nil : pool[random(pool.count)]
+    }
+
+    /// Whether the answer comes before the moment `h` once the music starts at `start`: sung (an earlier moment after
+    /// the music starts), or on screen (the TV shows the line playing when the music starts and the one before it,
+    /// then each line in turn up to the answer line).
+    public static func givenAway(_ h: Hit, start: Double, lines: [LyricLine], song: Song, moments: [Hit]) -> Bool {
+        if moments.contains(where: { $0.at < h.at - 1 && $0.at >= start - 1 }) { return true }
+        let first = max(0, (lines.lastIndex { $0.t <= start } ?? 0) - 1), last = min(h.i, lines.count)
+        guard first < last else { return false }
+        let tg = targets(song)
+        for i in first..<last {
+            let line = Answers.norm(lines[i].text)
+            let both = i + 1 < last ? Answers.norm(lines[i].text + " " + lines[i + 1].text) : line
+            if tg.contains(where: { both.contains(" " + $0 + " ") }) { return true }
+        }
+        return false
+    }
+
+    /// Which of a line's words (split at spaces) are the answer, wherever it comes in the line, so the TV can hide
+    /// them all (one answer can be sung twice in a line).
+    public static func answerWords(_ words: [String], song: Song) -> Set<Int> {
+        var tokens: [(String, Int)] = []
+        for (k, w) in words.enumerated() { for t in Answers.norm(w).split(separator: " ") { tokens.append((String(t), k)) } }
+        var out = Set<Int>()
+        for tgt in targets(song).map({ $0.split(separator: " ").map(String.init) }) where !tgt.isEmpty && tgt.count <= tokens.count {
+            for s in 0...(tokens.count - tgt.count) where (0..<tgt.count).allSatisfy({ tokens[s + $0].0 == tgt[$0] }) {
+                for j in 0..<tgt.count { out.insert(tokens[s + j].1) }
+            }
+        }
+        return out
     }
 
     // ---------- lrclib.net ----------
