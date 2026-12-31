@@ -1,6 +1,6 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
-  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, keepAwake } = BTL;
+  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, audio, thunder, keepAwake } = BTL;
   const APPLE = !!window.BTL_APPLE; // the Apple Music beta (beta/ folder) shares all of this code
   const REPORT_KEY = "btl-reports", CACHE_KEY = APPLE ? "btl-am-cache-v1" : "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
@@ -150,7 +150,7 @@ window.TV = (() => {
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
     prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; prefs.cat = $("cat").value; store.set(PREF_KEY, prefs); modeUi(); };
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
-  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" })[prefs.cat] || "";
+  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", xmas: "Christmas" })[prefs.cat] || "";
   function modeUi() {
     const kids = prefs.mode === "kids";
     $("answerField").hidden = kids;
@@ -292,7 +292,7 @@ window.TV = (() => {
     ensureThemes();
   }
   // Extra grown-up categories (always shuffled; no levels).
-  const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS };
+  const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS, country: () => window.COUNTRY_SONGS };
   const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
   // Every category has levels. Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   // (Small categories top up from the next level so a game always has enough songs.)
@@ -397,6 +397,64 @@ window.TV = (() => {
   const isDouble = () => game.rounds.length > 1 && game.idx === game.rounds.length - 1;
   const WIN = 500, SPEED = 500, WRONG = -250;
 
+  // TV & movie hits and kids' Disney songs: the film or show the song is from, with its soundtrack's cover, up front.
+  const filmOf = s => s && (prefs.cat === "screen" || prefs.mode === "kids") ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
+  function showFilm(el, s, size) {
+    const f = filmOf(s);
+    el.hidden = !f;
+    el.innerHTML = !f ? "" : (f.art ? `<img src="${esc(f.art.replace("{w}", size).replace("{h}", size))}" alt="">` : "") +
+      `<span><small>${f.kind === "tv" ? "From the TV show" : "From the movie"}</small><b>${esc(f.from)}</b></span>`;
+    return !!f;
+  }
+
+  // The final round's card: Apple's 30-second preview of "The Final Countdown", played by the browser itself (never by
+  // MusicKit, which has the round's song waiting), faded out as the round starts. Without it, a drum roll made in code.
+  const FINAL = { id: "196480329", song: { title: "The Final Countdown", artist: "Europe" }, lengths: [310] };
+  let finalBuf = null, finalSrc = null, finalGain = null, finalLoading = null;
+  function loadFinal() {
+    if (!APPLE || finalBuf || finalLoading || !window.AM?.previewUrl) return;
+    finalLoading = (async () => {
+      try {
+        const url = await window.AM.previewUrl(FINAL.id, FINAL.song, FINAL.lengths); if (!url) return;
+        const res = await fetch(url); if (!res.ok) return;
+        const data = await res.arrayBuffer();
+        finalBuf = await new Promise((ok, no) => { const d = audio().decodeAudioData(data, ok, no); d?.catch?.(no); }).catch(() => null);
+      } catch {}
+    })();
+  }
+  function playFinal() {
+    stopFinal(0);
+    const c = audio();
+    if (!finalBuf) return drumRoll();
+    try {
+      finalSrc = c.createBufferSource(); finalGain = c.createGain();
+      finalSrc.buffer = finalBuf; finalBuf = null; // played once a game: the phone gets the memory back when it stops
+      finalGain.gain.setValueAtTime(0.0001, c.currentTime); finalGain.gain.exponentialRampToValueAtTime(0.75, c.currentTime + 1);
+      finalSrc.connect(finalGain).connect(c.destination); finalSrc.start();
+      const g = finalGain; finalSrc.onended = () => { if (finalGain === g) finalSrc = finalGain = null; };
+    } catch { finalSrc = finalGain = null; }
+  }
+  function stopFinal(secs = 1.2) {
+    if (!finalSrc) return;
+    const c = audio(), s = finalSrc, g = finalGain; finalSrc = finalGain = null;
+    try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(g.gain.value, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + secs); s.stop(c.currentTime + secs + 0.05); } catch {}
+  }
+  function drumRoll() { // a snare roll that speeds up and swells, then a big chord
+    try {
+      const c = audio(), t0 = c.currentTime, sr = c.sampleRate;
+      const hit = c.createBuffer(1, Math.floor(sr * 0.08), sr), d = hit.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+      let t = 0, k = 0;
+      while (t < 2.2) {
+        const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+        s.buffer = hit; f.type = "bandpass"; f.frequency.value = 1800; g.gain.value = 0.05 + 0.25 * (t / 2.2);
+        s.connect(f).connect(g).connect(c.destination); s.start(t0 + t);
+        t += Math.max(0.035, 0.14 - k++ * 0.006);
+      }
+      [262, 330, 392, 523].forEach(f => setTimeout(() => tone(f, 0.9, "triangle", 0.12), 2250));
+    } catch {}
+  }
+
   function setupRound() {
     stopAll();
     const r = cur();
@@ -410,6 +468,7 @@ window.TV = (() => {
       $("readySong").innerHTML = isDouble() ? '<b class="rc-n">Final round</b>' : `<b class="rc-n">Round ${game.idx + 1}</b><span class="rc-of">of ${game.rounds.length}</span>`;
       replay($("ready"), "stamp");
     } else $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
+    showFilm($("readyFilm"), r.song, 440);
     panel("ready");
     Object.assign(r, pickHit(contextHits(r.lines, r.song, r.hits || [{ i: r.i, at: r.at }]), prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
@@ -417,6 +476,8 @@ window.TV = (() => {
     document.body.classList.toggle("mc-game", !!game.mc);
     document.body.classList.toggle("finale", isDouble()); // the last round gets the gold, prime-time look
     if (isDouble()) ensureThemes(); // a second try at any victory song not found when the game started
+    if (game.idx === game.rounds.length - 2) loadFinal();
+    if (isDouble() && game.rounds.length > 1 && !game.finalCued) { game.finalCued = true; playFinal(); }
     const cued = Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
     // Apple Music: Start round waits until the song has loaded, so the tap itself starts it (an iPhone blocks music started any later)
     const btn = $("playBtn"), round = game.idx;
@@ -434,9 +495,11 @@ window.TV = (() => {
     const y = Y(), r = cur();
     if (!y) { $("songInfo").textContent = "Music player still loading…"; return; }
     game.phase = "live";
+    stopFinal();
     panel("live");
     $("songInfo").textContent = "";
     $("question").textContent = r.song.q;
+    $("live").classList.toggle("has-film", showFilm($("liveFilm"), r.song, 240));
     nowPlaying("Now playing", r.song);
     document.body.classList.add("playing"); lastTick = -1; lyricKey = ""; lastRing = -1; fixAt = 0;
     y.setVolume(100); y.unMute?.(); y.seekTo(r.start, true); y.playVideo();
@@ -822,6 +885,7 @@ window.TV = (() => {
     panel("bonus"); $("roundNo").textContent = ""; $("songInfo").textContent = "";
     bonusMusic(t);
     [660, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.07, "square", 0.08), i * 70)); // zap
+    thunder(); // ...and the thunderclap under the takeover
     renderBonus(); renderMini(); broadcast();
     bonusClock(BET_SECS, askBonus);
   }
@@ -893,10 +957,19 @@ window.TV = (() => {
       : ph === "trivia" ? `${n} of ${players.size} locked in` + (me && b.picks.has("tv") ? " · you're locked in ✓" : "") : "";
     $("bonusTime").hidden = ph === "bonus";
     $("bonusResults").hidden = $("bonusNext").hidden = ph !== "bonus";
+    if (ph !== "bonus") $("bonusWin").hidden = true;
     if (ph === "bonus") {
-      $("bonusResults").innerHTML = ranked().map(p => {
-        const r = b.res.get(p.id) || { bet: 0, pts: 0 };
-        return `<li class="${r.ok ? "ok" : r.pick ? "no" : "none"}">${LOOK.thumb(p, themeName(), "av sm")}<span class="nm">${esc(p.name)}<small>${r.pick ? (r.ok ? "✓" : "✗") + " bet " + r.bet : "no answer"}</small></span><b class="${r.pts > 0 ? "plus" : r.pts < 0 ? "minus" : ""}">${r.pts > 0 ? "+" : ""}${r.pts || "–"}</b></li>`;
+      // who got it right comes first, biggest win first; then no answer; then wrong answers (overall rank breaks ties)
+      const res = p => b.res.get(p.id) || { bet: 0, pts: 0 }, order = p => res(p).ok ? 0 : res(p).pick ? 2 : 1;
+      const list = ranked().map((p, i) => ({ p, i })).sort((x, y) => order(x.p) - order(y.p) || res(y.p).pts - res(x.p).pts || x.i - y.i).map(x => x.p);
+      const right = list.filter(p => res(p).ok);
+      $("bonusWin").hidden = false;
+      $("bonusWin").innerHTML = !right.length ? "Nobody got it this time!"
+        : `⚡ ${right.map(p => `<b>${esc(p.name)}</b>`).join(right.length > 2 ? ", " : " & ")} got it right!`;
+      $("bonusResults").innerHTML = list.map(p => {
+        const r = res(p);
+        const why = !r.pick ? "no answer" : (r.ok ? "✓ right" : "✗ wrong") + (r.bet ? " · bet " + r.bet : " · bet 0");
+        return `<li class="${r.ok ? "ok" : r.pick ? "no" : "none"}">${LOOK.thumb(p, themeName(), "av sm")}<span class="nm">${esc(p.name)}<small>${why}</small></span><b class="${r.pts > 0 ? "plus" : r.pts < 0 ? "minus" : ""}">${r.pts > 0 ? "+" + r.pts : r.pts < 0 ? "−" + Math.abs(r.pts) : "0"}</b></li>`;
       }).join("");
       const left = game.rounds.length - game.idx - 1;
       $("bonusNext").textContent = left === 1 ? "Final round" : "Next round";
@@ -1009,7 +1082,7 @@ window.TV = (() => {
     for (const alt of rest) { if (s || !still()) break; if (await appleWin(alt).catch(() => false)) s = alt; }
     if (s && still()) startVictory(p, s, winEntry(s));
   }
-  function stopAll() { seq.forEach(clearTimeout); seq = []; if (game) game.hold = false; clearTimeout(playCheck); document.body.classList.remove("need-tap"); $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
+  function stopAll() { seq.forEach(clearTimeout); seq = []; if (game) game.hold = false; clearTimeout(playCheck); document.body.classList.remove("need-tap"); $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); stopFinal(0.4); }
 
   $("playBtn").addEventListener("click", startRound);
   $("nextBtn").addEventListener("click", nextRound);

@@ -19,6 +19,6 @@
   };
   const map = {};
   for (const [lv, ids] of Object.entries(LV)) for (const id of ids.split(/\s+/)) map[id] = +lv;
-  for (const list of [window.KIDS_SONGS, window.XMAS_SONGS, window.CLUB_SONGS, window.EIGHTIES_SONGS, window.ROCK_SONGS, window.SCREEN_SONGS])
+  for (const list of [window.KIDS_SONGS, window.XMAS_SONGS, window.CLUB_SONGS, window.EIGHTIES_SONGS, window.ROCK_SONGS, window.SCREEN_SONGS, window.COUNTRY_SONGS])
     for (const s of list || []) if (!s.lv) s.lv = map[s.id] || 2;
 })();

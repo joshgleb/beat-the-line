@@ -57,6 +57,11 @@ body[data-theme=screen]{--bg:#0e0b16;--accent:#e0c6ff;--second:#ffd994;--glow:#4
   --motif:linear-gradient(105deg,transparent 0 12%,#eec98660 24%,transparent 36%),linear-gradient(255deg,transparent 0 12%,#ffdab250 24%,transparent 36%),
     repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) left / 14px 100% no-repeat,repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) right / 14px 100% no-repeat;
   --motif-mask:none}
+/* country: a warm sunset over the stage, denim-blue highlights, plank lines on the floor. */
+body[data-theme=country]{--bg:#140c0a;--accent:#ffb46a;--second:#9fd4ff;--glow:#8a3b1c;--hot:#ff7f6b;
+  --atmo-base:radial-gradient(ellipse at 50% 110%,#ff9a4466,transparent 58%),radial-gradient(ellipse at 80% 0,#8a3b1c88,transparent 55%),linear-gradient(175deg,#1c120d,#110a08);
+  --motif:repeating-linear-gradient(180deg,transparent 0 34px,#ffcf9a14 34px 36px);
+  --motif-mask:linear-gradient(180deg,transparent 55%,#000 95%)}
 /* Christmas: warm string lights over pine green and berry red. */
 body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d604b;--hot:#ff8e8e;
   --atmo-base:radial-gradient(ellipse at 15% 0,#0d604bcc,transparent 55%),radial-gradient(ellipse at 95% 100%,#c6405355,transparent 50%),linear-gradient(150deg,#0d1f18,#08120e);
@@ -406,6 +411,7 @@ body[data-theme=eighties]{--tc0:#c79bff;--tc1:#55f0df;--tc2:#ff7ec8;--tc3:#ffd36
 body[data-theme=club]{--tc0:#b2a8ff;--tc1:#7beaff;--tc2:#ff7ae6;--tc3:#8dffc1}
 body[data-theme=rock]{--tc0:#ffc28d;--tc1:#ffe1a1;--tc2:#ff8a6b;--tc3:#f3e6d0}
 body[data-theme=screen]{--tc0:#e0c6ff;--tc1:#ffd994;--tc2:#ff9a9a;--tc3:#9fd8ff}
+body[data-theme=country]{--tc0:#ffb46a;--tc1:#9fd4ff;--tc2:#ff7f6b;--tc3:#f3e2c2}
 body[data-theme=xmas]{--tc0:#a7ecc0;--tc1:#ffd58a;--tc2:#ff8f8f;--tc3:#eef3ff}
 body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
 
@@ -780,3 +786,19 @@ body.has-art[data-theme=xmas] #atmo::before{animation-name:atmoTwinkleSoft}
   #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
   #round .answer::before,#round .answer::after,#lobbyPlayers li.joined .lk .win::before{display:none}
 }
+
+/* ---------- TV & movie hits and kids' films: the film the song is from, big on the round card, a tag above the question ---------- */
+.film-card,.film-tag{display:flex;align-items:center;gap:clamp(10px,1.8vw,22px);text-align:left;max-width:100%}
+.film-card[hidden],.film-tag[hidden]{display:none}
+.film-card img,.film-tag img{flex:none;aspect-ratio:1;object-fit:cover;border-radius:clamp(8px,1.2vw,14px);background:#ffffff12;box-shadow:0 12px 34px #000b,0 0 0 1px #ffffff26}
+.film-card img{width:clamp(78px,26vh,230px)}
+.film-tag img{width:clamp(46px,12vh,118px)}
+.film-card small,.film-tag small{display:block;margin-bottom:.25em;font:800 clamp(10px,1.3vw,14px)/1.2 "BTL Text",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.film-card b,.film-tag b{display:block;font:900 clamp(22px,4.2vw,56px)/1.02 "BTL Display",sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:var(--accent);text-wrap:balance}
+.film-tag b{font-size:clamp(18px,3.2vw,42px)}
+#live.live.has-film{grid-template-areas:"f t" "q t" "l t" "a a" "c c"}
+#live > #liveFilm{grid-area:f;align-self:end}
+/* the lightning round's result: who got it right, big, above everyone's bet */
+.bonus-win{margin:4px 0 2px;font:900 clamp(18px,3vw,38px)/1.05 "BTL Display",sans-serif;letter-spacing:-.03em;text-transform:uppercase;color:var(--ink,#fff);text-wrap:balance}
+.bonus-win b{color:var(--accent)}
+.bonus-results li.ok{box-shadow:0 0 0 2px var(--right,#5be38a) inset}
