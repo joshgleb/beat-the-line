@@ -23,6 +23,10 @@ settingGroups:
     INFOPLIST_KEY_CFBundleDisplayName: Beat the Line
     INFOPLIST_KEY_NSAppleMusicUsageDescription: Beat the Line plays the game's songs from your Apple Music.
     INFOPLIST_KEY_NSLocalNetworkUsageDescription: Lets guests' phones on your Wi-Fi connect straight to the game.
+    # The WebRTC library contains camera and microphone code (the app never turns either on: guests' phones
+    # only send data). App Store Connect refuses a build without these lines.
+    INFOPLIST_KEY_NSCameraUsageDescription: Beat the Line never uses the camera. Guests' phones connect to the game by data only.
+    INFOPLIST_KEY_NSMicrophoneUsageDescription: Beat the Line never uses the microphone. Guests' phones connect to the game by data only.
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: App Icon & Top Shelf Image
