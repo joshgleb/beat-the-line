@@ -125,6 +125,7 @@ struct Setting: View {
             .padding(.horizontal, 26).padding(.vertical, 12)
         }
         .buttonStyle(StageButton(accent: accent))
+        .onChange(of: TestHooks.shared.openSetting) { _, v in open = v == label }
         .fullScreenCover(isPresented: $open) {
             ChoiceBox(title: label, choices: choices, current: current, accent: accent) { i in
                 open = false

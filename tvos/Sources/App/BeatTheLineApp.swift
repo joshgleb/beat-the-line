@@ -68,7 +68,7 @@ struct BeatTheLineApp: App {
         #endif
 
         if let n = arg("-pretend").flatMap(Int.init) { pretend = Pretend(g, count: n) }
-        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, opening: o, players: n) }
+        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, opening: o, players: n, cat: arg("-cat") ?? "main") }
         // the round's clock, countdown and karaoke (the web game's requestAnimationFrame loop)
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak g] _ in MainActor.assumeIsolated { g?.tick() } }
         if !demo { Task { _ = await AppleMusicPlayer.authorize() } }
@@ -191,11 +191,11 @@ struct RootView: View {
     var taken: Set<String> = []
     var busy = false
     let dir: URL
-    init(_ game: Game, opening: Opening, players: Int) {
+    init(_ game: Game, opening: Opening, players: Int, cat: String) {
         self.game = game; self.opening = opening; self.players = players
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = "main"; $0.level = 1 }
+        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = cat; $0.level = 1 }
         Task { @MainActor in
             while true {
                 try? await Task.sleep(nanoseconds: 400_000_000)
@@ -231,7 +231,10 @@ struct RootView: View {
         }
         switch (g.screen, g.phase) {
         case (.lobby, _) where g.players.count >= players && g.players.allSatisfy(\.ready) && !taken.contains("lobby"):
-            await wait(1.5); await shot("lobby"); g.startGame()
+            await wait(1.5); await shot("lobby")
+            TestHooks.shared.openSetting = "Songs"; await wait(1.5); await shot("lobby-choices")
+            TestHooks.shared.openSetting = nil; await wait(1.2)
+            g.startGame()
         case (.loading, _): await shot("loading")
         case (.round, .ready?) where !g.cueing:
             if g.idx == 0 { await wait(0.8); await shot("round-card") }
@@ -254,3 +257,6 @@ struct RootView: View {
         }
     }
 }
+
+/// The simulator test run opens a setting's box of choices for its photo (-autohost).
+@MainActor @Observable final class TestHooks { static let shared = TestHooks(); var openSetting: String? = nil }

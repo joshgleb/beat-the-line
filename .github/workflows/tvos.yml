@@ -95,7 +95,7 @@ jobs:
           # Apple silicon: 2 real phones join the app + 2 pretend players. Intel (no WebRTC in its simulator):
           # 7 pretend players, which also shows a big party's screens (two rows of cards, results in two columns).
           if [ "$ARM" = 1 ]; then export PHONES_URL="$PAGE"; P=2; N=4; else P=7; N=7; fi
-          bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -code "$CODE"
+          bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -cat screen -code "$CODE"
 
       # Two phone pages: this checkout's, and the one the app's QR code opens (online). Not the live /beta/ (v35): on a
       # first visit it reloads itself while a guest types their name (fixed in v45), which the test trips over.
