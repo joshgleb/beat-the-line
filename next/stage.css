@@ -100,7 +100,7 @@ h1,h2,.huge,.song,.answer,.seconds{font-family:"BTL Display",sans-serif;font-wei
 .btn.big{color:var(--on-accent);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 75%,#000));
   box-shadow:0 8px 30px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 #ffffff60}
 .btn.ghost{background:#ffffff0d;color:var(--ink);border:1px solid #ffffff2e;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.btn:focus-visible,input:focus-visible,select:focus-visible,.linkbtn:focus-visible,.badge-pick:focus-visible,.av-pick:focus-visible,.prop-pick:focus-visible,summary:focus-visible{outline:2px solid var(--second);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.linkbtn:focus-visible,.av-pick:focus-visible,.prop-pick:focus-visible,summary:focus-visible{outline:2px solid var(--second);outline-offset:2px}
 input,select{background:#0b0a12cc;border:1px solid #ffffff26;border-radius:12px;color:var(--ink);font-family:"BTL Text",sans-serif}
 input:focus,select:focus{border-color:var(--accent)}
 .linkbtn{color:var(--muted);font-family:"BTL Text",sans-serif;text-underline-offset:3px}
@@ -415,23 +415,13 @@ body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
 .lk-pic.photo{filter:contrast(1.07) saturate(1.12) brightness(1.02)}
 .lk-pic.badge{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--pc0) 34%,#1b1727),#0f0c17 80%)}
 body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 58%,#0000004d 100%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 24%,#0000) 100%)}
-/* choosing a badge (phones and the host's pop-up) */
-.p-look .look-badges{display:none}
+/* the other looks: change character, take my photo (phones and the host's pop-up) */
 .look-alt{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
 .look-alt .linkbtn{margin-top:6px}
 .p-look:not([data-mode="edit"]) .look-alt{display:none}
-.p-look[data-mode="badges"] :is(.look-stage,.look-props,.look-btns){display:none}
-.p-look[data-mode="badges"] .look-cancel{display:block}
-.p-look[data-mode="badges"] .look-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-.badge-pick{display:grid;justify-items:center;gap:4px;padding:6px 4px 5px;border-radius:14px;border:1px solid transparent;background:#ffffff08;color:var(--ink);font:700 12px/1.15 "BTL Text",sans-serif;cursor:pointer;min-height:44px}
-.badge-pick svg{display:block;width:100%;max-width:92px;aspect-ratio:5/6;height:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff1a}
-.badge-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
-#lobby .tv-look:is([data-mode="badges"],[data-mode="chars"]){display:flex;flex-direction:column;align-items:center;gap:8px}
+#lobby .tv-look[data-mode="chars"]{display:flex;flex-direction:column;align-items:center;gap:8px}
 @media (orientation:landscape) and (max-height:620px){
   .look-alt{grid-area:links;justify-self:center}
-  .p-look[data-mode="badges"]{display:flex}
-  .p-look[data-mode="badges"] .look-badges{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .badge-pick svg{max-width:min(78px,22vh)}
 }
 
 /* ---------- host screen held upright: score chips in tidy rows (picture over name and score) ---------- */
@@ -576,7 +566,7 @@ body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 5
 .look-win:focus-visible,.win-pick:focus-visible{outline:2px solid var(--second);outline-offset:2px}
 .p-look:is([data-mode="edit"],[data-mode="ready"]) .look-win{display:flex}
 .p-look .look-wins{display:none}
-.p-look[data-mode="songs"] :is(.look-stage,.look-props,.look-btns,.look-alt,.look-tip,.look-win){display:none}
+.p-look[data-mode="songs"] :is(.look-stage,.look-props,.look-btns,.look-alt,.look-win){display:none}
 .p-look[data-mode="songs"] .look-cancel{display:block}
 .p-look[data-mode="songs"] .look-wins{display:grid;gap:6px;width:100%}
 .win-pick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;padding:7px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--ink);text-align:left;cursor:pointer}
@@ -692,11 +682,6 @@ body.top-player #atmo{background:radial-gradient(ellipse at 50% 30%,#ffc97e40,tr
 body.top-player #atmo::before{inset:0;background:conic-gradient(from 160deg at 50% -6%,transparent 0 8deg,#ffdc9a3a 12deg,transparent 18deg 24deg,#ffe8b844 28deg,transparent 34deg 360deg);-webkit-mask-image:none;mask-image:none;opacity:1;transform-origin:50% 0;animation:spotSwing 7s ease-in-out infinite alternate}
 body.top-player .pstatus{color:var(--gold-hi)}
 
-/* ---------- reactions: tap your picture and notes float up on the TV ---------- */
-.react{position:absolute;left:50%;top:6%;z-index:6;pointer-events:none;font:900 20px/1 "BTL Display",sans-serif;color:var(--second);text-shadow:0 0 10px currentColor;opacity:0;
-  animation:react 1.2s var(--w,0s) ease-out forwards}
-.react:nth-of-type(2n){color:var(--accent)}
-@keyframes react{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-52px) scale(1.25) rotate(12deg)}}
 
 /* ---------- during the countdown the host buttons step back (a tap still works) ---------- */
 body.playing .top-actions{opacity:.22;transition:opacity .4s}
@@ -792,6 +777,6 @@ body.has-art[data-theme=xmas] #atmo::before{animation-name:atmoTwinkleSoft}
 @media (prefers-reduced-motion:reduce){
   /* everything settles straight into place: no drifting lights, sweeping beams or flashes */
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
-  #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,.react,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
+  #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
   #round .answer::before,#round .answer::after,#lobbyPlayers li.joined .lk .win::before{display:none}
 }
