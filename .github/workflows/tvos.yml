@@ -71,12 +71,23 @@ jobs:
             || { grep -E "error:" sim.log | sort -u | head -80; tail -40 sim.log; exit 1; }
           tail -3 sim.log
 
+      - name: Real phones for the game (headless Chrome on the phone page, Apple-silicon Macs only)
+        if: env.ARM == '1'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1 >/dev/null
+          npx playwright install chromium >/dev/null
+          (python3 -m http.server 8766 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          echo "PHONES_URL=http://localhost:8766/beta/" >> "$GITHUB_ENV"
+
       - name: Play a whole game in the simulator, with screenshots
         working-directory: tvos
         run: |
           APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
           ID=$([ "$SCHEME" = BeatTheLine ] && echo io.github.joshgleb.beattheline || echo io.github.joshgleb.beattheline.look)
-          bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend 4 -autohost 4 -code "Q$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
+          export CODE="Q$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
+          # with real phones: 2 phones + 2 pretend players; otherwise 4 pretend players
+          if [ -n "${PHONES_URL:-}" ]; then P=2; else P=4; fi
+          NODE_PATH="$GITHUB_WORKSPACE/node_modules" bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost 4 -code "$CODE"
 
       - name: Keep the screenshots on the tvos-screens branch
         if: always()

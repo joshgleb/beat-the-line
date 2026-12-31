@@ -155,8 +155,8 @@ struct BigButton: View {
 struct StageButton: ButtonStyle {
     let accent: Color
     var primary = false
-    func makeBody(configuration: Configuration) -> some View { Body(configuration: configuration, accent: accent, primary: primary) }
-    struct Body: View {
+    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration, accent: accent, primary: primary) }
+    struct Styled: View {
         let configuration: Configuration
         let accent: Color
         let primary: Bool
