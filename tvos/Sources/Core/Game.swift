@@ -160,6 +160,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
     @ObservationIgnored var prepped: (key: String, rounds: [Round], problem: String)? = nil
     @ObservationIgnored var prepSerial = 0
     @ObservationIgnored var cacheLoaded = false
+    @ObservationIgnored var lastCat: [String: String] = [:]   // each of grown-ups and kids keeps its last music
     @ObservationIgnored var startWhenReady = false      // Start game was pressed before the songs were ready
     @ObservationIgnored var lastEmote: [String: Date] = [:]
     @ObservationIgnored var victoryId: String? = nil
@@ -277,10 +278,16 @@ public struct LightningSong: Equatable { public var id: String; public var start
         prefs.mode == "kids" ? [("main", "Disney & pop"), ("xmas", "Christmas")]
             : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"), ("country", "Country"), ("xmas", "Christmas")]
     }
-    /// Step 1: grown-ups or kids. On to the music.
-    public func chooseMode(kids: Bool) { setPrefs { $0.mode = kids ? "kids" : "adults" }; setup = .music }
+    /// Step 1: grown-ups or kids. On to the music, where each keeps its own last pick.
+    public func chooseMode(kids: Bool) {
+        let mode = kids ? "kids" : "adults"
+        lastCat[prefs.mode] = prefs.cat
+        let cat = lastCat[mode]
+        setPrefs { $0.mode = mode; if let c = cat { $0.cat = c } }
+        setup = .music
+    }
     /// Step 2: the music. On to joining, and the songs start loading.
-    public func chooseMusic(_ cat: String) { setPrefs { $0.cat = cat }; setup = .join; prepareSongs() }
+    public func chooseMusic(_ cat: String) { setPrefs { $0.cat = cat }; lastCat[prefs.mode] = cat; setup = .join; prepareSongs() }
     /// The remote's Menu button in the lobby: a step back (from the join screen to the music, from the music to who's playing).
     public func stepBack() { if setup == .join { setup = .music } else if setup == .music { setup = .who } }
     /// The settings that change which songs a game gets.

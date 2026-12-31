@@ -8,6 +8,7 @@ struct LobbyView: View {
     @Environment(Game.self) var game
     @State private var removing: Player? = nil
     @State private var settingsOpen = false
+    @FocusState private var onStart: Bool
     var body: some View {
         let pal = Palette.of(game.theme)
         let kids = game.prefs.mode == "kids"
@@ -22,24 +23,28 @@ struct LobbyView: View {
                     SettingsLine { settingsOpen = true }
                     HStack(spacing: 30) {
                         BigButton(title: "Start game", enabled: !game.players.isEmpty) { game.startGame() }
-                            .prefersDefaultFocus(true, in: lobbyFocus)
+                            .focused($onStart)
                         SongsStatus()
                     }
                     Text("Menu on the remote goes back to change the music").font(.text(20, 600)).foregroundStyle(Color.muted)
                 }
             }
         }
+        .frame(maxHeight: .infinity, alignment: .top) // the step bar where the other steps have it
         .padding(.horizontal, 90).padding(.vertical, 20)
-        .focusScope(lobbyFocus)
+        .defaultFocus($onStart, true)
         .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
             Button("Remove from the game", role: .destructive) { if let p = removing { game.kick(p.id) }; removing = nil }
             Button("Cancel", role: .cancel) { removing = nil }
         }
         .fullScreenCover(isPresented: $settingsOpen) { SettingsBox().presentationBackground(.clear) }
         .onChange(of: TestHooks.shared.openSettings) { _, v in settingsOpen = v }
-        .onAppear { game.prepareSongs() }
+        .onAppear {
+            game.prepareSongs()
+            // the remote starts on Start game (once the music step's tiles have faded out)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if !game.players.isEmpty { onStart = true } }
+        }
     }
-    @Namespace private var lobbyFocus
 
     func joining(_ pal: Palette) -> some View {
         VStack(alignment: .leading, spacing: 16) {

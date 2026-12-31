@@ -76,6 +76,7 @@ struct ChoiceCard: ButtonStyle {
                 .foregroundStyle(focused ? Color.bg : Color.ink)
                 .background(focused ? Color.ivory : Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 44, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 44, style: .continuous).stroke(focused ? Color.clear : Color.white.opacity(0.16), lineWidth: 2))
+                .compositingGroup()
                 .scaleEffect(configuration.isPressed ? 0.97 : focused ? 1.05 : 1)
                 .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: 30, y: 16)
                 .animation(.easeOut(duration: 0.15), value: focused)
@@ -123,17 +124,17 @@ struct MusicLook {
     let font: String, size: CGFloat, color: Color, sub: String
     var glow: Color? = nil, glow2: Color? = nil   // soft glows behind the letters
     var drop: Color? = nil                        // a hard offset shadow
-    var align: Alignment = .center                // which part of the art stays in view
+    var focus = UnitPoint.center                  // which part of the art stays in view (like CSS background-position)
     static func of(_ id: String, kids: Bool) -> MusicLook {
         if kids && id == "main" { return MusicLook(font: "Fredoka-Bold", size: 50, color: .white, sub: "Songs from kids' movies and TV", drop: Color(hex: "#ff6fae")) }
         switch id {
-        case "club": return MusicLook(font: "Audiowide-Regular", size: 36, color: .white, sub: "The 2000s dance floor", glow: Color(hex: "#ff4fd8"), glow2: Color(hex: "#5b8cff"))
-        case "eighties": return MusicLook(font: "Monoton-Regular", size: 66, color: Color(hex: "#ff8ade"), sub: "'80s hits", glow: Color(hex: "#ff3fa4"))
-        case "rock": return MusicLook(font: "MetalMania-Regular", size: 52, color: Color(hex: "#ffcf7a"), sub: "Rock classics", glow: Color(hex: "#ff8c28").opacity(0.7), drop: Color(hex: "#4a1800"))
+        case "club": return MusicLook(font: "Audiowide-Regular", size: 36, color: .white, sub: "The 2000s dance floor", glow: Color(hex: "#ff4fd8"), glow2: Color(hex: "#5b8cff"), focus: UnitPoint(x: 0.5, y: 0))
+        case "eighties": return MusicLook(font: "Monoton-Regular", size: 66, color: Color(hex: "#ff8ade"), sub: "'80s hits", glow: Color(hex: "#ff3fa4"), focus: UnitPoint(x: 0.5, y: 0.62))
+        case "rock": return MusicLook(font: "MetalMania-Regular", size: 52, color: Color(hex: "#ffcf7a"), sub: "Rock classics", glow: Color(hex: "#ff8c28").opacity(0.7), drop: Color(hex: "#4a1800"), focus: UnitPoint(x: 0.5, y: 0.2))
         case "screen": return MusicLook(font: "Limelight-Regular", size: 38, color: Color(hex: "#ffd98a"), sub: "Songs from the screen", glow: Color(hex: "#ffbe5a").opacity(0.6))
-        case "country": return MusicLook(font: "Rye-Regular", size: 50, color: Color(hex: "#ffe7c2"), sub: "'90s to now", drop: Color(hex: "#5b2a0e"), align: .leading)
+        case "country": return MusicLook(font: "Rye-Regular", size: 50, color: Color(hex: "#ffe7c2"), sub: "'90s to now", drop: Color(hex: "#5b2a0e"), focus: UnitPoint(x: 0.2, y: 0.6))
         case "xmas": return MusicLook(font: "MountainsofChristmas-Bold", size: 60, color: .white, sub: "Holiday songs", glow: Color(hex: "#ffd778"))
-        default: return MusicLook(font: "Bungee-Regular", size: 46, color: Color(hex: "#d8ff3a"), sub: "'90s hits", drop: Color(hex: "#ff2fa8"))
+        default: return MusicLook(font: "Bungee-Regular", size: 46, color: Color(hex: "#d8ff3a"), sub: "'90s hits", drop: Color(hex: "#ff2fa8"), focus: UnitPoint(x: 0.25, y: 0.85))
         }
     }
 }
@@ -147,8 +148,11 @@ struct MusicTile: View {
         let art = game.content.categories.first { $0.id == (kids && id == "main" ? "kids" : id) }?.bg ?? "art/bg/main.webp"
         ZStack(alignment: .bottomLeading) {
             Palette.of(id).bg
-            if let img = Art.image(art) {
-                Image(uiImage: img).resizable().scaledToFill().frame(width: w, height: h, alignment: look.align).clipped()
+            if let img = Art.image(art), img.size.width > 0, img.size.height > 0 {
+                let s = max(w / img.size.width, h / img.size.height), sw = img.size.width * s, sh = img.size.height * s
+                Image(uiImage: img).resizable().frame(width: sw, height: sh)
+                    .offset(x: (w - sw) * look.focus.x, y: (h - sh) * look.focus.y)
+                    .frame(width: w, height: h, alignment: .topLeading).clipped()
             }
             // a shade under the words so they read over any art
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: UnitPoint(x: 0.5, y: 0.3), endPoint: .bottom)
@@ -176,6 +180,7 @@ struct TileButton: ButtonStyle {
         var body: some View {
             configuration.label
                 .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(focused ? Color.ivory : Color.white.opacity(0.18), lineWidth: focused ? 7 : 2))
+                .compositingGroup()
                 .scaleEffect(configuration.isPressed ? 0.97 : focused ? 1.08 : 1)
                 .shadow(color: .black.opacity(focused ? 0.6 : 0.2), radius: focused ? 30 : 10, y: focused ? 18 : 6)
                 .zIndex(focused ? 1 : 0)
