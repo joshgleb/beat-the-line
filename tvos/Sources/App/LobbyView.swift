@@ -10,7 +10,7 @@ struct LobbyView: View {
         HStack(alignment: .top, spacing: 70) {
             // ---- joining ----
             VStack(alignment: .leading, spacing: 16) {
-                Text("Beat the Line").font(.display(72)).foregroundStyle(Color.ink)
+                Logo(size: 64, accent: pal.accent)
                 Text("You know the song. Prove it.").font(.text(30, 700)).foregroundStyle(Color.muted)
                 ZStack {
                     RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white)

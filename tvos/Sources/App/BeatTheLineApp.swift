@@ -8,14 +8,15 @@ import UIKit
 //   -pretend N      N pretend players who answer by themselves
 //   -autohost N     presses the host's buttons once N players have joined, and asks for screenshots
 //   -code ABCD      the code phones use to join (otherwise last time's)
+//   -nointro        no opening (with -autohost the opening is held at its big moments for screenshots, silently)
 
 @main
 struct BeatTheLineApp: App {
     @State private var model = AppModel()
     var body: some Scene {
         WindowGroup {
-            if let game = model.game {
-                RootView().environment(game)
+            if let game = model.game, let opening = model.opening {
+                RootView().environment(game).environment(opening)
                     .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             } else {
                 Text(model.problem).font(.title2).padding(80)
@@ -26,6 +27,7 @@ struct BeatTheLineApp: App {
 
 @MainActor @Observable final class AppModel {
     var game: Game?
+    var opening: Opening?
     var problem = ""
     @ObservationIgnored var host: PeerHost?
     @ObservationIgnored var pretend: Pretend?
@@ -47,6 +49,9 @@ struct BeatTheLineApp: App {
         g.demo = demo
         g.calm = UIAccessibility.isReduceMotionEnabled
         game = g
+        let o = Opening(test: args.contains("-autohost"))
+        opening = o
+        if !args.contains("-nointro") { o.start(content) }
 
         #if WEBRTC
         let h = PeerHost(factory: WebRTCFactory.shared)
@@ -63,7 +68,7 @@ struct BeatTheLineApp: App {
         #endif
 
         if let n = arg("-pretend").flatMap(Int.init) { pretend = Pretend(g, count: n) }
-        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, players: n) }
+        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, opening: o, players: n) }
         // the round's clock, countdown and karaoke (the web game's requestAnimationFrame loop)
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak g] _ in MainActor.assumeIsolated { g?.tick() } }
         if !demo { Task { _ = await AppleMusicPlayer.authorize() } }
@@ -72,7 +77,10 @@ struct BeatTheLineApp: App {
 
 struct RootView: View {
     @Environment(Game.self) var game
+    @Environment(Opening.self) var opening
+    @Environment(\.scenePhase) var scenePhase
     @State private var leaving = false
+    @State private var away = false
     var body: some View {
         ZStack {
             Stage(theme: game.theme, moment: moment)
@@ -86,15 +94,32 @@ struct RootView: View {
                 }
             }
             .transition(.opacity)
+            .disabled(opening.showing)
+            if opening.showing { IntroView(opening: opening).transition(.opacity).zIndex(10) }
         }
         .animation(.easeInOut(duration: 0.35), value: game.screen)
         .preferredColorScheme(.dark)
-        .onPlayPauseCommand { primary() }
-        .onExitCommand(perform: game.screen == .lobby ? nil : { leaving = true })
+        .onPlayPauseCommand { if opening.showing { opening.finish() } else { primary() } }
+        .onExitCommand(perform: exitAction)
+        .onChange(of: game.screen) { _, s in if s != .lobby { opening.gameStarted() } }
+        .onChange(of: scenePhase) { _, now in
+            // opened again from the Home screen: the opening again, unless a party is already in the lobby or playing
+            if now == .background { away = true }
+            if now == .active && away {
+                away = false
+                if game.screen == .lobby && game.players.isEmpty { opening.start(game.content) }
+            }
+        }
         .confirmationDialog("End this game?", isPresented: $leaving, titleVisibility: .visible) {
             Button("End the game", role: .destructive) { if game.screen == .loading { game.cancelLoading() } else { game.backToLobby() } }
             Button("Keep playing", role: .cancel) {}
         }
+    }
+    /// Menu on the remote: skips the opening; in a game, asks whether to end it; in the lobby, leaves the app as usual.
+    var exitAction: (() -> Void)? {
+        if opening.showing { return { opening.finish() } }
+        if game.screen == .lobby { return nil }
+        return { leaving = true }
     }
     var moment: String? {
         if game.screen == .end { return "winner" }
@@ -162,12 +187,12 @@ struct RootView: View {
 /// Presses the host's buttons by itself and asks the test machine for a screenshot at each big moment:
 /// it writes Documents/shots/<name>.want and waits (up to 10 s) for <name>.done.
 @MainActor final class Autohost {
-    let game: Game, players: Int
+    let game: Game, opening: Opening, players: Int
     var taken: Set<String> = []
     var busy = false
     let dir: URL
-    init(_ game: Game, players: Int) {
-        self.game = game; self.players = players
+    init(_ game: Game, opening: Opening, players: Int) {
+        self.game = game; self.opening = opening; self.players = players
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = "main"; $0.level = 1 }
@@ -194,6 +219,16 @@ struct RootView: View {
         busy = true
         defer { busy = false }
         let g = game
+        if opening.showing { // the opening, held at its big moments (beats), then on to the game
+            guard opening.phase == .playing else { return }
+            for (name, beats) in [("intro-words", 0.3), ("intro-prove", 2.3), ("intro-character-1", 4.5), ("intro-character-6", 9.5),
+                                  ("intro-character-12", 15.5), ("intro-logo", 16.8), ("intro-tagline", 18.3)] {
+                opening.fixed = beats * Opening.beat
+                await wait(0.5); await shot(name)
+            }
+            opening.finish(); await wait(1)
+            return
+        }
         switch (g.screen, g.phase) {
         case (.lobby, _) where g.players.count >= players && g.players.allSatisfy(\.ready) && !taken.contains("lobby"):
             await wait(1.5); await shot("lobby"); g.startGame()
