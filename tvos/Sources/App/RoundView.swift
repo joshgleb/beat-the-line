@@ -127,11 +127,11 @@ struct LyricLines: View {
         for (k, w) in words.enumerated() {
             if k > 0 {
                 var gap = AttributedString(" ")
-                if hide.contains(k) && hide.contains(k - 1) { gap.foregroundColor = .clear; gap.backgroundColor = bar }
+                if hide.contains(k) && hide.contains(k - 1) { gap.foregroundColor = Color.clear; gap.backgroundColor = bar }
                 a += gap
             }
             var piece = AttributedString(w)
-            if hide.contains(k) { piece.foregroundColor = .clear; piece.backgroundColor = bar }
+            if hide.contains(k) { piece.foregroundColor = Color.clear; piece.backgroundColor = bar }
             else if let n = sung { piece.foregroundColor = k < n ? Color.ivory : Color.muted }
             a += piece
         }
