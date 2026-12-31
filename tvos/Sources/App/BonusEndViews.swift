@@ -114,7 +114,7 @@ struct BonusResults: View {
                     Thumb(player: p, size: 48)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(p.name).font(.text(22, 800)).foregroundStyle(Color.ink).lineLimit(1)
-                        Text(r.pick == nil ? "no answer" : (r.ok ? "✓ right" : "✗ wrong") + " · bet \(r.bet)").font(.text(18, 700)).foregroundStyle(Color.muted).lineLimit(1)
+                        Text(r.pick == nil ? "no answer" : (r.ok ? "✓ bet " : "✗ bet ") + r.bet.formatted()).font(.text(18, 700)).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     Spacer(minLength: 4)
                     Text(r.pts > 0 ? "+\(r.pts)" : r.pts < 0 ? "−\(-r.pts)" : "0").font(.display(30)).monospacedDigit()
