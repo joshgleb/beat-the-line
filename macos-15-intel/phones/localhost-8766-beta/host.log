@@ -1,0 +1,26 @@
+READY HGEF
+PASS signed in to PeerJS with a code (HGEF)
+   7.1s a phone linked (1)
+   8.2s a phone linked (2)
+PASS two phones joined and made their looks: ["Max (cowboy)", "Sam (dj)"]
+PASS their names came through
+PASS their characters and victory songs came through
+  13.5s round 1: start
+  23.6s round 1: 2 answers
+  29.1s round 2: start
+  39.2s round 2: 2 answers
+  44.8s round 3: start
+  55.0s round 3: 2 answers
+  60.6s round 4: start
+  70.7s round 4: 2 answers
+  76.1s lightning round: bets
+  78.8s lightning round: 2 bets, 2 picks
+  82.2s round 5: start
+  92.4s round 5: 2 answers
+PASS the game reached the end
+PASS played all 5 rounds (5)
+PASS both phones answered nearly every round: ["ur8cpqoa1l": 5, "9hw0ci6i2q": 5]
+PASS both phones bet and picked in the lightning round (2 bets, 2 picks)
+PASS no link dropped during the game (0)
+  99.8s podium up; messages from the phones: ["bet": 2, "pick": 2, "hello": 2, "avatar": 2, "look": 8, "answer": 10]
+all host checks passed

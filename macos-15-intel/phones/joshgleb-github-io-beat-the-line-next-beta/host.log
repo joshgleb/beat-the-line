@@ -1,0 +1,26 @@
+READY HADG
+PASS signed in to PeerJS with a code (HADG)
+  10.4s a phone linked (1)
+  10.7s a phone linked (2)
+PASS two phones joined and made their looks: ["Sam (dj)", "Max (cowboy)"]
+PASS their names came through
+PASS their characters and victory songs came through
+  15.7s round 1: start
+  25.9s round 1: 2 answers
+  31.3s round 2: start
+  41.6s round 2: 2 answers
+  47.2s round 3: start
+  57.4s round 3: 2 answers
+  62.9s round 4: start
+  73.1s round 4: 2 answers
+  78.1s lightning round: bets
+  81.1s lightning round: 2 bets, 2 picks
+  84.3s round 5: start
+  94.0s round 5: 2 answers
+PASS the game reached the end
+PASS played all 5 rounds (5)
+PASS both phones answered nearly every round: ["91z0tkcarv": 5, "2iannfq6jw": 5]
+PASS both phones bet and picked in the lightning round (2 bets, 2 picks)
+PASS no link dropped during the game (0)
+ 101.5s podium up; messages from the phones: ["avatar": 2, "pick": 2, "bet": 2, "look": 8, "answer": 10, "hello": 2]
+all host checks passed
