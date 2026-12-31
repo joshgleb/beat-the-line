@@ -86,7 +86,12 @@ struct RootView: View {
             Stage(theme: game.theme, moment: moment)
             Group {
                 switch game.screen {
-                case .lobby: LobbyView()
+                case .lobby:
+                    switch game.setup {
+                    case .who: WhoView().transition(.opacity)
+                    case .music: MusicView().transition(.opacity)
+                    case .join: LobbyView().transition(.opacity)
+                    }
                 case .loading: LoadingView()
                 case .round:
                     if game.inBonus { BonusView() } else { RoundView() }
@@ -98,6 +103,7 @@ struct RootView: View {
             if opening.showing { IntroView(opening: opening).transition(.opacity).zIndex(10) }
         }
         .animation(.easeInOut(duration: 0.35), value: game.screen)
+        .animation(.easeInOut(duration: 0.3), value: game.setup)
         .preferredColorScheme(.dark)
         .onPlayPauseCommand { if opening.showing { opening.finish() } else { primary() } }
         .onExitCommand(perform: exitAction)
@@ -115,10 +121,11 @@ struct RootView: View {
             Button("Keep playing", role: .cancel) {}
         }
     }
-    /// Menu on the remote: skips the opening; in a game, asks whether to end it; in the lobby, leaves the app as usual.
+    /// Menu on the remote: skips the opening; in a game, asks whether to end it; in the lobby, a step back (join →
+    /// music → who's playing), and from who's playing it leaves the app as usual.
     var exitAction: (() -> Void)? {
         if opening.showing { return { opening.finish() } }
-        if game.screen == .lobby { return nil }
+        if game.screen == .lobby { return game.setup == .who ? nil : { game.stepBack() } }
         return { leaving = true }
     }
     var moment: String? {
@@ -130,7 +137,7 @@ struct RootView: View {
     /// ⏯ on the remote: whatever the main button on screen does.
     func primary() {
         switch (game.screen, game.phase) {
-        case (.lobby, _): game.startGame()
+        case (.lobby, _): if game.setup == .join { game.startGame() }
         case (.round, .ready?): if !game.cueing { game.startRound() }
         case (.round, .reveal?): game.revealStep == 3 ? game.nextRound() : game.skipBuildUp()
         case (.round, .bet?), (.round, .trivia?): game.skipWait()
@@ -187,12 +194,12 @@ struct RootView: View {
 /// Presses the host's buttons by itself and asks the test machine for a screenshot at each big moment:
 /// it writes Documents/shots/<name>.want and waits (up to 10 s) for <name>.done.
 @MainActor final class Autohost {
-    let game: Game, opening: Opening, players: Int
+    let game: Game, opening: Opening, players: Int, cat: String
     var taken: Set<String> = []
     var busy = false
     let dir: URL
     init(_ game: Game, opening: Opening, players: Int, cat: String) {
-        self.game = game; self.opening = opening; self.players = players
+        self.game = game; self.opening = opening; self.players = players; self.cat = cat
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = cat; $0.level = 1 }
@@ -230,10 +237,26 @@ struct RootView: View {
             return
         }
         switch (g.screen, g.phase) {
+        // the steps: who's playing (and the kids' music, then back), the music, then joining
+        case (.lobby, _) where g.setup == .who:
+            await wait(1.5); await shot("setup-who")
+            if !taken.contains("setup-music-kids") {
+                g.chooseMode(kids: true); await wait(1.5); await shot("setup-music-kids")
+                g.stepBack(); await wait(1)
+            }
+            g.chooseMode(kids: false)
+        case (.lobby, _) where g.setup == .music:
+            await wait(1.5); await shot("setup-music")
+            g.chooseMusic(cat)
         case (.lobby, _) where g.players.count >= players && g.players.allSatisfy(\.ready) && !taken.contains("lobby"):
             await wait(1.5); await shot("lobby")
-            TestHooks.shared.openSetting = "Songs"; await wait(1.5); await shot("lobby-choices")
-            TestHooks.shared.openSetting = nil; await wait(1.2)
+            TestHooks.shared.openSettings = true; await wait(1.5); await shot("lobby-settings")
+            TestHooks.shared.settingRow = 0; await wait(1.5); await shot("lobby-choices")
+            TestHooks.shared.settingRow = nil; await wait(0.8)
+            TestHooks.shared.openSettings = false; await wait(1.2)
+            // Start game once the songs are ready (they're found while people join), or after 60 s regardless
+            for _ in 0..<120 where !g.prepReady { await wait(0.5) }
+            await wait(1); await shot("lobby-ready")
             g.startGame()
         case (.loading, _): await shot("loading")
         case (.round, .ready?) where !g.cueing:
@@ -258,5 +281,5 @@ struct RootView: View {
     }
 }
 
-/// The simulator test run opens a setting's box of choices for its photo (-autohost).
-@MainActor @Observable final class TestHooks { static let shared = TestHooks(); var openSetting: String? = nil }
+/// The simulator test run opens the settings box, and a setting's choices, for its photos (-autohost).
+@MainActor @Observable final class TestHooks { static let shared = TestHooks(); var openSettings = false; var settingRow: Int? = nil }

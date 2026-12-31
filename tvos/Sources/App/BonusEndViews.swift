@@ -170,7 +170,7 @@ struct EndView: View {
                 NowPlaying()
                 Spacer()
                 if step == 3 {
-                    Button { game.backToLobby() } label: { Text("Change players or settings").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
+                    Button { game.newGame() } label: { Text("New music or settings").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
                         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
                     BigButton(title: "Play again") { game.playAgain() }
                         .focused($playAgain) // the remote starts on Play again, not the button beside it

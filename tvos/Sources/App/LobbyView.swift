@@ -1,75 +1,31 @@
 import SwiftUI
 
-// The lobby: the code and QR for phones, everyone who's joined, the game settings, Start game.
+// The join screen (step 3 of the lobby): the code and QR for phones, everyone who's joined, how a round works,
+// the settings in one line (a box to change them), Start game, and whether the songs are ready (they're found
+// while people join). Menu on the remote goes back to the music.
 
 struct LobbyView: View {
     @Environment(Game.self) var game
     @State private var removing: Player? = nil
+    @State private var settingsOpen = false
     var body: some View {
         let pal = Palette.of(game.theme)
-        HStack(alignment: .top, spacing: 70) {
-            // ---- joining ----
-            VStack(alignment: .leading, spacing: 16) {
-                Logo(size: 64, accent: pal.accent)
-                Text("You know the song. Prove it.").font(.text(30, 700)).foregroundStyle(Color.muted)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white)
-                    if !game.code.isEmpty, let qr = QR.image(game.joinURL) {
-                        Image(uiImage: qr).interpolation(.none).resizable().scaledToFit().padding(22)
-                    } else {
-                        ProgressView().tint(.black)
+        let kids = game.prefs.mode == "kids"
+        let music = game.musicChoices.first { $0.id == game.prefs.cat }?.name ?? game.catShort
+        VStack(alignment: .leading, spacing: 30) {
+            SetupBar(step: 3, crumb: (kids ? "Kids" : "Grown-ups", music))
+            HStack(alignment: .top, spacing: 70) {
+                joining(pal).frame(width: 460, alignment: .leading)
+                VStack(alignment: .leading, spacing: 22) {
+                    players(pal)
+                    if game.players.count <= 6 { HowARound(accent: pal.accent) }
+                    SettingsLine { settingsOpen = true }
+                    HStack(spacing: 30) {
+                        BigButton(title: "Start game", enabled: !game.players.isEmpty) { game.startGame() }
+                            .prefersDefaultFocus(true, in: lobbyFocus)
+                        SongsStatus()
                     }
-                }
-                .frame(width: 320, height: 320)
-                .padding(.top, 6)
-                Text("Scan with your phone's camera").font(.text(28, 700)).foregroundStyle(Color.ink)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("or go to **joshgleb.github.io/beat-the-line/next/beta** and enter").font(.text(22)).foregroundStyle(Color.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 12) {
-                        ForEach(Array(Array(game.code.isEmpty ? "····" : game.code).enumerated()), id: \.offset) { _, ch in
-                            Text(String(ch)).font(.display(64)).foregroundStyle(Color.ink)
-                                .frame(width: 84, height: 96)
-                                .background(Color.surface, in: RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.accent.opacity(0.6), lineWidth: 2))
-                        }
-                    }
-                }
-                Text(game.netStatus).font(.text(22)).foregroundStyle(Color.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(width: 560, alignment: .leading)
-
-            // ---- players and settings ----
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Players").font(.display(48)).foregroundStyle(Color.ink)
-                    if !game.players.isEmpty { Text("\(game.players.count)").font(.display(40)).foregroundStyle(pal.accent) }
-                    Spacer()
-                }
-                if game.players.isEmpty {
-                    Text("Waiting for phones to join…").font(.text(30, 700)).foregroundStyle(Color.muted)
-                        .frame(maxWidth: .infinity, minHeight: 300, alignment: .center)
-                        .background(Color.surface, in: RoundedRectangle(cornerRadius: 24))
-                } else {
-                    // one row of 4 big cards, then two rows of 4, then rows of 6: the column is about 950 wide and has room for about 530 of cards
-                    let n = game.players.count
-                    let w: CGFloat = n > 8 ? 120 : n > 4 ? 160 : 230
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(w + 16), spacing: 18), count: n > 8 ? 6 : 4), alignment: .leading, spacing: 18) {
-                        ForEach(game.players) { p in
-                            Button { removing = p } label: { PlayerCard(player: p, width: w) }
-                                .buttonStyle(.card)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                SettingsRows()
-                HStack(spacing: 30) {
-                    BigButton(title: "Start game", enabled: !game.players.isEmpty) { game.startGame() }
-                        .prefersDefaultFocus(true, in: lobbyFocus)
-                    if !game.setupMsg.isEmpty {
-                        Text(game.setupMsg).font(.text(24, 700)).foregroundStyle(Color.hot(game.theme)).lineLimit(3)
-                    }
+                    Text("Menu on the remote goes back to change the music").font(.text(20, 600)).foregroundStyle(Color.muted)
                 }
             }
         }
@@ -79,59 +35,212 @@ struct LobbyView: View {
             Button("Remove from the game", role: .destructive) { if let p = removing { game.kick(p.id) }; removing = nil }
             Button("Cancel", role: .cancel) { removing = nil }
         }
+        .fullScreenCover(isPresented: $settingsOpen) { SettingsBox().presentationBackground(.clear) }
+        .onChange(of: TestHooks.shared.openSettings) { _, v in settingsOpen = v }
+        .onAppear { game.prepareSongs() }
     }
     @Namespace private var lobbyFocus
+
+    func joining(_ pal: Palette) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white)
+                if !game.code.isEmpty, let qr = QR.image(game.joinURL) {
+                    Image(uiImage: qr).interpolation(.none).resizable().scaledToFit().padding(22)
+                } else {
+                    ProgressView().tint(.black)
+                }
+            }
+            .frame(width: 330, height: 330)
+            Text("Scan with your phone's camera").font(.text(28, 700)).foregroundStyle(Color.ink)
+            Text("or go to **joshgleb.github.io/beat-the-line/next/beta** and enter").font(.text(22)).foregroundStyle(Color.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                ForEach(Array(Array(game.code.isEmpty ? "····" : game.code).enumerated()), id: \.offset) { _, ch in
+                    Text(String(ch)).font(.display(60)).foregroundStyle(Color.ink)
+                        .frame(width: 80, height: 90)
+                        .background(Color.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.accent.opacity(0.6), lineWidth: 2))
+                }
+            }
+            Text(game.netStatus).font(.text(22)).foregroundStyle(Color.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder func players(_ pal: Palette) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Players").font(.display(48)).foregroundStyle(Color.ink)
+            if !game.players.isEmpty { Text("\(game.players.count)").font(.display(40)).foregroundStyle(pal.accent) }
+            Spacer()
+        }
+        if game.players.isEmpty {
+            Text("Waiting for phones to join…").font(.text(30, 700)).foregroundStyle(Color.muted)
+                .frame(maxWidth: .infinity, minHeight: 240, alignment: .center)
+                .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 24))
+        } else {
+            // up to 4: one row of big cards; 5–6: one row; 7–12: two rows of 6; more: rows of 8 (the column is about 1050 wide)
+            let n = game.players.count
+            let w: CGFloat = n > 12 ? 92 : n > 6 ? 110 : n > 4 ? 140 : 190
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(w + 16), spacing: 18), count: n > 12 ? 8 : n > 4 ? 6 : 4), alignment: .leading, spacing: 18) {
+                ForEach(game.players) { p in
+                    Button { removing = p } label: { PlayerCard(player: p, width: w) }
+                        .buttonStyle(.card)
+                }
+            }
+        }
+    }
 }
 
 extension Color { static func hot(_ theme: String) -> Color { Palette.of(theme).hot } }
 
-/// The settings: each one opens a box with all its choices (the remote's select button), the current one ticked.
-struct SettingsRows: View {
-    @Environment(Game.self) var game
+/// Three steps for anyone new to the game.
+struct HowARound: View {
+    let accent: Color
     var body: some View {
-        let p = game.prefs, kids = p.mode == "kids"
-        let cats: [(String, String)] = kids ? [("main", "Disney & pop"), ("xmas", "Christmas")]
-            : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"), ("country", "Country"), ("xmas", "Christmas")]
-        let rounds = [5, 10, 15, 20], leads = [30, 45, 60, 0]
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 16) {
-                Setting(label: "Who's playing", choices: ["Grown-ups", "Kids"], current: kids ? 1 : 0) { i in game.setPrefs { $0.mode = i == 1 ? "kids" : "adults" } }
-                Setting(label: "Songs", choices: cats.map(\.1), current: cats.firstIndex { $0.0 == p.cat } ?? 0) { i in game.setPrefs { $0.cat = cats[i].0 } }
-                if !kids {
-                    Setting(label: "Answers", choices: ["Type or say it", "Multiple choice"], current: p.answer == "mc" ? 1 : 0) { i in game.setPrefs { $0.answer = i == 1 ? "mc" : "type" } }
-                }
-            }
-            HStack(spacing: 16) {
-                Setting(label: "Level", choices: ["Easy", "Medium", "Hard", "Mixtape"], current: max(0, min(3, p.level - 1))) { i in game.setPrefs { $0.level = i + 1 } }
-                Setting(label: "Rounds", choices: rounds.map { "\($0)" }, current: rounds.firstIndex(of: p.rounds) ?? 1) { i in game.setPrefs { $0.rounds = rounds[i] } }
-                Setting(label: "Music starts", choices: leads.map { $0 == 0 ? "From the start" : "\($0)s before" }, current: leads.firstIndex(of: p.lead) ?? 1) { i in game.setPrefs { $0.lead = leads[i] } }
+        VStack(alignment: .leading, spacing: 14) {
+            Text("HOW A ROUND WORKS").font(.text(18, 800)).kerning(2).foregroundStyle(accent)
+            HStack(alignment: .top, spacing: 26) {
+                step(1, "A song plays on the TV")
+                step(2, "The music stops just before the line")
+                step(3, "Answer the question on your phone")
             }
         }
+        .padding(.horizontal, 28).padding(.vertical, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.line, lineWidth: 2))
+    }
+    func step(_ n: Int, _ s: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(n)").font(.text(20, 800)).foregroundStyle(Color.bg).frame(width: 36, height: 36).background(accent, in: Circle())
+            Text(s).font(.text(24, 700)).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-struct Setting: View {
-    let label: String, choices: [String], current: Int
-    let pick: (Int) -> Void
+/// The game settings in one line ("Easy · 5 rounds · music starts 30s before · type or say it"); opens the box.
+struct SettingsLine: View {
+    let open: () -> Void
     @Environment(Game.self) var game
-    @State private var open = false
     var body: some View {
-        let accent = Palette.of(game.theme).accent
-        Button { open = true } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label.uppercased()).font(.text(15, 800)).kerning(1.2).opacity(0.7)
-                Text(choices.indices.contains(current) ? choices[current] : "").font(.text(24, 700)).lineLimit(1)
+        Button(action: open) {
+            HStack(spacing: 22) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("SETTINGS").font(.text(15, 800)).kerning(1.2).opacity(0.7)
+                    Text(Self.summary(game.prefs)).font(.text(24, 700)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                HStack(spacing: 8) {
+                    Text("Change").font(.text(22, 800))
+                    Image(systemName: "chevron.right").font(.system(size: 20, weight: .bold))
+                }
+                .padding(.leading, 10)
             }
-            .padding(.horizontal, 26).padding(.vertical, 12)
+            .padding(.horizontal, 30).padding(.vertical, 12)
         }
-        .buttonStyle(StageButton(accent: accent))
-        .onChange(of: TestHooks.shared.openSetting) { _, v in open = v == label }
-        .fullScreenCover(isPresented: $open) {
-            ChoiceBox(title: label, choices: choices, current: current, accent: accent) { i in
-                open = false
-                if i != current { pick(i) }
+        .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+    }
+    static func summary(_ p: Prefs) -> String {
+        var parts = [SettingsBox.levels[max(0, min(3, p.level - 1))], "\(p.rounds) rounds", p.lead == 0 ? "music from the start" : "music starts \(p.lead)s before"]
+        if p.mode != "kids" { parts.append(p.answer == "mc" ? "multiple choice" : "type or say it") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Beside Start game: the songs being found while people join, then "Songs ready" (or why there aren't enough).
+struct SongsStatus: View {
+    @Environment(Game.self) var game
+    var body: some View {
+        Group {
+            if !game.setupMsg.isEmpty {
+                Text(game.setupMsg).font(.text(24, 700)).foregroundStyle(Color.hot(game.theme)).lineLimit(3)
+            } else if game.prepReady {
+                if game.prepNote.isEmpty {
+                    Label("Songs ready", systemImage: "checkmark.circle.fill").font(.text(26, 700)).foregroundStyle(Color.right)
+                } else {
+                    Text(game.prepNote).font(.text(24, 700)).foregroundStyle(Color.hot(game.theme)).lineLimit(3)
+                }
+            } else {
+                HStack(spacing: 14) {
+                    ProgressView()
+                    Text(game.prepCount == 0 ? "Getting the songs ready…" : "Getting the songs ready · \(game.prepCount) of \(game.prefs.rounds)")
+                        .font(.text(24, 700)).foregroundStyle(Color.muted)
+                }
             }
-            .presentationBackground(.clear)
+        }
+        .animation(.easeOut(duration: 0.3), value: game.prepReady)
+    }
+}
+
+/// Level, rounds, when the music starts and (grown-ups) answers: a row each; a row opens its choices.
+/// Menu on the remote goes back from the choices to the rows, then closes the box.
+struct SettingsBox: View {
+    static let levels = ["Easy", "Medium", "Hard", "Mixtape"], rounds = [5, 10, 15, 20], leads = [30, 45, 60, 0]
+    @Environment(Game.self) var game
+    @Environment(\.dismiss) var dismiss
+    @State private var editing: Int? = nil
+    @FocusState private var focus: Int?
+    struct Row { let label: String, choices: [String], current: Int, pick: (Int) -> Void }
+    var rows: [Row] {
+        let p = game.prefs, g = game
+        var r = [
+            Row(label: "Level", choices: Self.levels, current: max(0, min(3, p.level - 1))) { i in g.setPrefs { $0.level = i + 1 } },
+            Row(label: "Rounds", choices: Self.rounds.map { "\($0)" }, current: Self.rounds.firstIndex(of: p.rounds) ?? 1) { i in g.setPrefs { $0.rounds = Self.rounds[i] } },
+            Row(label: "Music starts", choices: Self.leads.map { $0 == 0 ? "From the start" : "\($0)s before the line" }, current: Self.leads.firstIndex(of: p.lead) ?? 1) { i in g.setPrefs { $0.lead = Self.leads[i] } },
+        ]
+        if p.mode != "kids" {
+            r.append(Row(label: "Answers", choices: ["Type or say it", "Multiple choice"], current: p.answer == "mc" ? 1 : 0) { i in g.setPrefs { $0.answer = i == 1 ? "mc" : "type" } })
+        }
+        return r
+    }
+    var body: some View {
+        content.onChange(of: TestHooks.shared.settingRow) { _, v in editing = v }
+    }
+    @ViewBuilder var content: some View {
+        let accent = Palette.of(game.theme).accent, list = rows
+        if let e = editing, list.indices.contains(e) {
+            let row = list[e]
+            ChoiceBox(title: row.label, choices: row.choices, current: row.current, accent: accent) { i in
+                if i != row.current { row.pick(i) }
+                editing = nil; focus = e
+            }
+            .onExitCommand { editing = nil; focus = e }
+        } else {
+            ZStack {
+                Color.black.opacity(0.62).ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("SETTINGS").font(.text(22, 800)).kerning(2.4).foregroundStyle(accent).padding(.leading, 8)
+                    ForEach(list.indices, id: \.self) { i in
+                        Button { editing = i } label: {
+                            HStack(spacing: 20) {
+                                Text(list[i].label).font(.text(30, 800))
+                                Spacer(minLength: 20)
+                                Text(list[i].choices.indices.contains(list[i].current) ? list[i].choices[list[i].current] : "").font(.text(28, 700)).opacity(0.8)
+                                Image(systemName: "chevron.right").font(.system(size: 24, weight: .bold))
+                            }
+                            .padding(.horizontal, 32).padding(.vertical, 16)
+                            .frame(width: 680)
+                        }
+                        .buttonStyle(StageButton(accent: accent))
+                        .focused($focus, equals: i)
+                    }
+                    HStack {
+                        Text("Press a row to change it · Menu closes this").font(.text(18, 600)).foregroundStyle(Color.muted)
+                        Spacer()
+                        Button { dismiss() } label: { Text("Done").font(.text(24, 800)).padding(.horizontal, 30).padding(.vertical, 10) }
+                            .buttonStyle(StageButton(accent: accent))
+                            .focused($focus, equals: 99)
+                    }
+                    .padding(.leading, 8).padding(.top, 6)
+                }
+                .padding(.horizontal, 44).padding(.vertical, 40)
+                .frame(width: 780)
+                .background(Color(hex: "#1a1726").opacity(0.97), in: RoundedRectangle(cornerRadius: 34))
+                .overlay(RoundedRectangle(cornerRadius: 34).stroke(Color.line, lineWidth: 2))
+                .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
+            }
+            .defaultFocus($focus, 0)
         }
     }
 }

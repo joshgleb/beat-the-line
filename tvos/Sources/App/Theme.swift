@@ -35,8 +35,12 @@ struct Palette {
 
 enum Fonts {
     static func register() {
-        for name in ["inter-500", "inter-700", "inter-800", "inter-900-italic"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: "ttf") ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts") {
+        // Inter for the game; each music tile's own lettering (Resources/Fonts/themes, with their licences)
+        let themed = ["Bungee-Regular", "Audiowide-Regular", "Monoton-Regular", "MetalMania-Regular", "Limelight-Regular",
+                      "Rye-Regular", "MountainsofChristmas-Bold", "Fredoka-Bold"]
+        for name in ["inter-500", "inter-700", "inter-800", "inter-900-italic"] + themed {
+            if let url = Bundle.main.url(forResource: name, withExtension: "ttf") ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
+                ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts/themes") {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
         }

@@ -13,6 +13,8 @@ public struct Prefs: Codable, Equatable {
 }
 
 public enum Screen: Equatable { case lobby, loading, round, end }
+/// The lobby's three steps before a game: who's playing, the music, then joining (code, players, settings, Start game).
+public enum Setup: Equatable { case who, music, join }
 public enum Phase: String { case ready, live, reveal, bet, trivia, bonus, end }
 
 @Observable public final class Player: Identifiable {
@@ -106,6 +108,11 @@ public struct LightningSong: Equatable { public var id: String; public var start
     public var setupMsg = ""
     public var loadText = ""
     public var loadFrac = 0.0
+    public internal(set) var setup: Setup = .who
+    // the next game's songs, found in the background while people join (and during the podium, for Play again)
+    public internal(set) var prepCount = 0              // songs ready so far
+    public internal(set) var prepReady = false          // finished looking
+    public internal(set) var prepNote = ""              // why there aren't enough songs, once it has finished
 
     public internal(set) var rounds: [Round] = []
     public internal(set) var idx = 0
@@ -148,7 +155,12 @@ public struct LightningSong: Equatable { public var id: String; public var start
     @ObservationIgnored var bonusAt: Set<Int> = []
     @ObservationIgnored var bonusDone: Set<Int> = []
     @ObservationIgnored var triviaQueue: [Trivia] = []
-    @ObservationIgnored var loadTask: Task<Void, Never>? = nil
+    @ObservationIgnored var prepTask: Task<Void, Never>? = nil
+    @ObservationIgnored var prepKey = ""                // the settings the songs being found are for
+    @ObservationIgnored var prepped: (key: String, rounds: [Round], problem: String)? = nil
+    @ObservationIgnored var prepSerial = 0
+    @ObservationIgnored var cacheLoaded = false
+    @ObservationIgnored var startWhenReady = false      // Start game was pressed before the songs were ready
     @ObservationIgnored var lastEmote: [String: Date] = [:]
     @ObservationIgnored var victoryId: String? = nil
     @ObservationIgnored public var random: (Int) -> Int = { Int.random(in: 0..<max(1, $0)) }
@@ -251,13 +263,28 @@ public struct LightningSong: Equatable { public var id: String; public var start
         if let t = lastEmote[p.id], Date().timeIntervalSince(t) < 1.2 { return }
         lastEmote[p.id] = Date(); p.emotes += 1
     }
-    /// Settings changed: everyone's frame switches to the new category.
+    /// Settings changed: everyone's frame switches to the new category; on the join screen the next game's songs
+    /// are found again for the new settings.
     public func setPrefs(_ f: (inout Prefs) -> Void) {
         var p = prefs; f(&p)
         if p.mode == "kids" && !["main", "xmas"].contains(p.cat) { p.cat = "main" }
         let was = theme; prefs = p
         if was != theme { broadcast() }
+        if screen == .lobby && setup == .join { prepareSongs() }
     }
+    /// The music choices for who's playing: (category id, name).
+    public var musicChoices: [(id: String, name: String)] {
+        prefs.mode == "kids" ? [("main", "Disney & pop"), ("xmas", "Christmas")]
+            : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"), ("country", "Country"), ("xmas", "Christmas")]
+    }
+    /// Step 1: grown-ups or kids. On to the music.
+    public func chooseMode(kids: Bool) { setPrefs { $0.mode = kids ? "kids" : "adults" }; setup = .music }
+    /// Step 2: the music. On to joining, and the songs start loading.
+    public func chooseMusic(_ cat: String) { setPrefs { $0.cat = cat }; setup = .join; prepareSongs() }
+    /// The remote's Menu button in the lobby: a step back (from the join screen to the music, from the music to who's playing).
+    public func stepBack() { if setup == .join { setup = .music } else if setup == .music { setup = .who } }
+    /// The settings that change which songs a game gets.
+    var songsKey: String { "\(prefs.mode)|\(prefs.cat)|\(prefs.level)|\(prefs.rounds)|\(prefs.lead)" }
 
     // ---------- victory songs (looks.js) ----------
     func winKey(_ p: Player) -> String {

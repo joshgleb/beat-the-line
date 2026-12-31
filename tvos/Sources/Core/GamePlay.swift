@@ -36,27 +36,60 @@ extension Game {
         Lyrics.pickHit(Lyrics.contextHits(lines, song, hits), lead: Double(prefs.lead), minCountdown: Game.minCountdown, random: random)
     }
 
+    /// Finds the next game's songs in the background for the current settings (the join screen and the podium call
+    /// this). Settings that change the songs start it again; the same settings keep what's found or being found.
+    public func prepareSongs() {
+        let key = songsKey
+        if key == prepKey && (prepTask != nil || prepped?.key == key) { return }
+        prepTask?.cancel()
+        prepKey = key; prepped = nil; prepReady = false; prepNote = ""; prepCount = 0
+        progress(0, prefs.rounds)
+        if !cacheLoaded { cache = store.get("cache", Cache()); cacheLoaded = true }
+        prepSerial += 1
+        let serial = prepSerial, want = prefs.rounds
+        prepTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let (got, problem) = await self.gather()
+            guard !Task.isCancelled, self.prepSerial == serial else { return }
+            self.prepTask = nil
+            self.prepped = (key, got, problem)
+            self.prepCount = got.count; self.prepReady = true
+            self.prepNote = got.count >= min(3, want) ? "" : (problem.isEmpty ? "Couldn't load enough songs. Check the internet connection, then press Start game to try again." : problem)
+            if self.startWhenReady { self.startWhenReady = false; self.begin() }
+        }
+    }
+    func progress(_ n: Int, _ want: Int) {
+        prepCount = n
+        loadText = n == 0 ? "Finding songs…" : "\(n) of \(want) songs ready"; loadFrac = Double(n) / Double(max(want, 1))
+    }
+
+    /// Start game: straight to Round 1 when the songs were found while people joined; otherwise the loading screen
+    /// until they are.
     public func startGame() {
         guard screen == .lobby || screen == .end else { return }
         if players.isEmpty { setupMsg = "No players yet: scan the code with a phone to join."; return }
         setupMsg = ""
         stopAll(); music.pause(); nowPlaying = nil
         finaleCued = false; sounds.play(.finaleLoad)
-        screen = .loading; loadText = "Finding songs…"; loadFrac = 0
-        cache = store.get("cache", Cache())
-        loadTask?.cancel()
-        loadTask = Task { @MainActor [weak self] in await self?.load() }
+        if prepped?.key == songsKey { begin(); return }
+        screen = .loading
+        startWhenReady = true
+        prepareSongs()
+        progress(prepCount, prefs.rounds)
     }
-    public func cancelLoading() { loadTask?.cancel(); loadTask = nil; screen = .lobby; phase = nil; broadcast() }
+    /// Back to the join screen from the loading screen (the songs go on being found).
+    public func cancelLoading() { startWhenReady = false; screen = .lobby; setup = .join; phase = nil; broadcast() }
 
-    func load() async {
-        let want = prefs.rounds, kids = prefs.mode == "kids", lead = Double(prefs.lead)
+    /// Looks up songs for the current settings until there are enough: the lyrics timed to Apple's recording, and
+    /// where the line comes. Returns what it found, and a problem to show if Apple Music turned the app away.
+    func gather() async -> (rounds: [Round], problem: String) {
+        let want = prefs.rounds
         var got: [Round] = [], used = Set<String>(), problem = ""
         for song in pickOrder(pool, prefs.level) {
-            if Task.isCancelled { return }
+            if Task.isCancelled { return (got, problem) }
             if got.count >= want { break }
             if used.contains(song.title) { continue } // one question per song per game
-            loadText = "\(got.count) of \(want) songs ready"; loadFrac = Double(got.count) / Double(max(want, 1))
+            progress(got.count, want)
             do {
                 var c = cache.found[song.id]
                 if demo { c = demoFound(song) }
@@ -86,19 +119,27 @@ extension Game {
                 if got.contains(where: { $0.videoId == f.videoId }) { continue } // never the same music twice in a game
                 got.append(Round(song: song, videoId: f.videoId, art: f.art, lines: f.lines, i: f.i, at: f.at, hits: f.hits, dur: f.dur))
                 used.insert(song.title)
-            } catch is CancellationError { return }
+            } catch is CancellationError { return (got, problem) }
             catch let e as CatalogError where e.status == 401 || e.status == 403 {
                 problem = "Apple Music didn't accept the app's request (\(e.status)). Check Apple Music is signed in on this Apple TV."; break
             } catch { try? await Task.sleep(nanoseconds: 200_000_000) }
         }
-        if Task.isCancelled { return }
         store.put("cache", cache)
+        return (got, problem)
+    }
+
+    /// The found songs become the game's rounds (one try: the next Start game finds new songs).
+    func begin() {
+        guard let p = prepped, p.key == songsKey else { return }
+        prepped = nil; prepKey = ""; prepReady = false; prepCount = 0
+        var got = p.rounds
+        let problem = p.problem, want = prefs.rounds, kids = prefs.mode == "kids"
         if got.count < min(3, want) {
-            screen = .lobby
+            screen = .lobby; setup = .join
             setupMsg = problem.isEmpty ? "Couldn't load enough songs. Check the internet connection and try again." : problem
+            prepNote = ""
             return
         }
-        _ = lead
         for p in players { p.score = 0; p.streak = 0; p.prevStreak = 0 }
         store.put("recent", Array((got.map(\.song.id) + store.get("recent", [String]())).prefix(60)))
         if prefs.level == 4 { got = shuffle(got) }
@@ -289,6 +330,7 @@ extension Game {
         phase = .end; screen = .end
         hold = top != nil && !calm; podiumStep = hold ? 0 : 3
         broadcast()
+        prepareSongs()
         if let top { playVictory(top) }
         if !hold { crowned(); return }
         let stands = min(2, max(0, list.count - 1))
@@ -305,10 +347,14 @@ extension Game {
     public func skipPodium() { if phase == .end && podiumStep != 3 { crowned() } }
     public func backToLobby() {
         stopAll(); music.pause(); playing = false; nowPlaying = nil; sounds.play(.finale(false))
-        phase = nil; rounds = []; idx = 0; bonus = nil; screen = .lobby
+        phase = nil; rounds = []; idx = 0; bonus = nil; screen = .lobby; setup = .join
         broadcast()
+        prepareSongs()
     }
+    /// Play again: same music and settings, straight into a new game.
     public func playAgain() { backToLobby(); startGame() }
+    /// New music or settings: back through the steps (who's playing, the music, joining); everyone stays in.
+    public func newGame() { backToLobby(); setup = .who }
 
     // ---------- lightning round: bet on a quick trivia question about a song from the category ----------
     /// two per ten songs: after rounds 4, 8, 12, 16 (never right before the final double-points round's reveal)

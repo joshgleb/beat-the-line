@@ -178,6 +178,60 @@ struct NoLyrics: LyricsSource { func options(_ song: Song) async throws -> [Lyri
     ok(g.players[1].avatar == "cowboy", "\(tag) a new character between games")
 }
 
+/// The lobby's steps (who's playing, the music, joining) and the songs found while people join: Start game goes
+/// straight to Round 1, Play again too (found during the podium), and New music or settings goes back through the steps.
+@MainActor func setupSteps() async {
+    let tag = "[setup]"
+    let music = ClockMusic(); music.speed = 40
+    let g = Game(content: content, music: music, sounds: SilentSounds(), store: MemoryStore(), finder: NoFinder(), lyrics: NoLyrics())
+    g.demo = true; g.timeScale = 0.02
+    g.setPrefs { $0.rounds = 5; $0.lead = 20; $0.level = 1; $0.answer = "type" }
+    g.codeReady("TEST")
+    ok(g.screen == .lobby && g.setup == .who, "\(tag) the lobby starts at who's playing")
+    g.chooseMode(kids: true)
+    ok(g.setup == .music && g.prefs.mode == "kids" && g.musicChoices.map(\.id) == ["main", "xmas"], "\(tag) kids: on to the music, two choices (\(g.musicChoices.map(\.id)))")
+    g.stepBack(); ok(g.setup == .who, "\(tag) Menu goes back to who's playing")
+    g.chooseMode(kids: false)
+    ok(g.musicChoices.count == 7 && g.musicChoices.contains { $0.id == "country" }, "\(tag) grown-ups: seven music choices")
+    ok(!g.prepReady && g.prepCount == 0, "\(tag) no songs are looked up before the music is picked")
+    g.chooseMusic("country")
+    ok(g.setup == .join && g.prefs.cat == "country" && g.theme == "country", "\(tag) country picked: on to joining")
+    guard await waitFor("\(tag) the songs found while people join", 10, { g.prepReady }) else { return }
+    ok(g.prepCount == 5 && g.prepNote.isEmpty, "\(tag) five songs ready (\(g.prepCount)) \(g.prepNote)")
+    g.setPrefs { $0.answer = "mc" }
+    ok(g.prepReady, "\(tag) the answer style doesn't change the songs, so they're kept")
+    g.setPrefs { $0.level = 2 }
+    ok(!g.prepReady, "\(tag) a new level finds the songs again")
+    guard await waitFor("\(tag) the songs for the new level", 10, { g.prepReady }) else { return }
+    g.setPrefs { $0.answer = "type" }
+    let ana = Phone("Ana", "c-ana"), ben = Phone("Ben", "c-ben")
+    for p in [ana, ben] { g.connected(p.link); g.received(["t": "hello", "name": .string(p.name), "cid": .string(p.cid), "avatar": "dj", "ready": true], from: p.link) }
+    g.startGame()
+    ok(g.screen == .round && g.phase == .ready && g.rounds.count == 5, "\(tag) Start game goes straight to Round 1 (screen \(g.screen), \(g.rounds.count) rounds)")
+    let first = Set(g.rounds.map(\.song.id))
+    g.endGame()
+    ok(g.screen == .end, "\(tag) the end screen")
+    guard await waitFor("\(tag) the next game's songs, found during the podium", 10, { g.prepReady }) else { return }
+    g.playAgain()
+    ok(g.screen == .round && g.phase == .ready && g.players.count == 2, "\(tag) Play again goes straight to Round 1, everyone still in")
+    ok(first.isDisjoint(with: g.rounds.map(\.song.id)), "\(tag) Play again has new songs")
+    g.endGame(); g.newGame()
+    ok(g.screen == .lobby && g.setup == .who && g.players.count == 2 && ana.last["phase"].string == "lobby", "\(tag) New music or settings: back to who's playing, everyone still in")
+    g.chooseMode(kids: false); g.chooseMusic("rock")
+    ok(!g.prepReady && g.theme == "rock", "\(tag) new music: its songs are found")
+    g.startGame()
+    ok(g.screen == .loading, "\(tag) Start game before the songs are ready shows the loading screen")
+    g.cancelLoading()
+    ok(g.screen == .lobby && g.setup == .join, "\(tag) Cancel goes back to the join screen")
+    guard await waitFor("\(tag) the songs go on being found after Cancel", 10, { g.prepReady }) else { return }
+    g.startGame()
+    let rockIds = Set((content.songs["rock"] ?? []).map(\.id))
+    ok(g.screen == .round && rockIds.contains(g.current?.song.id ?? ""), "\(tag) then Start game goes straight to a rock Round 1")
+    g.backToLobby()
+    ok(g.setup == .join, "\(tag) ending a game from the remote goes back to the join screen")
+    g.stepBack(); ok(g.setup == .music, "\(tag) Menu on the join screen goes back to the music")
+}
+
 @MainActor func liveSignal() async {
     let s = PeerSignal(), id = PeerHost.prefix + "ZZ" + PeerHost.newCode()
     var opened = false, failed = ""
@@ -198,6 +252,7 @@ await playGame(mode: "adults", answer: "type", cat: "main", rounds: 10)
 await playGame(mode: "adults", answer: "mc", cat: "rock", rounds: 5)
 await playGame(mode: "kids", answer: "type", cat: "main", rounds: 6)
 await playGame(mode: "kids", answer: "type", cat: "xmas", rounds: 3)
+await setupSteps()
 if args.contains("--live") { await liveSignal() }
 print("\(passes) checks passed, \(fails) failed (\(String(format: "%.1f", Date().timeIntervalSince(started)))s)")
 exit(fails == 0 ? 0 : 1)

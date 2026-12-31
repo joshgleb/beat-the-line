@@ -25,7 +25,12 @@ guest is typing (fixed in v45). Change `joinBase` to `/beta/` once the live game
   - The game's sounds, made in code like `tone()`.
 - **Content comes from the web game.** `tools/make-tvos-data.js` writes `Resources/data.json` from `songs*.js`,
   `trivia.js`, `art/roster.js` and `looks.js` at build time, so both versions ask the same questions. The artwork is
-  bundled from `art/`, and the fonts are the game's Inter, converted to TTF.
+  bundled from `art/`, and the fonts are the game's Inter, converted to TTF. Each music tile on the "Pick your
+  music" step has its own lettering (`Resources/Fonts/themes`, open-licence fonts from Google Fonts, licences beside
+  them).
+- **Before a game, three steps** (`SetupViews.swift`, then `LobbyView.swift`): who's playing, the music, then the
+  join screen with the code, players, settings and Start game. The songs are found in the background while people
+  join (and during the podium, for Play again), so Start game goes straight to Round 1. Menu goes back a step.
 - **Icon and Top Shelf images** (`Resources/Assets.xcassets`) are made from the stage art and the title type by
   `tools/make-tvos-icons.py`.
 
