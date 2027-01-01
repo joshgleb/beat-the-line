@@ -5,6 +5,7 @@
 # The masters stay out of the site; the game gets:
 #   art/bg/<category>.webp and <category>-up.webp (sideways / upright), art/bg/<moment>.webp and -up.webp (light WebP copies),
 #   art/c/<character>.webp (the portraits exactly as delivered),
+#   art/ck/<character>.webp: each character's kid version for Kids games (delivered later, kept as they are),
 #   art/roster.js: categories, moments and characters with their paths, for the game to read.
 import json, os, shutil, sys
 from PIL import Image
@@ -47,7 +48,8 @@ except (OSError, IndexError, ValueError):
 moments = {}
 for m, f in [("lightning", "lightning"), ("final", "final-round"), ("winner", "winner")]:
     moments[m] = {"bg": save(f"moments/{f}.jpg", f"bg/{m}.webp", WIDE, 84), "bgUp": save(f"moments/{f}-upright.jpg", f"bg/{m}-up.webp", TALL, 84)}
-# The characters: the same portrait whatever the category, in the delivered order, with the delivered IDs and names.
+# The characters: the same portrait whatever the category (their kid versions in Kids games), in the delivered order,
+# with the delivered IDs and names.
 manifest = json.load(open(os.path.join(chars_src, "characters.json")))
 assert manifest.get("categoryVariantsEnabled") is False and len(manifest["characters"]) == 12
 chars = []
@@ -58,7 +60,10 @@ for ch in manifest["characters"]:
     os.makedirs(os.path.join(out, "c"), exist_ok=True)
     shutil.copyfile(os.path.join(chars_src, ch["portrait"]), os.path.join(out, rel))
     made += 1
-    chars.append({"id": ch["id"], "label": ch["name"], "portrait": "art/" + rel, "accent": ch["accentColor"]})
+    c = {"id": ch["id"], "label": ch["name"], "portrait": "art/" + rel, "accent": ch["accentColor"]}
+    if os.path.exists(os.path.join(out, "ck", ch["id"] + ".webp")):  # the kid version (Kids games), same ID
+        c["kidPortrait"] = f"art/ck/{ch['id']}.webp"
+    chars.append(c)
 
 data = {"version": roster["version"], "categories": cats, "moments": moments, "characters": chars}
 with open(os.path.join(out, "roster.js"), "w") as f:

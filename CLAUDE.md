@@ -43,7 +43,7 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
 - **Before every commit:** `! grep -rlE "AIza[S]y|BEGIN [P]RIVATE" . --exclude-dir=.git` (the brackets keep this file from matching itself). Keys never go in this repo; the YouTube key and the Apple signing key stay outside it.
 
 ## Rules that don't change
-- **Characters:** exactly 12, from `art/roster.js`, with the IDs and order of the delivered `characters.json`. One portrait each, the same in every category. No category variants, no cartoon avatars. Two players may pick the same character.
+- **Characters:** exactly 12, from `art/roster.js`, with the IDs and order of the delivered `characters.json`. One portrait each, the same in every category; Kids games show each character's kid version (`art/ck/`, same IDs, the owner's request). No category variants, no cartoon avatars. Two players may pick the same character.
 - **Questions:** original, short, simple and relatable. Never show the song name before a round.
 - **TV first:**
   - sideways phones: 852×393, 932×430, about 805×362 in Safari, 667×375 on an SE
