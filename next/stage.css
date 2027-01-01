@@ -651,6 +651,18 @@ body.bonusing #fx::after{content:"";position:absolute;top:6%;left:0;width:30vh;h
   display:grid;place-items:center;background:conic-gradient(var(--volt) calc(var(--p) * 1%),#ffffff1c 0);transition:--p .25s linear;box-shadow:0 0 26px #ffd84a50;
   font:900 calc(var(--r2) * .42)/1 "BTL Display",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.04em;text-align:center;min-width:0}
 #bonusTime.seconds::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3a2a10,#1e160a);z-index:-1}
+/* the lightning round's clock on a phone: the TV's gold ring, small, in the middle of the top bar */
+.phone-top{position:relative}
+.p-clock{--p:100;position:absolute;left:50%;top:50%;translate:-50% -50%;isolation:isolate;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--volt) calc(var(--p) * 1%),#ffffff1c 0);transition:--p 1s linear;box-shadow:0 0 18px #ffd84a50;
+  font:900 21px/1 "BTL Display",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.p-clock::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3a2a10,#1e160a);z-index:-1}
+.p-clock[hidden]{display:none}
+.phone-top:has(.p-clock:not([hidden])) .who{max-width:calc(50% - 34px);min-width:0}
+.phone-top:has(.p-clock:not([hidden])) #pName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.p-clock.hurry{background:conic-gradient(var(--hot) calc(var(--p) * 1%),#ffffff1c 0);box-shadow:0 0 20px color-mix(in srgb,var(--hot) 60%,transparent);animation:pclock 1s ease-out infinite}
+@keyframes pclock{0%{scale:1.12}40%{scale:1}}
+@media (prefers-reduced-motion:reduce){.p-clock.hurry{animation:none}}
 /* the wager: gold chips with point values */
 .tv-bet .btn,.p-bets .btn{font-family:"BTL Display",sans-serif;color:#2a1606;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),#e0a54f);box-shadow:inset 0 1px 0 #fff8,0 6px 18px #ffb34a40}
 .p-bets .btn.ghost{background:#ffffff0d;color:var(--gold-hi);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 70%,transparent);backdrop-filter:none}
