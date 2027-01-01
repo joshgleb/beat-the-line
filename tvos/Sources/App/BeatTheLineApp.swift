@@ -275,6 +275,8 @@ struct RootView: View {
         case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); g.nextRound()
         case (.end, _) where g.podiumStep == 3 && !g.hold:
             await wait(2); await shot("podium")
+            // New music or settings: back to Who's playing, where the last game's players can be cleared
+            g.newGame(); await wait(1.5); await shot("setup-who-again")
             await shot("done")
         default: break
         }
