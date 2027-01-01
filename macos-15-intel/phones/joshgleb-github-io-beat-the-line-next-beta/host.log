@@ -1,4 +1,26 @@
-READY HBJE
-PASS signed in to PeerJS with a code (HBJE)
-FAIL two phones joined and made their looks: []
-1 host checks failed
+READY HEBF
+PASS signed in to PeerJS with a code (HEBF)
+   5.9s a phone linked (1)
+   6.2s a phone linked (2)
+PASS two phones joined and made their looks: ["Max (cowboy)", "Sam (dj)"]
+PASS their names came through
+PASS their characters and victory songs came through
+  10.0s round 1: start
+  20.0s round 1: 2 answers
+  25.5s round 2: start
+  35.8s round 2: 2 answers
+  41.3s round 3: start
+  51.3s round 3: 2 answers
+  56.7s round 4: start
+  66.8s round 4: 2 answers
+  72.3s lightning round: bets
+  74.8s lightning round: 2 bets, 2 picks
+  78.1s round 5: start
+  88.2s round 5: 2 answers
+PASS the game reached the end
+PASS played all 5 rounds (5)
+PASS both phones answered nearly every round: ["ki5zaziz2c": 5, "4ixce31u8k": 5]
+PASS both phones bet and picked in the lightning round (2 bets, 2 picks)
+PASS no link dropped during the game (0)
+  95.9s podium up; messages from the phones: ["bet": 2, "pick": 2, "answer": 10, "avatar": 2, "hello": 2, "look": 8]
+all host checks passed
