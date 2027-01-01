@@ -4,7 +4,7 @@ window.Phone = (() => {
   const NAME_KEY = "btl-name", CID_KEY = "btl-cid";
   let cid = store.get(CID_KEY, "");
   if (!cid) { cid = Math.random().toString(36).slice(2, 12); store.set(CID_KEY, cid); }
-  let avatar = "", conn = null, link = null, code = "", state = {}, retry = 0, joined = false;
+  let avatar = "", conn = null, link = null, code = "", state = {}, retry = 0, joined = false, endedEarly = false;
 
   // c: code from a scanned QR; auto: reopening the app, rejoin last game by itself
   let auto = false, waitTimer = 0;
@@ -14,10 +14,14 @@ window.Phone = (() => {
     auto = !!isAuto;
     $("joinCode").value = (c || store.get("btl-lastcode", "") || "").toUpperCase();
     $("joinName").value = store.get(NAME_KEY, "");
-    avatar = ART.isValid(store.get("btl-avatar", "")) || ""; // nothing picked for you: new players choose first
     $("joinMsg").textContent = "";
     // Reopening the app mid-game (or this tab reloading): rejoin quietly. Scanning the code: make your look again.
     const sameTab = c && sessionStorage.getItem("btl-joined") === c.toUpperCase();
+    // Nothing is picked for you: joining a game starts at "Pick your character" (the owner's request), and the TV gets no
+    // character or photo until you choose one. Only rejoining (the app reopened mid-game, the tab reloaded) keeps your look.
+    const back = auto || sameTab;
+    avatar = back ? ART.isValid(store.get("btl-avatar", "")) || "" : "";
+    if (!back) photo = null;
     if ((auto || sameTab) && $("joinCode").value && $("joinName").value) connect();
     else ($("joinCode").value ? $("joinName") : $("joinCode")).focus();
   }
@@ -34,7 +38,7 @@ window.Phone = (() => {
     link?.close();
     link = Net.join(code, {
       onOpen(c) {
-        conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
+        conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer); lostAt = 0;
         try { sessionStorage.setItem("btl-joined", code); } catch {}
         c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined, ready: lookDone() });
         c.onData(onState);
@@ -54,8 +58,12 @@ window.Phone = (() => {
       },
     });
   }
+  // The TV went away (its app closed, or the Wi-Fi dropped): keep trying by ourselves. The TV keeps its code, so when it's back
+  // everyone is back in, with their look. After a while, say what to do.
+  let lostAt = 0;
   function lost() {
-    $("pConn").textContent = "Lost connection. Reconnecting…";
+    lostAt = lostAt || Date.now();
+    $("pConn").textContent = Date.now() - lostAt > 20000 ? "Can't reach the TV. Open the game on the TV again and this phone rejoins by itself." : "Lost the TV. Reconnecting…";
     clearTimeout(retry);
     retry = setTimeout(() => { joined = true; connect(); }, 2500);
   }
@@ -76,7 +84,7 @@ window.Phone = (() => {
     const show = s.phase === "lobby" || s.phase === "end";
     $("pLook").hidden = !show;
     if (!show) { stopCam(); return; }
-    if (!lookMode) { lookMode = lookDone() ? "ready" : hasLook() ? "edit" : "chars"; firstRun = lookMode === "chars"; }
+    if (!lookMode) { lookMode = lookDone() ? "ready" : "chars"; firstRun = lookMode === "chars"; } // everyone picks when they join
     const key = [lookMode, s.theme, ART.kids(), prop, photo ? photo.length : 0, avatar, badge, s.you.name, win].join();
     if (key === lookKey) return; lookKey = key;
     const me = { name: s.you.name, avatar, prop, photo, badge, win };
@@ -97,7 +105,7 @@ window.Phone = (() => {
   }
   const setMode = m => {
     lookMode = m; lookKey = ""; if (m === "edit" || m === "ready") firstRun = false; if (m !== "cam") stopCam(); lookPanel(state);
-    if (state.phase === "lobby") $("pStatus").textContent = m === "ready" ? "You're in! Waiting for the game to start." : "";
+    if (state.phase === "lobby") $("pStatus").textContent = endedEarly ? "The host ended that game. You're still in for the next one." : m === "ready" ? "You're in! Waiting for the game to start." : "";
   };
   function sendLook() { conn?.send({ t: "look", photo: photo || null, prop, badge, win }); }
   $("lookWin").addEventListener("click", () => { const m = lookMode === "ready" ? "ready" : "edit"; toSongs(m, m); });
@@ -136,6 +144,9 @@ window.Phone = (() => {
     if (s.t !== "state") return;
     const prev = state;
     state = s;
+    // the host left the game part-way (Exit on the TV): everyone is back in the lobby, still in for the next game
+    if (s.phase === "lobby" && prev.phase && !["lobby", "end"].includes(prev.phase)) endedEarly = true;
+    if (s.phase !== "lobby") endedEarly = false;
     if (s.theme) document.body.dataset.theme = s.theme;
     // a Kids game shows kid portraits (hosts before v52 only say so during a game: their kids' themes tell the lobby)
     ART.setKids(s.kids ?? ["kids", "kidspop", "cartoons"].includes(s.theme));
@@ -199,7 +210,7 @@ window.Phone = (() => {
     if (!bets) pb.dataset.key = "";
     lookPanel(s);
     switch (s.phase) {
-      case "lobby": status.textContent = lookMode === "ready" ? "You're in! Waiting for the game to start." : ""; break; // only once they've made their look
+      case "lobby": status.textContent = endedEarly ? "The host ended that game. You're still in for the next one." : lookMode === "ready" ? "You're in! Waiting for the game to start." : ""; break; // only once they've made their look
       case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
       case "live":
         if (s.locked) { status.innerHTML = "Locked in ✓<br><small>Waiting for the line…</small>"; status.classList.add("x"); if (!prev.locked) navigator.vibrate?.(40); }

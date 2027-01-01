@@ -1110,3 +1110,23 @@ body:has(#bonus[data-phase=bonus]:not([hidden])) #miniScores{display:none}
   #end .final:has(li:nth-child(5)) .lk-thumb.av{width:clamp(22px,3.2vh,32px)}
   #end .btn.big{padding:clamp(8px,1.4vh,16px) 28px;font-size:clamp(18px,3vh,26px)}
 }
+/* Upright phones: the game screen is exactly the size of what Safari shows (its bars included) and never scrolls or moves
+   (the owner: "they shouldn't have to scroll… no phone movement at all"). Nothing is dropped: the words and buttons keep their
+   place, and the player's character takes the room that's left, shrinking to fit (and stepping aside if there's none). */
+@media (orientation:portrait){
+  html:has(#pgame.active),body:has(#pgame.active){height:100%;overflow:hidden;overscroll-behavior:none}
+  #pgame.active{height:100vh;height:100dvh;min-height:0;overflow:hidden;gap:0;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  #pgame .phone-main{min-height:0;gap:clamp(8px,1.8vh,16px)}
+  #pgame .pfig,#pgame:has(#pChoices:not([hidden])) .pfig{flex:1 1 0;min-height:0;width:100%;container-type:size;display:flex;align-items:center;justify-content:center}
+  #pgame .pfig .lk,#pgame:has(#pChoices:not([hidden])) .pfig .lk{--s:max(0px,min(170px,42vw,calc((100cqh - 14px) / 1.2)));width:var(--s);max-height:none}
+  @container (max-height:84px){ #pgame .pfig > *{display:none} }
+  #pgame .phone-choices{gap:clamp(7px,1.3vh,12px);margin:0}
+  #pgame .phone-choices .ch{min-height:clamp(46px,8.2vh,68px);font-size:clamp(18px,3.1vh,22px);padding-block:6px}
+  #pgame .pstatus{font-size:clamp(18px,3.3vh,28px)}
+  #pgame .p-bets{margin:0}
+  #pgame .p-bets .btn{min-height:clamp(50px,8.6vh,68px)}
+  #pgame #pConn:empty{display:none}
+  /* your look, in the lobby: the card gives way on short screens (an SE in Safari), so the links below it stay on screen */
+  .look-preview .lk{--s:min(40vw,160px,23vh)}
+  .p-look[data-mode="ready"] .look-preview .lk{--s:min(36vw,150px,21vh)}
+}

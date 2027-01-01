@@ -134,6 +134,15 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   async function playRound(label) {
     await tv.waitForSelector('#ready:not([hidden])', { timeout: 20000 });
     const song = await tv.evaluate(() => TV.song), vid = await tv.evaluate(() => TV.round?.videoId);
+    // TV & movies and the cartoon songs: the round card names the show or film (the cover too, where its album shows it)
+    if (['screen', 'cartoons', 'toons'].includes(CAT)) {
+      const card = el => tv.evaluate(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), img = e.querySelector('img');
+        return { shown: !e.hidden && r.width > 0, text: e.textContent, img: !!img, right: r.right, bottom: r.bottom, w: innerWidth, h: innerHeight }; }, el);
+      const want = await tv.evaluate(t => window.FILM_FROM[t.toLowerCase().replace(/[^a-z0-9]/g, '')] || null, song.title);
+      const c = await card('readyFilm'), kindRe = CAT === 'screen' ? /From the (movie|TV show)/ : /From the (cartoon|TV show)/;
+      const fine = !want ? CAT === 'screen' && !c.shown : c.shown && kindRe.test(c.text) && c.text.includes(want.from) && c.img === !!want.art && c.right <= c.w && c.bottom <= c.h;
+      if (n === 1 || !fine) ok(fine, `${label}: the round card shows the show: "${c.text}"${want?.art ? ' with its cover' : ''}${c.img ? '' : ' (words only)'}`);
+    }
     await tv.evaluate(() => window.__setRate(1));
     await tv.click('#playBtn', { timeout: 20000 });
     let m = null, asked = false;
@@ -143,6 +152,10 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     // the phones name what's playing, as the TV does (and not before the song starts)
     const now = await phones[0].waitForFunction(t => { const e = document.getElementById('pNow'); return !e.hidden && document.getElementById('pNowTitle').textContent === t && e.textContent; }, song.title, { timeout: 4000 }).then(h => h.jsonValue()).catch(() => '');
     if (n === 1) ok(!!now, `${label}: the phones show what's playing ("${now}")`); else if (!now) ok(false, `${label}: the phones should show "${song.title}" while it plays`);
+    if (['screen', 'cartoons', 'toons'].includes(CAT)) {
+      const live = await tv.evaluate(() => { const e = document.getElementById('liveFilm'); return !e.hidden && e.getBoundingClientRect().width > 0 ? e.textContent : ''; });
+      if (n === 1 || !live) ok(!!live, `${label}: the show's card stays above the question while the song plays ("${live}")`);
+    }
     return { song, vid };
   }
   let last = null, lastTitle = null, n = 0;

@@ -138,7 +138,7 @@ async function playBonus(tv, phones, shot) {
   const names = process.env.MANY ? ['Josh', 'Sam', 'Tiffany', 'Corey', 'Dana', 'Marcus', 'Jennifer'] : process.env.ONE ? ['Lily'] : ['Josh', 'Sam'];
   const phones = [];
   for (const name of names) {
-    const ph = await ctx.newPage(); await ph.setViewportSize(process.env.PHONELAND ? { width: 852, height: 393 } : { width: 390, height: 844 }); await mocks(ph);
+    const ph = await ctx.newPage(); await ph.setViewportSize(process.env.PHONEWH ? { width: +process.env.PHONEWH.split('x')[0], height: +process.env.PHONEWH.split('x')[1] } : process.env.PHONELAND ? { width: 852, height: 393 } : { width: 390, height: 844 }); await mocks(ph);
     await ph.addInitScript(() => ['btl-name', 'btl-cid', 'btl-lastcode'].forEach(k => localStorage.removeItem(k)));
     await ph.goto('http://localhost:' + (process.env.PORT || 8766) + '/?join=' + code + '&local=1');
     await ph.fill('#joinName', name); await ph.click('#joinForm .btn.big');
