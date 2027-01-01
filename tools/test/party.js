@@ -5,7 +5,7 @@
 //   right place; the reveal names the answer and marks right and wrong on the TV and the phones; the lightning round →
 //   the end: the winner's own victory song plays (not the last round's song) → Play again: the first song starts →
 //   Back to lobby: everyone is still there. No page errors anywhere.
-// KIDS=1 for a Kids game (with CAT=kidspop for its clean pop hits); CAT=main|club|eighties|rock|screen|country|hiphop|punk|onehit|xmas for a grown-ups category; TYPE=1 for typed answers;
+// KIDS=1 for a Kids game (with CAT=kidspop for its clean pop hits, CAT=cartoons for cartoon theme songs); CAT=main|club|eighties|rock|screen|country|hiphop|punk|onehit|toons|xmas for a grown-ups category; TYPE=1 for typed answers;
 // ROUNDS=5|10; UP=1 for an upright TV phone; NOINTRO=1 to start without the opening.
 process.env.FAKEMK = process.env.FAKEMK || 'fakemk-ios.js';
 const KIDS = !!process.env.KIDS, CAT = process.env.CAT || 'main', TYPE = !!process.env.TYPE && !KIDS, ROUNDS = process.env.ROUNDS || '5';
@@ -140,6 +140,9 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     for (let i = 0; i < 80; i++) { m = await mk(); if (m.tap && !asked) { asked = true; await tv.waitForTimeout(300); await tv.click('#tapStart'); } if (m.playing && m.song === vid) break; await tv.waitForTimeout(250); }
     const fromStart = m.playing && m.start != null && Math.abs(m.at - m.start) < 4;
     ok(m.playing && m.song === vid && fromStart, `${label}: "${song.title}" plays (${m.song === vid ? 'the right song' : 'WRONG SONG ' + m.song}, at ${m.at?.toFixed(1)} s from ${m.start}${asked ? ', after a tap prompt' : ''})`);
+    // the phones name what's playing, as the TV does (and not before the song starts)
+    const now = await phones[0].waitForFunction(t => { const e = document.getElementById('pNow'); return !e.hidden && document.getElementById('pNowTitle').textContent === t && e.textContent; }, song.title, { timeout: 4000 }).then(h => h.jsonValue()).catch(() => '');
+    if (n === 1) ok(!!now, `${label}: the phones show what's playing ("${now}")`); else if (!now) ok(false, `${label}: the phones should show "${song.title}" while it plays`);
     return { song, vid };
   }
   let last = null, lastTitle = null, n = 0;

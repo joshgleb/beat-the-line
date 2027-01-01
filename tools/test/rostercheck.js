@@ -7,7 +7,7 @@
   const tv = await ctx.newPage(); await tv.setViewportSize({ width: 852, height: 393 }); await mocks(tv); watch(tv, 'tv');
   await tv.goto(`${base}${ROOT}?local=1`); await NOTCH(tv);
   const assets = await tv.evaluate(async () => {
-    const A = window.BTL_ART, urls = [...A.categories.flatMap(c => [c.bg, c.bgUp]), ...Object.values(A.moments).flatMap(m => [m.bg, m.bgUp]), ...A.characters.map(c => (window.BTL_ROOT || '') + c.portrait)];
+    const A = window.BTL_ART, urls = [...A.categories.flatMap(c => [c.bg, c.bgUp]), ...Object.values(A.moments).flatMap(m => [m.bg, m.bgUp]), ...A.characters.flatMap(c => [c.portrait, c.kidPortrait].map(u => (window.BTL_ROOT || '') + u))];
     const res = await Promise.all(urls.map(u => fetch(u).then(r => r.ok && r.headers.get('content-type'))));
     return { n: urls.length, ok: res.filter(x => x && x.includes('webp')).length, chars: A.characters.map(c => c.label).join(', '), variants: JSON.stringify(A.characters).includes('portraits') };
   });
@@ -46,17 +46,21 @@
   s = await panel(p1); console.log('picked a song ->', s.mode, '|', s.title, '| card:', await p1.evaluate(() => document.querySelector('#lookPreview img')?.getAttribute('src')), '|', await p1.textContent('#lookWin'));
   await p1.screenshot({ path: out + `vis/rc-${process.env.TAG || 'x'}-edit.png` }); console.log('  layout', (await p1.evaluate(CHECK)).join(' | ') || 'OK');
   await p1.click('#lookDone'); await p1.waitForSelector('#pLook[data-mode="ready"]');
-  // 2. categories: Sam's portrait never changes, the background does
+  // 2. categories: Sam stays Country Queen (her kid version in Kids games), the background changes
   const samImg = () => tv.evaluate(() => [...document.querySelectorAll('#lobbyPlayers li')].find(li => li.textContent.includes('Sam'))?.querySelector('img')?.getAttribute('src'));
   const bg = () => tv.evaluate(() => (document.querySelector('#atmo .art-l.on')?.style.backgroundImage || '').split('/').pop().replace(/["')]/g, ''));
   const seen = new Set(), bgs = [];
-  for (const [mode, cat] of [['adults', 'club'], ['adults', 'eighties'], ['adults', 'rock'], ['adults', 'screen'], ['adults', 'country'], ['adults', 'hiphop'], ['adults', 'punk'], ['adults', 'onehit'], ['adults', 'xmas'], ['kids', 'main'], ['kids', 'kidspop'], ['adults', 'main']]) {
+  for (const [mode, cat] of [['adults', 'club'], ['adults', 'eighties'], ['adults', 'rock'], ['adults', 'screen'], ['adults', 'country'], ['adults', 'hiphop'], ['adults', 'punk'], ['adults', 'onehit'], ['adults', 'xmas'], ['kids', 'main'], ['kids', 'kidspop'], ['kids', 'cartoons'], ['adults', 'toons'], ['adults', 'main']]) {
     const side = await tv.isVisible('#setBtn'); if (side) await tv.click('#setBtn');
     await tv.selectOption('#mode', mode); await tv.selectOption('#cat', cat); if (side) await tv.click('#setDone');
     await tv.waitForTimeout(1200); seen.add(await samImg()); bgs.push(await bg());
     seen.add(await p1.evaluate(() => document.querySelector('#lookPreview img')?.getAttribute('src')));
   }
   console.log('category switching: portraits seen:', [...seen].join(', '), '| backgrounds:', bgs.join(' '));
+  // the same character throughout: the grown-up portrait, and in a Kids game the kid version
+  const pics = [...seen].map(u => String(u).replace(/^.*art\//, 'art/')).sort().join();
+  if (pics !== 'art/c/country-queen.webp,art/ck/country-queen.webp') errs.push('switching categories should keep Sam as Country Queen (kid version in Kids games), saw: ' + pics);
+  if (new Set(bgs).size !== bgs.length) errs.push('every category should have its own background, saw: ' + bgs.join(' '));
   // 3. old-game players
   const p2 = await phone('Pat', { 'btl-avatar': 'popstar', 'btl-name': 'Pat' }); s = await panel(p2); console.log('had popstar (live game):', s.mode, s.title, '| highlighted:', s.picked, '| opened on page', s.page, '| back:', s.back);
   const p3 = await phone('Neo', { 'btl-avatar': 'neonkid' }); s = await panel(p3); console.log('had Neon Jacket Kid:', s.mode, '| highlighted:', s.picked);

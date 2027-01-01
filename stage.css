@@ -77,6 +77,11 @@ body[data-theme=onehit]{--bg:#0b0609;--accent:#ffd166;--second:#7ee0d6;--glow:#4
   --atmo-base:radial-gradient(ellipse at 50% 110%,#ffd16633,transparent 58%),radial-gradient(ellipse at 10% 10%,#401f1399,transparent 55%),linear-gradient(170deg,#140b0d,#0a0507);
   --motif:repeating-radial-gradient(circle at 50% 120%,transparent 0 18px,#ffd1660c 18px 20px);
   --motif-mask:linear-gradient(180deg,transparent 40%,#000 100%)}
+/* cartoon classics: a late-80s den at night, a glowing CRT in turquoise and magenta, VHS-orange, scan lines. */
+body[data-theme=toons]{--bg:#0f0812;--accent:#3fe0d0;--second:#ff4fa3;--glow:#3b1450;--hot:#ffa53c;
+  --atmo-base:radial-gradient(ellipse at 50% 45%,#3fe0d02e,transparent 50%),radial-gradient(ellipse at 90% 100%,#ff4fa355,transparent 52%),radial-gradient(ellipse at 5% 0,#3b1450cc,transparent 55%),linear-gradient(170deg,#1a0c1f,#0a050c);
+  --motif:repeating-linear-gradient(180deg,transparent 0 3px,#ffffff0a 3px 4px);
+  --motif-mask:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 70%)}
 /* Christmas: warm string lights over pine green and berry red. */
 body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d604b;--hot:#ff8e8e;
   --atmo-base:radial-gradient(ellipse at 15% 0,#0d604bcc,transparent 55%),radial-gradient(ellipse at 95% 100%,#c6405355,transparent 50%),linear-gradient(150deg,#0d1f18,#08120e);
@@ -88,6 +93,10 @@ body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d6
 body[data-theme=kidspop]{--bg:#14062a;--accent:#ffb3e6;--second:#8fe3ff;--glow:#591f65;--hot:#ffd36b;
   --atmo-base:radial-gradient(ellipse at 20% 0,#591f65cc,transparent 58%),radial-gradient(ellipse at 90% 100%,#a1769b55,transparent 50%),linear-gradient(150deg,#240736,#0d011a);
   --motif:radial-gradient(circle at 8% 20%,#ffb3e69c 0 3.5%,transparent 3.8%),radial-gradient(circle at 92% 16%,#8fe3ff9c 0 5%,transparent 5.3%),radial-gradient(circle at 90% 84%,#ffd36b9c 0 4.5%,transparent 4.8%)}
+/* cartoon theme songs (kids): Saturday-morning primaries, red, yellow, sky blue and lime bubbles on deep blue. */
+body[data-theme=cartoons]{--bg:#0d1442;--accent:#ffd23f;--second:#5ad1ff;--glow:#2b3bb0;--hot:#ff5a5a;
+  --atmo-base:radial-gradient(ellipse at 20% 0,#2b3bb0cc,transparent 58%),radial-gradient(ellipse at 90% 100%,#ff5a5a44,transparent 50%),linear-gradient(150deg,#16207a,#0b1036);
+  --motif:radial-gradient(circle at 7% 18%,#ff5a5a9c 0 3.5%,transparent 3.8%),radial-gradient(circle at 93% 14%,#ffd23f9c 0 5%,transparent 5.3%),radial-gradient(circle at 91% 86%,#5ad1ff9c 0 4.5%,transparent 4.8%),radial-gradient(circle at 6% 88%,#8ee35a9c 0 3%,transparent 3.3%)}
 /* kids: bright rounded shapes. */
 body[data-theme=kids]{--bg:#101237;--accent:#ffd283;--second:#92eaff;--glow:#3c3d9f;--hot:#ff9ab8;
   --atmo-base:radial-gradient(ellipse at 20% 0,#3c3d9fcc,transparent 58%),radial-gradient(ellipse at 90% 100%,#2a7fb455,transparent 50%),linear-gradient(150deg,#16195a,#0f1133);
@@ -413,6 +422,14 @@ body:has(#end.build.active:not(.won)) #nowPlaying{visibility:hidden} /* "Josh's 
 .pscore{font-family:"BTL Display",sans-serif;color:var(--ink);background:#ffffff0d;border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .phone-top{font-family:"BTL Text",sans-serif}
 #pRound{font:800 12px/1.3 "BTL Text",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--second)}
+/* what's playing (as in the TV's corner): one line, the title first, cut short with … if it's long */
+.p-now{max-width:100%;margin:0;font:600 13px/1.35 "BTL Text",sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-now b{font-weight:800;color:var(--ink)}
+.p-now-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-right:7px;vertical-align:-1px}
+.p-now-eq i{width:3px;height:100%;border-radius:1px;background:var(--accent);transform-origin:50% 100%;animation:pnow 0.9s ease-in-out infinite alternate}
+.p-now-eq i:nth-child(2){animation-delay:-.3s}.p-now-eq i:nth-child(3){animation-delay:-.6s}
+@keyframes pnow{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.p-now-eq i{animation:none;transform:scaleY(.7)}}
 .pq{font:800 clamp(22px,6vw,30px)/1.18 "BTL Text",sans-serif;letter-spacing:-.025em;color:var(--ink)}
 .pstatus{font-family:"BTL Text",sans-serif;font-weight:800}
 .pstatus.x{color:var(--second)}
@@ -434,6 +451,8 @@ body[data-theme=country]{--tc0:#ffb46a;--tc1:#9fd4ff;--tc2:#ff7f6b;--tc3:#f3e2c2
 body[data-theme=hiphop]{--tc0:#ffc15e;--tc1:#ff8fc8;--tc2:#ff8a5c;--tc3:#f5e3c8}
 body[data-theme=punk]{--tc0:#ff5a78;--tc1:#c6ff5a;--tc2:#ffb347;--tc3:#e9e2ff}
 body[data-theme=onehit]{--tc0:#ffd166;--tc1:#7ee0d6;--tc2:#ff8f6b;--tc3:#f3e6d0}
+body[data-theme=toons]{--tc0:#3fe0d0;--tc1:#ff4fa3;--tc2:#ffa53c;--tc3:#f1e4ff}
+body[data-theme=cartoons]{--tc0:#ffd23f;--tc1:#5ad1ff;--tc2:#ff5a5a;--tc3:#8ee35a}
 body[data-theme=kidspop]{--tc0:#ffb3e6;--tc1:#8fe3ff;--tc2:#ffd36b;--tc3:#b5f28a}
 body[data-theme=xmas]{--tc0:#a7ecc0;--tc1:#ffd58a;--tc2:#ff8f8f;--tc3:#eef3ff}
 body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
@@ -651,6 +670,18 @@ body.bonusing #fx::after{content:"";position:absolute;top:6%;left:0;width:30vh;h
   display:grid;place-items:center;background:conic-gradient(var(--volt) calc(var(--p) * 1%),#ffffff1c 0);transition:--p .25s linear;box-shadow:0 0 26px #ffd84a50;
   font:900 calc(var(--r2) * .42)/1 "BTL Display",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.04em;text-align:center;min-width:0}
 #bonusTime.seconds::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3a2a10,#1e160a);z-index:-1}
+/* the lightning round's clock on a phone: the TV's gold ring, small, in the middle of the top bar */
+.phone-top{position:relative}
+.p-clock{--p:100;position:absolute;left:50%;top:50%;translate:-50% -50%;isolation:isolate;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--volt) calc(var(--p) * 1%),#ffffff1c 0);transition:--p 1s linear;box-shadow:0 0 18px #ffd84a50;
+  font:900 21px/1 "BTL Display",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.p-clock::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3a2a10,#1e160a);z-index:-1}
+.p-clock[hidden]{display:none}
+.phone-top:has(.p-clock:not([hidden])) .who{max-width:calc(50% - 34px);min-width:0}
+.phone-top:has(.p-clock:not([hidden])) #pName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.p-clock.hurry{background:conic-gradient(var(--hot) calc(var(--p) * 1%),#ffffff1c 0);box-shadow:0 0 20px color-mix(in srgb,var(--hot) 60%,transparent);animation:pclock 1s ease-out infinite}
+@keyframes pclock{0%{scale:1.12}40%{scale:1}}
+@media (prefers-reduced-motion:reduce){.p-clock.hurry{animation:none}}
 /* the wager: gold chips with point values */
 .tv-bet .btn,.p-bets .btn{font-family:"BTL Display",sans-serif;color:#2a1606;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),#e0a54f);box-shadow:inset 0 1px 0 #fff8,0 6px 18px #ffb34a40}
 .p-bets .btn.ghost{background:#ffffff0d;color:var(--gold-hi);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 70%,transparent);backdrop-filter:none}

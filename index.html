@@ -305,10 +305,12 @@
 <section id="pgame" class="screen phone">
   <div class="phone-top">
     <span class="who"><span id="pAv"></span><span id="pName"></span></span>
+    <span id="pClock" class="p-clock" role="timer" aria-label="Seconds left" hidden></span>
     <span id="pScore" class="pscore">0</span>
   </div>
   <div class="phone-main">
     <p id="pRound" class="muted"></p>
+    <p id="pNow" class="p-now" hidden><span class="p-now-eq" aria-hidden="true"><i></i><i></i><i></i></span><b id="pNowTitle"></b> · <span id="pNowArtist"></span></p>
     <p id="pQuestion" class="pq"></p>
 
     <form id="pAnswer" class="stack p-answer" hidden>

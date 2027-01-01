@@ -73,6 +73,18 @@ window.BTL_ART = {
    "label": "Clean Pop Hits",
    "bg": "art/bg/kidspop.webp",
    "bgUp": "art/bg/kidspop-up.webp"
+  },
+  {
+   "id": "cartoons",
+   "label": "Cartoon Theme Songs",
+   "bg": "art/bg/cartoons.webp",
+   "bgUp": "art/bg/cartoons-up.webp"
+  },
+  {
+   "id": "toons",
+   "label": "Cartoon Classics",
+   "bg": "art/bg/toons.webp",
+   "bgUp": "art/bg/toons-up.webp"
   }
  ],
  "moments": {
@@ -94,73 +106,85 @@ window.BTL_ART = {
    "id": "boy-band-singer",
    "label": "Boy Band Singer",
    "portrait": "art/c/boy-band-singer.webp",
-   "accent": "#365C85"
+   "accent": "#365C85",
+   "kidPortrait": "art/ck/boy-band-singer.webp"
   },
   {
    "id": "party-dancer",
    "label": "Party Dancer",
    "portrait": "art/c/party-dancer.webp",
-   "accent": "#AC3030"
+   "accent": "#AC3030",
+   "kidPortrait": "art/ck/party-dancer.webp"
   },
   {
    "id": "dj",
    "label": "DJ",
    "portrait": "art/c/dj.webp",
-   "accent": "#7434B3"
+   "accent": "#7434B3",
+   "kidPortrait": "art/ck/dj.webp"
   },
   {
    "id": "cowboy",
    "label": "Cowboy",
    "portrait": "art/c/cowboy.webp",
-   "accent": "#A76C40"
+   "accent": "#A76C40",
+   "kidPortrait": "art/ck/cowboy.webp"
   },
   {
    "id": "pop-star",
    "label": "Pop Star",
    "portrait": "art/c/pop-star.webp",
-   "accent": "#D84D98"
+   "accent": "#D84D98",
+   "kidPortrait": "art/ck/pop-star.webp"
   },
   {
    "id": "girl-power",
    "label": "Girl Power",
    "portrait": "art/c/girl-power.webp",
-   "accent": "#267A78"
+   "accent": "#267A78",
+   "kidPortrait": "art/ck/girl-power.webp"
   },
   {
    "id": "grunge-rocker",
    "label": "Grunge Rocker",
    "portrait": "art/c/grunge-rocker.webp",
-   "accent": "#536044"
+   "accent": "#536044",
+   "kidPortrait": "art/ck/grunge-rocker.webp"
   },
   {
    "id": "diva",
    "label": "Diva",
    "portrait": "art/c/diva.webp",
-   "accent": "#C09B51"
+   "accent": "#C09B51",
+   "kidPortrait": "art/ck/diva.webp"
   },
   {
    "id": "hair-metal-rocker",
    "label": "Hair Metal Rocker",
    "portrait": "art/c/hair-metal-rocker.webp",
-   "accent": "#A42C35"
+   "accent": "#A42C35",
+   "kidPortrait": "art/ck/hair-metal-rocker.webp"
   },
   {
    "id": "disco-king",
    "label": "Disco King",
    "portrait": "art/c/disco-king.webp",
-   "accent": "#D99C32"
+   "accent": "#D99C32",
+   "kidPortrait": "art/ck/disco-king.webp"
   },
   {
    "id": "country-queen",
    "label": "Country Queen",
    "portrait": "art/c/country-queen.webp",
-   "accent": "#58AAA6"
+   "accent": "#58AAA6",
+   "kidPortrait": "art/ck/country-queen.webp"
   },
   {
    "id": "punk-rebel",
    "label": "Punk Rebel",
    "portrait": "art/c/punk-rebel.webp",
-   "accent": "#D52B89"
+   "accent": "#D52B89",
+   "kidPortrait": "art/ck/punk-rebel.webp"
   }
  ]
 };
