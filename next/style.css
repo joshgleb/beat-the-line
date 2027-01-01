@@ -603,6 +603,10 @@ body[data-theme=punk]{--bg:#0c0509;--bg2:#1f0a14;--pink:#ff5a78;--teal:#c6ff5a;-
   --pattern:repeating-linear-gradient(-35deg, transparent 0 22px, #ff5a780a 22px 24px)}
 body[data-theme=onehit]{--bg:#0b0609;--bg2:#1f120e;--pink:#ff8f6b;--teal:#7ee0d6;--yellow:#ffd166;--muted:#eadcc4;--card:#1f120ecc;
   --pattern:radial-gradient(circle at 50% 110%, #ffd16612, transparent 55%)}
+body[data-theme=toons]{--bg:#0f0812;--bg2:#24112a;--pink:#ff4fa3;--teal:#3fe0d0;--yellow:#ffa53c;--muted:#eed9e6;--card:#24112acc;
+  --pattern:repeating-linear-gradient(180deg, transparent 0 3px, #ffffff07 3px 4px)}
+body[data-theme=cartoons]{--bg:#0d1442;--bg2:#1b2a7a;--pink:#ff5a5a;--teal:#5ad1ff;--yellow:#ffd23f;--muted:#dfe6ff;--card:#1b2a7acc;
+  --pattern:radial-gradient(circle at 50% 0, #ffd23f18, transparent 55%)}
 body[data-theme=kidspop]{--bg:#14062a;--bg2:#2a0d45;--pink:#ff7fd1;--teal:#8fe3ff;--yellow:#ffd36b;--muted:#ead6f5;--card:#2a0d45cc;
   --pattern:radial-gradient(circle at 50% 0, #ffb3e614, transparent 55%)}
 .btn{box-shadow:0 5px 0 color-mix(in srgb, var(--pink) 60%, #000)}
