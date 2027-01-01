@@ -42,16 +42,25 @@ public enum Lyrics {
         ([song.a] + song.alt).map { Answers.norm($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
     /// Every moment the answer (or another accepted form of it) is sung, whatever the line is about, in song order.
-    public static func moments(_ lines: [LyricLine], _ song: Song) -> [Hit] {
+    /// Without `strict`, the same as the web copy's locateAll (CoreCheck compares them), which also counts a line just
+    /// before the answer's line when the answer is found in the two joined: a "♪" line, or the end of a short line.
+    /// `strict` (for what's already been sung) leaves those out: they aren't earlier times the answer is sung.
+    public static func moments(_ lines: [LyricLine], _ song: Song, strict: Bool = false) -> [Hit] {
         let targets = targets(song)
         var hits: [Hit] = []
         for i in lines.indices {
             let line = Answers.norm(lines[i].text), joined = Answers.norm(lines[i].text + " " + (i + 1 < lines.count ? lines[i + 1].text : ""))
+            let len = line.utf16.count, blank = line.trimmingCharacters(in: .whitespaces).isEmpty
             for tgt in targets {
                 var pos = index(of: " " + tgt + " ", in: line), inLine = true
-                if pos < 0 { pos = index(of: " " + tgt + " ", in: joined); inLine = false; if pos < 0 { continue } }
+                if pos < 0 {
+                    // strict: the joined line counts only when the answer starts in this line and runs on into the next
+                    if strict && blank { continue }
+                    pos = index(of: " " + tgt + " ", in: joined); inLine = false
+                    if pos < 0 || (strict && pos >= len - 1) { continue }
+                }
                 let next = i + 1 < lines.count ? lines[i + 1].t : lines[i].t + 4
-                let dur = min(max(next - lines[i].t, 0.5), 8), len = line.utf16.count
+                let dur = min(max(next - lines[i].t, 0.5), 8)
                 var h: Hit
                 if inLine || pos < len { h = Hit(i: i, at: lines[i].t + dur * (Double(pos) / Double(len))) }
                 else {
@@ -99,7 +108,7 @@ public enum Lyrics {
     /// before it: not sung after the music starts `lead` seconds early (any time it's sung, a chorus repeat too), and
     /// not written in a line the TV shows on the way. Prefer moments well into the song, and vary which one.
     public static func pickHit(_ hits: [Hit], lines: [LyricLine], song: Song, lead: Double, minCountdown: Double, random: (Int) -> Int = { Int.random(in: 0..<$0) }) -> Hit? {
-        let all = moments(lines, song)
+        let all = moments(lines, song, strict: true)
         let ok = hits.filter { h in
             h.at >= minCountdown && !givenAway(h, start: lead > 0 ? max(0, h.at - lead) : 0, lines: lines, song: song, moments: all)
         }

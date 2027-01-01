@@ -121,6 +121,19 @@ do {
     let s2 = song("colour", alt: ["color"])
     let c2 = L([(5, "a"), (40, "what a color"), (50, "b"), (70, "the river turns colour")])
     ok(Lyrics.moments(c2, s2).count == 2 && Lyrics.pickHit(Lyrics.moments(c2, s2).filter { $0.i == 3 }, lines: c2, song: s2, lead: 45, minCountdown: 10) == nil, "\"color\" sung on the way gives away \"colour\"")
+    // a "♪" line, or a short line long before, just ahead of the answer line isn't an earlier time it's sung
+    let rv = song("river")
+    let m1 = L([(0, "♪ ♪ ♪"), (22, "river"), (25, "♪ ♪ ♪")])
+    ok(Lyrics.moments(m1, rv, strict: true).map(\.i) == [1], "a ♪ line before the answer isn't a moment: \(Lyrics.moments(m1, rv, strict: true))")
+    ok([0.0, 30, 45].allSatisfy { Lyrics.pickHit(Lyrics.moments(m1, rv, strict: true), lines: m1, song: rv, lead: $0, minCountdown: 10) != nil }, "so the test game's made-up rounds can be played")
+    let m2 = L([(5, "a b c"), (30, "yeah"), (42, "river runs on")])
+    ok(Lyrics.moments(m2, rv, strict: true).map(\.i) == [2], "nor is the end of a short line long before: \(Lyrics.moments(m2, rv, strict: true))")
+    ok(Lyrics.pickHit(Lyrics.moments(m2, rv, strict: true), lines: m2, song: rv, lead: 30, minCountdown: 10)?.i == 2, "so the answer line is fair")
+    ok(Lyrics.moments(m2, rv).count == 2, "(the web copy's list keeps both; the app matches it)")
+    // an answer running from one line into the next is still found
+    let rw = song("shine on")
+    let m3 = L([(5, "a b c"), (30, "watch it shine"), (34, "on and on")])
+    ok(Lyrics.moments(m3, rw, strict: true).map(\.i) == [1], "an answer across two lines is still found: \(Lyrics.moments(m3, rw, strict: true))")
     // every copy of the answer in a line is hidden
     let lg = song("let it go")
     ok(Lyrics.answerWords(["Let", "it", "go,", "let", "it", "go!"], song: lg) == Set(0...5), "both \"let it go\"s are hidden: \(Lyrics.answerWords(["Let", "it", "go,", "let", "it", "go!"], song: lg))")
