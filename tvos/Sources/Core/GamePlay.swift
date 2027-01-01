@@ -387,8 +387,8 @@ extension Game {
         bonus = Bonus(t: t, choices: shuffle([t.a] + t.c))
         phase = .bet; chatting = false; nowPlaying = nil; songInfo = ""
         sounds.play(.zap); sounds.play(.thunder)
+        bonusClock(Game.betSecs) { [weak self] in self?.askBonus() } // first, so the phones get its clock with the new screen
         broadcast()
-        bonusClock(Game.betSecs) { [weak self] in self?.askBonus() }
         playLightning(t)
     }
     /// Music under the lightning round, from the bet to the result. The next round's song stops it (nextRound).
@@ -452,7 +452,7 @@ extension Game {
                 guard let self else { return }
                 self.bonusLeft = secs - k
                 if self.bonusLeft > 0 && self.bonusLeft <= 5 { self.sounds.play(.bonusTick) }
-                if self.bonusLeft == 0 { done() }
+                if self.bonusLeft == 0 { done() } else { self.broadcast() } // the phones show the same clock
             }
         }
     }
@@ -470,8 +470,8 @@ extension Game {
         guard phase == .bet else { return }
         phase = .trivia
         sounds.play(.ask)
-        broadcast()
         bonusClock(Game.pickSecs) { [weak self] in self?.revealBonus() }
+        broadcast()
     }
     func pickBonus(_ p: Player, _ text: String) {
         guard phase == .trivia, var b = bonus, b.picks[p.id] == nil, b.choices.contains(text) else { return }

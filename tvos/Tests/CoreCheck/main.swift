@@ -217,6 +217,7 @@ do {
             bonuses += 1
             let s = ana.last
             ok(s["round"].int == 0 && s["bonus"]["options"].array?.isEmpty == false && s["bonus"]["bet"].isNull, "\(tag) lightning round: bets offered \(s["bonus"])")
+            ok(s["of"].int == g.bonusTotal && (1...g.bonusTotal).contains(s["left"].int ?? 0), "\(tag) the phones get the TV's bet clock (\(s["left"]) of \(s["of"]))")
             let opts = s["bonus"]["options"].array!.compactMap(\.int)
             g.received(["t": "bet", "amount": .int(opts.last!)], from: ana.link)
             let benOpts = ben.last["bonus"]["options"].array!.compactMap(\.int)
@@ -227,11 +228,13 @@ do {
             guard await waitFor("\(tag) the trivia question", 3, { g.phase == .trivia }) else { return }
             let t = ana.last
             ok(t["bonus"]["choices"].array?.count == 4 && t["question"].string == g.bonus?.t.q, "\(tag) the trivia question and its four choices")
+            ok(t["of"].int == g.bonusTotal && t["left"].int == g.bonusLeft && g.bonusLeft > 0, "\(tag) the phones' clock keeps time with the TV's (\(t["left"]) / \(g.bonusLeft) of \(t["of"]))")
             let right = g.bonus!.t.a, wrong = g.bonus!.choices.first { $0 != right }!
             let anaScore = g.players[0].score, benScore = g.players[1].score, cyScore = g.players[2].score
             g.received(["t": "pick", "text": .string(right)], from: ana.link)
             g.received(["t": "pick", "text": .string(wrong)], from: ben.link)
             guard await waitFor("\(tag) the lightning round's answer", 3, { g.phase == .bonus }) else { return }
+            ok(!ana.last.has("left"), "\(tag) no clock on the phones once the answer is up")
             ok(g.players[0].score == anaScore + opts.last!, "\(tag) Ana wins her bet")
             ok(g.players[1].score == benScore - benOpts[1], "\(tag) Ben's wrong answer loses his bet (kids too): bet \(benOpts[1]), had \(benScore), now \(g.players[1].score)")
             ok(g.players[2].score == cyScore - cyOpts[1], "\(tag) Cy didn't answer: that loses the bet too: bet \(cyOpts[1]), had \(cyScore), now \(g.players[2].score)")

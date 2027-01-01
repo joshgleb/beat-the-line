@@ -348,6 +348,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
                 s["question"] = .string(ph == .bet ? "How much do you bet?" : b.t.q)
                 var o: [String: JV] = ["song": .string("\(b.t.song) · \(b.t.artist)"), "options": .array(betOptions(p).map { .int($0) }), "bet": JV(b.bets[p.id]), "picked": JV(b.picks[p.id])]
                 if ph != .bet { o["choices"] = JV(b.choices) }
+                if ph != .bonus && bonusLeft > 0 { s["left"] = .int(bonusLeft); s["of"] = .int(bonusTotal) } // the TV's clock, on the phones
                 if ph == .bonus {
                     o["answer"] = .string(b.t.a)
                     if let x = b.res[p.id] { o["res"] = ["bet": .int(x.bet), "pick": JV(x.pick), "ok": .bool(x.ok), "pts": .int(x.pts)] }
