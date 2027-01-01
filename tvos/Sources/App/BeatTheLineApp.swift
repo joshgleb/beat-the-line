@@ -103,13 +103,21 @@ struct RootView: View {
                 }
             }
             .transition(.opacity)
-            .disabled(opening.showing)
+            .disabled(opening.showing || (leaving && inGame))
             .environment(\.mainFocus, inGame ? $mainFocus : nil)
             if (game.screen == .round || game.screen == .end) && !opening.showing { // loading has its own Cancel
                 ExitButton { leaving = true }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .padding(.top, 56).padding(.trailing, 90) // in line with "Round 1 of 20", above the scores
                     .transition(.opacity)
+                    .disabled(leaving)
+            }
+            if leaving && inGame {
+                LeaveBox { toStart in
+                    leaving = false
+                    if let toStart { game.exitGame(toStart: toStart) } else { backToMain() }
+                }
+                .transition(.opacity).zIndex(5)
             }
             if opening.showing { IntroView(opening: opening).transition(.opacity).zIndex(10) }
         }
@@ -120,7 +128,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: game.screen)
         .animation(.easeInOut(duration: 0.3), value: game.setup)
         .preferredColorScheme(.dark)
-        .onPlayPauseCommand { if opening.showing { opening.finish() } else { primary() } }
+        .onPlayPauseCommand { if opening.showing { opening.finish() } else if !leaving { primary() } }
         .onExitCommand(perform: exitAction)
         .onChange(of: game.screen) { _, s in if s != .lobby { opening.gameStarted() } }
         .onChange(of: scenePhase) { _, now in
@@ -131,19 +139,20 @@ struct RootView: View {
                 if game.screen == .lobby && game.players.isEmpty { opening.start(game.content) }
             }
         }
-        .confirmationDialog("Leave this game?", isPresented: $leaving, titleVisibility: .visible) {
-            Button("Back to the main screen", role: .destructive) { game.exitGame(toStart: true) }
-            Button("Back to the lobby (same music)") { game.exitGame(toStart: false) }
-            Button("Keep playing", role: .cancel) {}
-        } message: {
-            Text("Everyone's phone goes back to the lobby and stays in for the next game.")
-        }
+        .animation(.easeInOut(duration: 0.2), value: leaving)
+        .onChange(of: game.screen) { _, s in if s == .lobby { leaving = false } }
+        .onChange(of: TestHooks.shared.leaving) { _, v in leaving = v }
+    }
+    /// Keep playing: the box closes and the remote goes back to the screen's main button (or Exit, when a song is playing).
+    func backToMain() {
+        Task { @MainActor in try? await Task.sleep(nanoseconds: 150_000_000); mainFocus = true }
     }
     /// Back on the remote: skips the opening; in a game, asks whether to leave it (as Exit does); in the lobby, a step back (join →
     /// music → who's playing), and from who's playing it leaves the app as usual.
     var exitAction: (() -> Void)? {
         if opening.showing { return { opening.finish() } }
         if game.screen == .lobby { return game.setup == .who ? nil : { game.stepBack() } }
+        if leaving { return { leaving = false; backToMain() } } // Back again closes the box: keep playing
         return { leaving = true }
     }
     var moment: String? {
@@ -284,7 +293,11 @@ struct RootView: View {
             if g.idx == 0 { await wait(0.8); await shot("round-card") }
             await wait(1); g.startRound()
         case (.round, .live?) where g.lyricIndex >= 0 && g.left < 14:
-            if g.idx == 0 { await shot("round-live") }
+            if g.idx == 0 && !taken.contains("round-live") {
+                await shot("round-live")
+                TestHooks.shared.leaving = true; await wait(1.2); await shot("leave-box")
+                TestHooks.shared.leaving = false; await wait(0.6)
+            }
             if g.isDouble { await shot("final-round") }
         case (.round, .reveal?) where g.revealStep == 1 && g.idx == 0: await shot("reveal-answer")
         case (.round, .reveal?) where g.revealStep == 3 && !g.hold:
@@ -304,5 +317,5 @@ struct RootView: View {
     }
 }
 
-/// The simulator test run opens the settings box, and a setting's choices, for its photos (-autohost).
-@MainActor @Observable final class TestHooks { static let shared = TestHooks(); var openSettings = false; var settingRow: Int? = nil }
+/// The simulator test run opens the settings box, a setting's choices and the leave box, for its photos (-autohost).
+@MainActor @Observable final class TestHooks { static let shared = TestHooks(); var openSettings = false; var settingRow: Int? = nil; var leaving = false }

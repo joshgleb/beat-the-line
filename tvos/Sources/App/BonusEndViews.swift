@@ -53,6 +53,7 @@ struct BonusView: View {
             .frame(maxWidth: .infinity)
             .animation(.easeInOut(duration: 0.35), value: game.phase)
             MiniScores().panel()
+                .padding(.top, 66) // below Exit, as in a round
         }
         .padding(.horizontal, 90).padding(.vertical, 60)
     }

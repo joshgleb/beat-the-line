@@ -182,6 +182,41 @@ extension View {
 
 /// Exit, in the top corner of every game screen (the owner's request): asks first, then leaves the game. Back on the
 /// remote asks the same. The phones go back to their lobby and stay joined.
+/// Exit's box: Keep playing first, where the remote starts, so a stray click (or two) never ends the game.
+/// The remote's Back button closes it too. `done(nil)` keeps playing; true goes to the main screen; false to the lobby.
+struct LeaveBox: View {
+    let done: (Bool?) -> Void
+    @Environment(Game.self) var game
+    @FocusState private var focus: Int?
+    var body: some View {
+        let accent = Palette.of(game.theme).accent
+        ZStack {
+            Color.black.opacity(0.62).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Leave this game?").font(.display(52)).foregroundStyle(Color.ink).padding(.leading, 8)
+                Text("Everyone's phone goes back to the lobby and stays in for the next game.")
+                    .font(.text(24, 600)).foregroundStyle(Color.muted).padding(.leading, 8).padding(.bottom, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(["Keep playing", "Back to the lobby (same music)", "Back to the main screen"].enumerated()), id: \.offset) { i, t in
+                    Button { done(i == 0 ? nil : Optional(i == 2)) } label: {
+                        Text(t).font(.text(30, 800)).padding(.horizontal, 32).padding(.vertical, 16)
+                            .frame(width: 680, alignment: .leading)
+                    }
+                    .buttonStyle(StageButton(accent: accent, primary: i == 0))
+                    .focused($focus, equals: i)
+                }
+            }
+            .padding(.horizontal, 44).padding(.vertical, 40)
+            .frame(width: 780)
+            .background(Color(hex: "#1a1726").opacity(0.97), in: RoundedRectangle(cornerRadius: 34))
+            .overlay(RoundedRectangle(cornerRadius: 34).stroke(Color.line, lineWidth: 2))
+            .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
+        }
+        .defaultFocus($focus, 0)
+        .onAppear { Task { @MainActor in try? await Task.sleep(nanoseconds: 100_000_000); focus = 0 } }
+    }
+}
+
 struct ExitButton: View {
     let action: () -> Void
     @Environment(Game.self) var game
