@@ -189,6 +189,7 @@ do {
             ok(s["phase"].string == "live" && s["question"].string == g.current?.song.q && s["locked"].bool == false, "\(tag) phones get the question: \(JSONValue.string(s).prefix(300))")
             let mcGame = mode == "kids" || answer == "mc"
             ok((s["choices"].array != nil) == mcGame, "\(tag) choices only in multiple-choice games")
+            ok(s["np"]["title"].string == g.current?.song.title && s["np"]["artist"].string == g.current?.song.artistName, "\(tag) phones see what's playing, as the TV shows it")
             let song = g.current!.song
             g.received(["t": "answer", "text": .string(song.a)], from: ana.link)
             let wrong = mcGame ? (s["choices"].array!.compactMap(\.string).first { $0 != song.a } ?? "nope") : "definitely not it"
