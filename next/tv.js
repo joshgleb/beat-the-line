@@ -402,13 +402,14 @@ window.TV = (() => {
   const isDouble = () => game.rounds.length > 1 && game.idx === game.rounds.length - 1;
   const WIN = 500, SPEED = 500, WRONG = -250;
 
-  // TV & movie hits and kids' Disney songs: the film or show the song is from, with its soundtrack's cover, up front.
-  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && !["kidspop", "cartoons"].includes(prefs.cat))) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
+  // TV & movie hits, kids' Disney songs and the cartoon theme songs (kids' and grown-ups'): the film or show the song is
+  // from, with its soundtrack's cover, up front.
+  const filmOf = s => s && (["screen", "cartoons", "toons"].includes(prefs.cat) || (prefs.mode === "kids" && prefs.cat !== "kidspop")) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
   function showFilm(el, s, size) {
     const f = filmOf(s);
     el.hidden = !f;
     el.innerHTML = !f ? "" : (f.art ? `<img src="${esc(f.art.replace("{w}", size).replace("{h}", size))}" alt="">` : "") +
-      `<span><small>${f.kind === "tv" ? "From the TV show" : "From the movie"}</small><b>${esc(f.from)}</b></span>`;
+      `<span><small>${f.kind === "tv" ? "From the TV show" : f.kind === "cartoon" ? "From the cartoon" : "From the movie"}</small><b>${esc(f.from)}</b></span>`;
     return !!f;
   }
 
