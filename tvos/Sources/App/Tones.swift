@@ -46,7 +46,7 @@ private final class Mixer: @unchecked Sendable {
     /// sounds made once into a buffer: the thunderclap, the drum roll
     private let clips = AVAudioPlayerNode()
     private let mono: AVAudioFormat
-    private var thunderClip: AVAudioPCMBuffer?, rollClip: AVAudioPCMBuffer?
+    private var thunderClip: AVAudioPCMBuffer?, rollClip: AVAudioPCMBuffer?, swooshClip: AVAudioPCMBuffer?
     /// false in the made-up demo game: no Apple Music (the final round gets the drum roll)
     private let previews: Bool
 
@@ -100,6 +100,9 @@ private final class Mixer: @unchecked Sendable {
         case .thunder:
             if thunderClip == nil { thunderClip = Clips.thunder(mono) }
             playClip(thunderClip)
+        case .swoosh:
+            if swooshClip == nil { swooshClip = Clips.swoosh(mono) }
+            playClip(swooshClip)
         case .finaleLoad: if previews { Task { _ = await FinalCountdown.shared.load() } }
         case .finale(let on):
             if !on { FinalCountdown.shared.stop() }
@@ -152,6 +155,23 @@ enum Clips {
                     s += lp2 * vol * envelope(env, t)
                 }
                 out[i] = Float(max(-1, min(1, s)))
+            }
+        }
+    }
+    /// A swoosh: a band of noise sweeping up to 2.4 kHz as it swells for half a second (the song stops at the peak),
+    /// then back down as it falls away. Apple Music's volume can't be faded from an app, so this covers the cut.
+    static func swoosh(_ f: AVAudioFormat, vol: Double = 0.6) -> AVAudioPCMBuffer? {
+        let rate = f.sampleRate
+        return buffer(f, 1.6) { out, n in
+            var noise = Noise(), low = 0.0, band = 0.0
+            let env: [(Double, Double)] = [(0, 0.01), (0.5, 1), (0.85, 0.35), (1.55, 0.001)]
+            for i in 0..<n {
+                let t = Double(i) / rate
+                let fc = t < 0.5 ? 300 * pow(2400.0 / 300, t / 0.5) : 2400 * pow(500.0 / 2400, min(1, (t - 0.5) / 1.05))
+                let k = 2 * sin(Double.pi * fc / rate), q = 0.8 // a state-variable band-pass
+                let x = noise.next()
+                low += k * band; let high = x - low - q * band; band += k * high
+                out[i] = Float(max(-1, min(1, band * vol * envelope(env, t))))
             }
         }
     }

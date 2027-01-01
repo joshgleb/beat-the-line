@@ -166,6 +166,8 @@ public struct LightningSong: Equatable { public var id: String; public var start
     @ObservationIgnored var victoryId: String? = nil
     @ObservationIgnored public var random: (Int) -> Int = { Int.random(in: 0..<max(1, $0)) }
     @ObservationIgnored public var timeScale = 1.0     // tests run the game's timers faster
+    @ObservationIgnored var leaving = false            // the swoosh is playing out the song before the next round
+    public static let swooshPeak = 0.5                 // when the song stops, once the swoosh has swelled
 
     /// the final round's music has started (once a game)
     @ObservationIgnored var finaleCued = false
@@ -195,7 +197,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
             f()
         }
     }
-    func stopAll() { seq += 1; hold = false; chatting = false }
+    func stopAll() { seq += 1; hold = false; chatting = false; leaving = false }
 
     // ---------- the lobby ----------
     public func hostCode() -> String { store.get("hostcode", "") }
@@ -240,6 +242,18 @@ public struct LightningSong: Equatable { public var id: String; public var start
         p.link?.send(["t": "kicked"])
         if let l = p.link { links[l] = nil }
         players.removeAll { $0.id == id }
+        broadcast()
+    }
+    /// Clear all players (the grown-ups' game is over and the kids are up, say): every phone goes back to the join
+    /// screen, told why, and the board is empty for a new group. Only between games.
+    public func clearPlayers() {
+        guard phase == nil || phase == .end || screen == .lobby else { return }
+        for p in players {
+            p.link?.send(["t": "kicked", "why": "cleared"])
+            if let l = p.link { links[l] = nil }
+        }
+        players.removeAll()
+        setupMsg = ""
         broadcast()
     }
     func playerMessage(_ p: Player, _ m: JV) {

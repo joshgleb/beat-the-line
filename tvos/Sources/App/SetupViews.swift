@@ -34,6 +34,7 @@ struct SetupBar: View {
 struct WhoView: View {
     @Environment(Game.self) var game
     @FocusState private var focus: Bool?
+    @State private var clearing = false
     var body: some View {
         VStack(spacing: 0) {
             SetupBar(step: 1)
@@ -45,10 +46,20 @@ struct WhoView: View {
             }
             .padding(.top, 70)
             Spacer(minLength: 0)
-            Text("Press to choose").font(.text(24, 600)).foregroundStyle(Color.muted)
+            if game.players.isEmpty {
+                Text("Press to choose").font(.text(24, 600)).foregroundStyle(Color.muted)
+            } else { // players from the last game are still in: clear them for a new group (the kids, say)
+                let n = game.players.count
+                HStack(spacing: 28) {
+                    Text(n == 1 ? "1 player is still in from the last game" : "\(n) players are still in from the last game")
+                        .font(.text(24, 600)).foregroundStyle(Color.muted)
+                    ClearPlayersButton { clearing = true }
+                }
+            }
         }
         .padding(.horizontal, 90).padding(.vertical, 20)
         .defaultFocus($focus, game.prefs.mode == "kids")
+        .clearPlayersDialog($clearing, game: game)
     }
     func card(kids: Bool, title: String, sub: String, icon: String) -> some View {
         Button { game.chooseMode(kids: kids) } label: {

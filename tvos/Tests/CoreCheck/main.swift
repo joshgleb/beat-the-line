@@ -141,6 +141,12 @@ do {
     ok(Lyrics.answerWords(["the", "cold", "never", "bothered", "me", "anyway,", "let", "it", "go"], song: lg) == Set(6...8), "only the answer's words are hidden")
 }
 
+/// Next round, waiting out the swoosh when a song is still playing
+@MainActor func moveOn(_ g: Game, _ tag: String) async -> Bool {
+    let from = g.phase
+    g.nextRound()
+    return await waitFor("\(tag) moving on from \(String(describing: from))", 3) { g.phase != from }
+}
 @MainActor func waitFor(_ what: String, _ secs: Double = 10, _ cond: () -> Bool) async -> Bool {
     let end = Date().addingTimeInterval(secs)
     while !cond() { if Date() > end { ok(false, "timed out waiting for: \(what)"); return false }; try? await Task.sleep(nanoseconds: 5_000_000) }
@@ -200,7 +206,13 @@ do {
             ok(a["answer"].string == song.a && a["fastest"].string == "Ana" && a["suspense"].isNull, "\(tag) everyone hears the answer and who was fastest")
             ok(a["you"]["score"].int == g.players[0].score && a["rank"].int == 1, "\(tag) Ana leads")
             r += 1
-            g.nextRound()
+            if r == 1 { // the song is still playing: a swoosh swells and the song stops at its peak, not straight away
+                sounds.played.removeAll()
+                g.nextRound(); g.nextRound() // a second press while it swooshes does nothing
+                ok(sounds.played == [.swoosh] && music.isPlaying && g.phase == .reveal, "\(tag) moving on: a swoosh first, the song still playing (\(sounds.played))")
+            }
+            guard await moveOn(g, tag) else { return }
+            if r == 1 { ok(!music.isPlaying, "\(tag) then the song stops") }
         } else if g.phase == .bet {
             bonuses += 1
             let s = ana.last
@@ -222,8 +234,8 @@ do {
             ok(g.players[0].score == anaScore + opts.last!, "\(tag) Ana wins her bet")
             ok(g.players[1].score == benScore - (mode == "kids" ? 0 : benOpts[1]), "\(tag) Ben loses his (kids lose nothing): bet \(benOpts[1]), had \(benScore), now \(g.players[1].score)")
             ok(ana.last["bonus"]["res"]["ok"].bool == true && ana.last["bonus"]["answer"].string == right, "\(tag) phones hear how they did in the lightning round")
-            g.nextRound()
-        } else if g.phase == .reveal { g.nextRound() }
+            guard await moveOn(g, tag) else { return }
+        } else if g.phase == .reveal { guard await moveOn(g, tag) else { return } }
         else { ok(false, "\(tag) unexpected phase \(String(describing: g.phase))"); return }
     }
     ok(r == rounds, "\(tag) played all \(rounds) rounds (\(r))")
@@ -239,6 +251,15 @@ do {
     ok(ana.last["phase"].string == "lobby" && g.players.count == 3, "\(tag) back to the lobby, everyone still in")
     g.received(["t": "avatar", "avatar": "cowboy"], from: ben.link)
     ok(g.players[1].avatar == "cowboy", "\(tag) a new character between games")
+    // the kids are up: clear the board; every phone goes back to joining, told why
+    g.clearPlayers()
+    ok(g.players.isEmpty && [ana, ben, cy].allSatisfy { $0.got.last?["t"].string == "kicked" && $0.got.last?["why"].string == "cleared" }, "\(tag) clear all players: the board is empty and every phone is told")
+    g.received(["t": "answer", "text": "x"], from: ana.link)
+    ok(g.players.isEmpty, "\(tag) a cleared phone's messages are ignored")
+    let kid = Phone("Kid", "c-kid"); g.connected(kid.link); g.received(["t": "hello", "name": "Kid", "cid": "c-kid", "avatar": "dj", "ready": true], from: kid.link)
+    ok(g.players.map(\.name) == ["Kid"], "\(tag) a new group joins the empty board")
+    let back2 = Phone("Ana", "c-ana"); g.connected(back2.link); g.received(["t": "hello", "name": "Ana", "cid": "c-ana", "avatar": "diva", "ready": true], from: back2.link)
+    ok(g.players.count == 2 && g.players[1].score == 0, "\(tag) a cleared player can join again, starting from 0")
 }
 
 /// The lobby's steps (who's playing, the music, joining) and the songs found while people join: Start game goes

@@ -7,6 +7,7 @@ import SwiftUI
 struct LobbyView: View {
     @Environment(Game.self) var game
     @State private var removing: Player? = nil
+    @State private var clearing = false
     @State private var settingsOpen = false
     @FocusState private var onStart: Bool
     var body: some View {
@@ -37,6 +38,7 @@ struct LobbyView: View {
             Button("Remove from the game", role: .destructive) { if let p = removing { game.kick(p.id) }; removing = nil }
             Button("Cancel", role: .cancel) { removing = nil }
         }
+        .clearPlayersDialog($clearing, game: game)
         .fullScreenCover(isPresented: $settingsOpen) { SettingsBox().presentationBackground(.clear) }
         .onChange(of: TestHooks.shared.openSettings) { _, v in settingsOpen = v }
         .onAppear {
@@ -74,10 +76,13 @@ struct LobbyView: View {
     }
 
     @ViewBuilder func players(_ pal: Palette) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Players").font(.display(48)).foregroundStyle(Color.ink)
-            if !game.players.isEmpty { Text("\(game.players.count)").font(.display(40)).foregroundStyle(pal.accent) }
+        HStack(alignment: .center) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Players").font(.display(48)).foregroundStyle(Color.ink)
+                if !game.players.isEmpty { Text("\(game.players.count)").font(.display(40)).foregroundStyle(pal.accent) }
+            }
             Spacer()
+            if !game.players.isEmpty { ClearPlayersButton { clearing = true } }
         }
         if game.players.isEmpty {
             Text("Waiting for phones to join…").font(.text(30, 700)).foregroundStyle(Color.muted)
@@ -98,6 +103,26 @@ struct LobbyView: View {
 }
 
 extension Color { static func hot(_ theme: String) -> Color { Palette.of(theme).hot } }
+
+/// Clear all players: empties the board for a new group (the grown-ups' game is over and the kids are up) without
+/// closing the app. In the lobby and on Who's playing; asks first.
+struct ClearPlayersButton: View {
+    let action: () -> Void
+    @Environment(Game.self) var game
+    var body: some View {
+        Button(action: action) { Text("Clear all players").font(.text(22, 700)).padding(.horizontal, 26).padding(.vertical, 12) }
+            .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+    }
+}
+extension View {
+    func clearPlayersDialog(_ shown: Binding<Bool>, game: Game) -> some View {
+        let n = game.players.count
+        return confirmationDialog(n == 1 ? "Clear the 1 player?" : "Clear all \(n) players?", isPresented: shown, titleVisibility: .visible) {
+            Button("Clear all players", role: .destructive) { game.clearPlayers() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Their phones go back to the join screen, so a new group can join.") }
+    }
+}
 
 /// Three steps for anyone new to the game.
 struct HowARound: View {

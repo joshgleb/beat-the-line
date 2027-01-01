@@ -309,7 +309,19 @@ extension Game {
         pickFastest(); broadcast()
     }
 
+    /// Next round (or the lightning round, or the winner). A song still playing doesn't just cut off: a swoosh swells
+    /// for half a second, the song stops at its peak, and the swoosh falls away after it (an app can't fade Apple Music).
     public func nextRound() {
+        guard !leaving else { return }
+        if music.isPlaying {
+            leaving = true
+            sounds.play(.swoosh)
+            later(Game.swooshPeak) { [weak self] in self?.moveOn() }
+            return
+        }
+        moveOn()
+    }
+    func moveOn() {
         stopAll(); music.pause(); playing = false
         guard !rounds.isEmpty else { return }
         if phase == .reveal && bonusAt.contains(idx) && !bonusDone.contains(idx) { startBonus(); return }
