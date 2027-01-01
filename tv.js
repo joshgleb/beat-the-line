@@ -904,9 +904,10 @@ window.TV = (() => {
   function bonusClock(secs, done) {
     clearInterval(bonusTimer);
     const end = Date.now() + secs * 1000; let last = -1;
+    game.bonusEnd = end; game.bonusOf = secs; game.bonusFor = game.phase; // the phones show the same clock
     const step = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); }
+      if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); if (left) broadcast(); }
       $("bonusTime").style.setProperty("--p", Math.max(0, (end - Date.now()) / (secs * 1000) * 100).toFixed(1)); // its countdown ring
       if (!left) { clearInterval(bonusTimer); done(); }
     };
@@ -1119,6 +1120,8 @@ window.TV = (() => {
         s.round = 0; s.question = game.phase === "bet" ? "How much do you bet?" : b.t.q;
         s.bonus = { song: `${b.t.song} · ${b.t.artist}`, options: betOptions(p), bet: b.bets.has(p.id) ? b.bets.get(p.id) : null, picked: b.picks.get(p.id) || null };
         if (game.phase !== "bet") s.bonus.choices = b.choices;
+        const left = game.bonusEnd ? Math.ceil((game.bonusEnd - Date.now()) / 1000) : 0;
+        if (game.bonusFor === game.phase && left > 0) { s.left = left; s.of = game.bonusOf; } // the TV's clock, on the phones
         if (game.phase === "bonus") { s.bonus.answer = b.t.a; s.bonus.res = b.res.get(p.id); }
       }
       if (game?.phase === "reveal") {
