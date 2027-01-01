@@ -368,6 +368,12 @@ extension Game {
     public func playAgain() { backToLobby(); startGame() }
     /// New music or settings: back through the steps (who's playing, the music, joining); everyone stays in.
     public func newGame() { backToLobby(); setup = .who }
+    /// Exit (the corner button, or Back on the remote), at any point in a game or while it loads: the music stops and the
+    /// phones go back to their lobby, still joined. To the start (who's playing, then the music), or straight to the lobby.
+    public func exitGame(toStart: Bool) {
+        if screen == .loading { cancelLoading() } else if screen != .lobby { backToLobby() }
+        if toStart { setup = .who }
+    }
 
     // ---------- lightning round: bet on a quick trivia question about a song from the category ----------
     /// two per ten songs: after rounds 4, 8, 12, 16 (never right before the final double-points round's reveal)

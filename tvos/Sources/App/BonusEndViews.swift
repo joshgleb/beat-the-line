@@ -4,6 +4,7 @@ import SwiftUI
 
 struct BonusView: View {
     @Environment(Game.self) var game
+    @Environment(\.mainFocus) var mainFocus
     var body: some View {
         let pal = Palette.of(game.theme)
         HStack(alignment: .top, spacing: 50) {
@@ -58,6 +59,7 @@ struct BonusView: View {
     var skip: some View {
         Button { game.skipWait() } label: { Text("Don't wait").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 14) }
             .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+            .mainFocus(mainFocus) // the remote lands here, not on Exit
     }
 }
 
@@ -173,17 +175,19 @@ struct EndView: View {
                     Button { game.newGame() } label: { Text("New music or settings").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
                         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
                     BigButton(title: "Play again") { game.playAgain() }
+                        .environment(\.mainFocus, nil) // this screen keeps its own focus
                         .focused($playAgain) // the remote starts on Play again, not the button beside it
                 } else {
                     Button { game.skipPodium() } label: { Text("Skip").font(.text(26, 700)).padding(.horizontal, 32).padding(.vertical, 16) }
                         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
+                        .focused($playAgain) // the remote starts on Skip (then Play again), not on Exit
                 }
             }
         }
         .padding(.horizontal, 40).padding(.vertical, 10)
         .animation(.spring(response: 0.55, dampingFraction: 0.7), value: step)
-        .onChange(of: step) { _, s in if s == 3 { DispatchQueue.main.async { playAgain = true } } }
-        .onAppear { if game.podiumStep == 3 { playAgain = true } }
+        .onChange(of: step) { _, _ in DispatchQueue.main.async { playAgain = true } }
+        .onAppear { playAgain = true }
     }
     @ViewBuilder func stand(_ list: [Player], _ k: Int, height: CGFloat, show: Bool) -> some View {
         if k < list.count {

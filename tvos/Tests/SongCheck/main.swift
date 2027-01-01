@@ -35,7 +35,7 @@ var fails = 0
 }
 
 @MainActor func loadGame(mode: String, cat: String, level: Int) async {
-    let g = Game(content: content, music: ClockMusic(), sounds: SilentSounds(), store: MemoryStore(), finder: finder, lyrics: LrclibLyrics())
+    let g = Game(content: content, music: ClockMusic(), sounds: SilentSounds(), store: shared, finder: finder, lyrics: LrclibLyrics())
     g.setPrefs { $0.mode = mode; $0.cat = cat; $0.level = level; $0.rounds = wanted; $0.lead = 45; $0.answer = "type" }
     g.codeReady("TEST")
     for (k, name) in ["Ana", "Ben"].enumerated() {
@@ -57,7 +57,13 @@ var fails = 0
     if !ok { fails += 1 }
     print("\(ok ? "PASS" : "FAIL") \(tag): \(n) of \(wanted) songs ready in \(secs) s \(g.note)")
     for r in g.rounds { print("   \(r.videoId)  line at \(Int(r.at)) s  \(r.song.title) · \(r.song.artistName)") }
+    // the saved song cache grows with every song found, in every category (the Apple TV keeps it between games)
+    let c = (try? JSONSerialization.jsonObject(with: shared.data("cache") ?? Data())) as? [String: Any]
+    let bytes = shared.data("cache")?.count ?? 0, songs = (c?["found"] as? [String: Any])?.count ?? 0
+    print("   saved song cache: \(bytes / 1024) KB for \(songs) songs (\(songs > 0 ? bytes / songs : 0) bytes a song)")
 }
+/// One store for every game, as on the Apple TV (so the cache's size shows how it grows)
+let shared = MemoryStore()
 
 @MainActor func victorySongs() async {
     var found = 0, missing: [String] = []
@@ -97,6 +103,9 @@ let configs: [(String, String, Int)] = [
     ("adults", "main", 1), ("adults", "main", 2), ("adults", "main", 3), ("adults", "main", 4),
     ("adults", "club", 1), ("adults", "eighties", 1), ("adults", "rock", 1), ("adults", "screen", 1), ("adults", "xmas", 1),
     ("kids", "main", 1), ("kids", "xmas", 1),
+    ("adults", "country", 1), ("adults", "hiphop", 1), ("adults", "punk", 1), ("adults", "onehit", 1), ("kids", "kidspop", 1),
+    ("kids", "cartoons", 1), ("kids", "cartoons", 2), ("kids", "cartoons", 3), ("kids", "cartoons", 4),
+    ("adults", "toons", 1), ("adults", "toons", 2), ("adults", "toons", 3), ("adults", "toons", 4),
 ]
 let only = ProcessInfo.processInfo.environment["ONLY"] ?? ""
 for (mode, cat, level) in configs where only.isEmpty || "\(mode)-\(cat)-\(level)".contains(only) {

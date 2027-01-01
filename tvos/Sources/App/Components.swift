@@ -155,12 +155,45 @@ struct BigButton: View {
     var enabled = true
     let action: () -> Void
     @Environment(Game.self) var game
+    @Environment(\.mainFocus) var mainFocus
     var body: some View {
-        Button(action: action) {
+        let b = Button(action: action) {
             Text(title).font(.text(34, 800)).padding(.horizontal, 44).padding(.vertical, 18)
         }
         .buttonStyle(StageButton(accent: Palette.of(game.theme).accent, primary: true))
         .disabled(!enabled)
+        // in a game, the remote lands on the screen's main button (never on Exit in the corner)
+        if let mainFocus { b.focused(mainFocus) } else { b }
+    }
+}
+
+/// The focus of each game screen's main button (Start round, Next round, Don't wait…), set by the game screens' root.
+private struct MainFocusKey: EnvironmentKey { static let defaultValue: FocusState<Bool>.Binding? = nil }
+extension EnvironmentValues {
+    var mainFocus: FocusState<Bool>.Binding? {
+        get { self[MainFocusKey.self] }
+        set { self[MainFocusKey.self] = newValue }
+    }
+}
+extension View {
+    /// A game screen's other main button (Don't wait, Skip): the remote lands on it, as on a BigButton.
+    @ViewBuilder func mainFocus(_ b: FocusState<Bool>.Binding?) -> some View { if let b { focused(b) } else { self } }
+}
+
+/// Exit, in the top corner of every game screen (the owner's request): asks first, then leaves the game. Back on the
+/// remote asks the same. The phones go back to their lobby and stay joined.
+struct ExitButton: View {
+    let action: () -> Void
+    @Environment(Game.self) var game
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "xmark").font(.system(size: 20, weight: .heavy))
+                Text("Exit").font(.text(22, 800))
+            }
+            .padding(.horizontal, 24).padding(.vertical, 10)
+        }
+        .buttonStyle(StageButton(accent: Palette.of(game.theme).accent))
     }
 }
 

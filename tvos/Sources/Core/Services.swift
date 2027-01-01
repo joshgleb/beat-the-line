@@ -61,6 +61,34 @@ public final class DefaultsStore: KeyValueStore {
     public func data(_ key: String) -> Data? { d.data(forKey: key) }
     public func set(_ data: Data?, _ key: String) { d.set(data, forKey: key) }
 }
+
+/// The Apple TV's store. tvOS gives an app only about 500 KB of UserDefaults, and going over it closes the app: the song
+/// cache (about 2 KB a song, with its timed lyrics) passed that after a few 20-round games, and from then on the app
+/// force-closed at every new song found, even after a restart. So the big things live in files in the app's Caches folder
+/// (no such limit; tvOS may clear it when space runs short, and the songs are simply found again), and the settings
+/// (a few small values) stay in UserDefaults. A value too big for UserDefaults goes to a file too, whatever its key.
+public final class DeviceStore: KeyValueStore {
+    public static let fileKeys: Set<String> = ["cache"]
+    static let maxDefaults = 32 * 1024
+    let d: UserDefaults, dir: URL
+    public init(_ d: UserDefaults = .standard, dir: URL? = nil) {
+        self.d = d
+        self.dir = dir ?? (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())).appendingPathComponent("btl-store", isDirectory: true)
+        try? FileManager.default.createDirectory(at: self.dir, withIntermediateDirectories: true)
+        // builds before this kept the song cache in UserDefaults: move it to its file and free UserDefaults
+        for k in d.dictionaryRepresentation().keys where Self.fileKeys.contains(k) || (d.data(forKey: k)?.count ?? 0) > Self.maxDefaults {
+            if let v = d.data(forKey: k), (try? Data(contentsOf: file(k))) == nil { try? v.write(to: file(k), options: .atomic) }
+            d.removeObject(forKey: k)
+        }
+    }
+    func file(_ key: String) -> URL { dir.appendingPathComponent(key.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) + ".json") }
+    public func data(_ key: String) -> Data? { d.data(forKey: key) ?? (try? Data(contentsOf: file(key))) }
+    public func set(_ data: Data?, _ key: String) {
+        if let data, !Self.fileKeys.contains(key), data.count <= Self.maxDefaults { d.set(data, forKey: key); try? FileManager.default.removeItem(at: file(key)); return }
+        d.removeObject(forKey: key)
+        if let data { try? data.write(to: file(key), options: .atomic) } else { try? FileManager.default.removeItem(at: file(key)) }
+    }
+}
 public final class MemoryStore: KeyValueStore {
     var m: [String: Data] = [:]
     public init() {}

@@ -45,7 +45,7 @@ struct BeatTheLineApp: App {
         let demo = args.contains("-demo")
         let music: MusicControl = demo ? ClockMusic() : AppleMusicPlayer()
         let finder = AppleCatalog(storefront: { await AppleAPI.storefront() }, fetch: { try await AppleAPI.fetch($0) })
-        let g = Game(content: content, music: music, sounds: Tones(previews: !demo), store: DefaultsStore(), finder: finder, lyrics: LrclibLyrics())
+        let g = Game(content: content, music: music, sounds: Tones(previews: !demo), store: DeviceStore(), finder: finder, lyrics: LrclibLyrics())
         g.demo = demo
         g.calm = UIAccessibility.isReduceMotionEnabled
         game = g
@@ -81,6 +81,10 @@ struct RootView: View {
     @Environment(\.scenePhase) var scenePhase
     @State private var leaving = false
     @State private var away = false
+    @FocusState private var mainFocus: Bool
+    var inGame: Bool { game.screen != .lobby }
+    /// what's on screen in a game: when it changes, the remote goes back to the screen's main button
+    var stepKey: String { "\(game.screen)|\(String(describing: game.phase))|\(game.revealStep)|\(game.podiumStep)|\(game.cueing)|\(game.inBonus)|\(game.chatting)" }
     var body: some View {
         ZStack {
             Stage(theme: game.theme, moment: moment)
@@ -100,7 +104,18 @@ struct RootView: View {
             }
             .transition(.opacity)
             .disabled(opening.showing)
+            .environment(\.mainFocus, inGame ? $mainFocus : nil)
+            if (game.screen == .round || game.screen == .end) && !opening.showing { // loading has its own Cancel
+                ExitButton { leaving = true }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.top, 56).padding(.trailing, 90) // in line with "Round 1 of 20", above the scores
+                    .transition(.opacity)
+            }
             if opening.showing { IntroView(opening: opening).transition(.opacity).zIndex(10) }
+        }
+        .onChange(of: stepKey) { _, _ in
+            guard inGame, !leaving else { return }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: 150_000_000); mainFocus = true } // once the new screen is in
         }
         .animation(.easeInOut(duration: 0.35), value: game.screen)
         .animation(.easeInOut(duration: 0.3), value: game.setup)
@@ -116,12 +131,15 @@ struct RootView: View {
                 if game.screen == .lobby && game.players.isEmpty { opening.start(game.content) }
             }
         }
-        .confirmationDialog("End this game?", isPresented: $leaving, titleVisibility: .visible) {
-            Button("End the game", role: .destructive) { if game.screen == .loading { game.cancelLoading() } else { game.backToLobby() } }
+        .confirmationDialog("Leave this game?", isPresented: $leaving, titleVisibility: .visible) {
+            Button("Back to the main screen", role: .destructive) { game.exitGame(toStart: true) }
+            Button("Back to the lobby (same music)") { game.exitGame(toStart: false) }
             Button("Keep playing", role: .cancel) {}
+        } message: {
+            Text("Everyone's phone goes back to the lobby and stays in for the next game.")
         }
     }
-    /// Menu on the remote: skips the opening; in a game, asks whether to end it; in the lobby, a step back (join →
+    /// Back on the remote: skips the opening; in a game, asks whether to leave it (as Exit does); in the lobby, a step back (join →
     /// music → who's playing), and from who's playing it leaves the app as usual.
     var exitAction: (() -> Void)? {
         if opening.showing { return { opening.finish() } }

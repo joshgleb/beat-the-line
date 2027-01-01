@@ -85,6 +85,28 @@ do {
     ok(pick(Song(id: "hh-ti", title: "Whatever You Like", artist: "T.I.", q: "", a: "x"), [item("t", "Whatever You Like", "T.I.", 200, explicit: true)]) == "t", "catalog: an artist with only initials (T.I.) is found")
 }
 
+// ---------- 1c. what the Apple TV saves: the song cache never in UserDefaults (tvOS allows an app about 500 KB there,
+// and going over closed the app at every new song found, even after a restart) ----------
+do {
+    let suite = "btl-check-\(Int.random(in: 0..<1_000_000))", d = UserDefaults(suiteName: suite)!
+    let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(suite, isDirectory: true)
+    let big = Data(repeating: 65, count: 600 * 1024), small = Data("{\"level\":3}".utf8)
+    d.set(big, forKey: "cache"); d.set(small, forKey: "prefs") // as a build before this left them
+    let st = DeviceStore(d, dir: dir)
+    ok(d.data(forKey: "cache") == nil && st.data("cache") == big, "store: an old song cache moves out of UserDefaults into its file, all of it")
+    ok(d.data(forKey: "prefs") == small && st.data("prefs") == small, "store: the settings stay in UserDefaults")
+    st.set(Data(repeating: 66, count: 900 * 1024), "cache")
+    ok(d.data(forKey: "cache") == nil && st.data("cache")?.count == 900 * 1024, "store: a bigger song cache goes to its file, never UserDefaults")
+    st.set(Data(repeating: 67, count: 100 * 1024), "something-big")
+    ok(d.data(forKey: "something-big") == nil && st.data("something-big")?.count == 100 * 1024, "store: anything too big for UserDefaults goes to a file")
+    st.set(Data("[1]".utf8), "something-big")
+    ok(d.data(forKey: "something-big") == Data("[1]".utf8) && st.data("something-big") == Data("[1]".utf8), "store: a value that shrinks back goes back to UserDefaults (the file is gone)")
+    st.set(nil, "cache"); ok(st.data("cache") == nil, "store: removing the song cache removes its file")
+    let total = d.dictionaryRepresentation().values.compactMap { $0 as? Data }.reduce(0) { $0 + $1.count }
+    ok(total < 64 * 1024, "store: UserDefaults holds only small things (\(total) bytes)")
+    d.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir)
+}
+
 // ---------- 2. whole games with pretend phones ----------
 struct NoFinder: SongFinder { func find(_ song: Song, durations: [Double]) async throws -> CatalogHit? { nil } }
 struct NoLyrics: LyricsSource { func options(_ song: Song) async throws -> [LyricOption] { [] } }
@@ -305,6 +327,17 @@ do {
     g.playAgain()
     ok(g.screen == .round && g.phase == .ready && g.players.count == 2, "\(tag) Play again goes straight to Round 1, everyone still in")
     ok(first.isDisjoint(with: g.rounds.map(\.song.id)), "\(tag) Play again has new songs")
+    // Exit (the corner button), at any point: the music stops, everyone's phone goes back to the lobby, still joined
+    g.startRound()
+    g.exitGame(toStart: false)
+    ok(g.screen == .lobby && g.setup == .join && g.phase == nil && !g.playing && g.players.count == 2 && ana.last["phase"].string == "lobby", "\(tag) Exit to the lobby mid-game: the phones are back in the lobby, still in")
+    guard await waitFor("\(tag) songs for the game after Exit", 10, { g.prepReady }) else { return }
+    g.startGame()
+    ok(g.screen == .round, "\(tag) a new game after Exit")
+    g.exitGame(toStart: true)
+    ok(g.screen == .lobby && g.setup == .who && g.nowPlaying == nil && g.players.count == 2 && ana.last["phase"].string == "lobby", "\(tag) Exit to the main screen mid-game: who's playing, the phones in the lobby")
+    guard await waitFor("\(tag) songs for the game after that", 10, { g.prepReady }) else { return }
+    g.startGame()
     g.endGame(); g.newGame()
     ok(g.screen == .lobby && g.setup == .who && g.players.count == 2 && ana.last["phase"].string == "lobby", "\(tag) New music or settings: back to who's playing, everyone still in")
     g.chooseMode(kids: true); ok(g.prefs.cat == "main", "\(tag) kids start on Disney & pop (\(g.prefs.cat))")
