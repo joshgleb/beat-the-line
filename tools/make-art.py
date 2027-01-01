@@ -36,6 +36,14 @@ for c in roster["categories"]:
     cats.append({"id": c["id"], "label": c["label"],
                  "bg": save(c["background"]["landscape"], f"bg/{c['id']}.webp", WIDE, 84),
                  "bgUp": save(c["background"]["portrait"], f"bg/{c['id']}-up.webp", TALL, 84)})
+# Categories added after the masters were delivered (their backgrounds went straight into art/bg): keep them.
+try:
+    prev = json.loads(open(os.path.join(out, "roster.js")).read().split("window.BTL_ART = ", 1)[1].rstrip().rstrip(";"))
+    for c in prev["categories"]:
+        if c["id"] not in {x["id"] for x in cats} and all(os.path.exists(os.path.join(out, "..", c[k])) for k in ("bg", "bgUp")):
+            cats.append(c)
+except (OSError, IndexError, ValueError):
+    pass
 moments = {}
 for m, f in [("lightning", "lightning"), ("final", "final-round"), ("winner", "winner")]:
     moments[m] = {"bg": save(f"moments/{f}.jpg", f"bg/{m}.webp", WIDE, 84), "bgUp": save(f"moments/{f}-upright.jpg", f"bg/{m}-up.webp", TALL, 84)}

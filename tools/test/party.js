@@ -5,11 +5,11 @@
 //   right place; the reveal names the answer and marks right and wrong on the TV and the phones; the lightning round →
 //   the end: the winner's own victory song plays (not the last round's song) → Play again: the first song starts →
 //   Back to lobby: everyone is still there. No page errors anywhere.
-// KIDS=1 for a Kids game; CAT=main|club|eighties|rock|screen|country|xmas for a grown-ups category; TYPE=1 for typed answers;
+// KIDS=1 for a Kids game (with CAT=kidspop for its clean pop hits); CAT=main|club|eighties|rock|screen|country|hiphop|punk|onehit|xmas for a grown-ups category; TYPE=1 for typed answers;
 // ROUNDS=5|10; UP=1 for an upright TV phone; NOINTRO=1 to start without the opening.
 process.env.FAKEMK = process.env.FAKEMK || 'fakemk-ios.js';
 const KIDS = !!process.env.KIDS, CAT = process.env.CAT || 'main', TYPE = !!process.env.TYPE && !KIDS, ROUNDS = process.env.ROUNDS || '5';
-const TAG = process.env.TAG || (KIDS ? 'kids' : CAT + (TYPE ? '-typed' : ''));
+const TAG = process.env.TAG || (KIDS ? 'kids' + (process.env.CAT ? '-' + CAT : '') : CAT + (TYPE ? '-typed' : ''));
 let bad = 0; const errs = [];
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) bad++; return c; };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -98,13 +98,14 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
   const sideways = await tv.isVisible('#setBtn'); if (sideways) await tv.click('#setBtn');
   await tv.selectOption('#roundCount', ROUNDS); await tv.selectOption('#lead', '30');
   if (!KIDS) { await tv.selectOption('#cat', CAT); await tv.selectOption('#answerMode', TYPE ? 'type' : 'mc'); }
+  else if (process.env.CAT) await tv.selectOption('#cat', CAT);
   if (sideways) await tv.click('#setDone');
   const s0 = await tv.evaluate(() => window.BTL_INTRO_STATE?.() || {});
   await tv.click('#startGame'); await tv.waitForSelector('#round.active', { timeout: 90000 });
   const s1 = await tv.evaluate(() => window.BTL_INTRO_STATE?.() || {});
   if (!process.env.NOINTRO) ok(s0.playing && !s1.playing, "the opening's music played in the lobby and stopped when the game began");
   const total = await tv.evaluate(() => +document.getElementById('roundNo').textContent.match(/of (\d+)/)?.[1] || 0);
-  console.log(`     game: ${KIDS ? 'Kids' : CAT}${TYPE ? ', typed answers' : ''}, ${total} rounds`);
+  console.log(`     game: ${KIDS ? 'Kids' + (process.env.CAT ? ' ' + CAT : '') : CAT}${TYPE ? ', typed answers' : ''}, ${total} rounds`);
 
   const answer = (ph, text, right) => answer1(ph, text, right).catch(e => ok(false, `${names[phones.indexOf(ph)]} couldn't answer: ${e.message.split('\n')[0]} `));
   const answer1 = async (ph, text, right) => {
