@@ -70,6 +70,7 @@ func say(_ s: String) { print(String(format: "%6.1fs", Date().timeIntervalSince(
             _ = await waitFor(30) { !g.hold }
             await pause(3) // phones read their results
             g.nextRound()
+            _ = await waitFor(5) { g.phase != .reveal } // the song swooshes out first (half a second)
         case .bet?:
             say("lightning round: bets")
             _ = await waitFor(30) { g.phase != .bet }
@@ -81,6 +82,7 @@ func say(_ s: String) { print(String(format: "%6.1fs", Date().timeIntervalSince(
         case .bonus?:
             await pause(3)
             g.nextRound()
+            _ = await waitFor(5) { g.phase != .bonus } // the lightning song swooshes out first; don't press again
         default:
             await pause(0.1)
         }

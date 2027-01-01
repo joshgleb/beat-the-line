@@ -222,6 +222,9 @@ struct RootView: View {
         }
     }
     func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+    /// On to the next round, then wait for it: a playing song swooshes out first (half a second), and a second
+    /// press meanwhile would land on the next round's start and skip it.
+    func moveOn() async { let was = game.phase; game.nextRound(); for _ in 0..<40 where game.phase == was { await wait(0.1) } }
     func step() async {
         busy = true
         defer { busy = false }
@@ -269,10 +272,10 @@ struct RootView: View {
         case (.round, .reveal?) where g.revealStep == 3 && !g.hold:
             await wait(1.2)
             await shot(g.idx == 0 ? "reveal" : "reveal-\(g.idx + 1)")
-            await wait(2); g.nextRound()
+            await wait(2); await moveOn()
         case (.round, .bet?): await wait(2); await shot("lightning-bet")
         case (.round, .trivia?): await wait(2); await shot("lightning-question")
-        case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); g.nextRound()
+        case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); await moveOn()
         case (.end, _) where g.podiumStep == 3 && !g.hold:
             await wait(2); await shot("podium")
             // New music or settings: back to Who's playing, where the last game's players can be cleared
