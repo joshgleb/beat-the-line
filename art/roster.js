@@ -49,6 +49,30 @@ window.BTL_ART = {
    "label": "Kids",
    "bg": "art/bg/kids.webp",
    "bgUp": "art/bg/kids-up.webp"
+  },
+  {
+   "id": "hiphop",
+   "label": "Hip-Hop & R&B",
+   "bg": "art/bg/hiphop.webp",
+   "bgUp": "art/bg/hiphop-up.webp"
+  },
+  {
+   "id": "punk",
+   "label": "Pop-Punk & Alt Rock",
+   "bg": "art/bg/punk.webp",
+   "bgUp": "art/bg/punk-up.webp"
+  },
+  {
+   "id": "onehit",
+   "label": "One-Hit Wonders",
+   "bg": "art/bg/onehit.webp",
+   "bgUp": "art/bg/onehit-up.webp"
+  },
+  {
+   "id": "kidspop",
+   "label": "Clean Pop Hits",
+   "bg": "art/bg/kidspop.webp",
+   "bgUp": "art/bg/kidspop-up.webp"
   }
  ],
  "moments": {

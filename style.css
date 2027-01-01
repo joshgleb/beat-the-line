@@ -597,6 +597,14 @@ body[data-theme=screen]{--bg:#0d0b16;--bg2:#1c1830;--pink:#ff5a5a;--teal:#8fd3ff
   --pattern:radial-gradient(circle at 50% 0, #ffd23f14, transparent 55%)}
 body[data-theme=country]{--bg:#160d09;--bg2:#2a190f;--pink:#ff8a3d;--teal:#9fd4ff;--yellow:#ffc24d;--muted:#ead3b8;--card:#2a190fcc;
   --pattern:repeating-linear-gradient(180deg, transparent 0 34px, #ffffff06 34px 36px)}
+body[data-theme=hiphop]{--bg:#12060a;--bg2:#26080b;--pink:#ff8fc8;--teal:#ffc15e;--yellow:#ffc15e;--muted:#f0d6c8;--card:#26080bcc;
+  --pattern:repeating-linear-gradient(90deg, transparent 0 46px, #ffc15e08 46px 48px)}
+body[data-theme=punk]{--bg:#0c0509;--bg2:#1f0a14;--pink:#ff5a78;--teal:#c6ff5a;--yellow:#ffb347;--muted:#e6cfd8;--card:#1f0a14cc;
+  --pattern:repeating-linear-gradient(-35deg, transparent 0 22px, #ff5a780a 22px 24px)}
+body[data-theme=onehit]{--bg:#0b0609;--bg2:#1f120e;--pink:#ff8f6b;--teal:#7ee0d6;--yellow:#ffd166;--muted:#eadcc4;--card:#1f120ecc;
+  --pattern:radial-gradient(circle at 50% 110%, #ffd16612, transparent 55%)}
+body[data-theme=kidspop]{--bg:#14062a;--bg2:#2a0d45;--pink:#ff7fd1;--teal:#8fe3ff;--yellow:#ffd36b;--muted:#ead6f5;--card:#2a0d45cc;
+  --pattern:radial-gradient(circle at 50% 0, #ffb3e614, transparent 55%)}
 .btn{box-shadow:0 5px 0 color-mix(in srgb, var(--pink) 60%, #000)}
 .btn.big{background:var(--yellow);box-shadow:0 6px 0 color-mix(in srgb, var(--yellow) 55%, #000)}
 .btn.ghost{box-shadow:none}
