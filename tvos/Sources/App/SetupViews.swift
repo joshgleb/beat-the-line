@@ -127,8 +127,8 @@ struct MusicLook {
     var drop: Color? = nil                        // a hard offset shadow
     var focus = UnitPoint.center                  // which part of the art stays in view (like CSS background-position)
     static func of(_ id: String, kids: Bool) -> MusicLook {
-        if kids && id == "main" { return MusicLook(font: "Fredoka-Bold", size: 50, color: .white, sub: "Songs from kids' movies and TV", drop: Color(hex: "#ff6fae")) }
-        if kids && id == "kidspop" { return MusicLook(font: "Chewy-Regular", size: 52, color: .white, sub: "The clean versions of big pop hits", drop: Color(hex: "#b04ad8"), focus: UnitPoint(x: 0.5, y: 0.4)) }
+        if kids && id == "main" { return MusicLook(font: "Fredoka-Bold", size: 50, color: .white, sub: "Kids' movies and TV", drop: Color(hex: "#ff6fae")) }
+        if kids && id == "kidspop" { return MusicLook(font: "Chewy-Regular", size: 52, color: .white, sub: "Big pop hits, all clean", drop: Color(hex: "#b04ad8"), focus: UnitPoint(x: 0.5, y: 0.4)) }
         switch id {
         case "club": return MusicLook(font: "Audiowide-Regular", size: 36, color: .white, sub: "The 2000s dance floor", glow: Color(hex: "#ff4fd8"), glow2: Color(hex: "#5b8cff"), focus: UnitPoint(x: 0.5, y: 0))
         case "eighties": return MusicLook(font: "Monoton-Regular", size: 66, color: Color(hex: "#ff8ade"), sub: "'80s hits", glow: Color(hex: "#ff3fa4"), focus: UnitPoint(x: 0.5, y: 0.62))
@@ -167,7 +167,7 @@ struct MusicTile: View {
                     .shadow(color: look.drop ?? .clear, radius: 0, x: look.drop == nil ? 0 : 4 * k, y: look.drop == nil ? 0 : 4 * k)
                     .shadow(color: look.glow ?? .clear, radius: look.glow == nil ? 0 : 12 * k)
                     .shadow(color: look.glow2 ?? .clear, radius: look.glow2 == nil ? 0 : 24 * k)
-                Text(look.sub).font(.text(22 * k, 700)).foregroundStyle(Color.white.opacity(0.9)).lineLimit(1)
+                Text(look.sub).font(.text(22 * k, 700)).foregroundStyle(Color.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
             }
             .padding(26 * k)
         }
