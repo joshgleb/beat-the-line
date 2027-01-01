@@ -150,7 +150,7 @@ window.TV = (() => {
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
     prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; prefs.cat = $("cat").value; store.set(PREF_KEY, prefs); modeUi(); };
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
-  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", hiphop: "Hip-hop & R&B", punk: "Pop-punk", onehit: "One-hit wonders", kidspop: "Clean pop", xmas: "Christmas" })[prefs.cat] || "";
+  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", hiphop: "Hip-hop & R&B", punk: "Pop-punk", onehit: "One-hit wonders", toons: "Cartoon classics", kidspop: "Clean pop", cartoons: "Cartoons", xmas: "Christmas" })[prefs.cat] || "";
   function modeUi() {
     const kids = prefs.mode === "kids";
     $("answerField").hidden = kids;
@@ -159,7 +159,7 @@ window.TV = (() => {
     document.querySelectorAll("#cat .kidsonly").forEach(o => { o.hidden = !kids; o.disabled = !kids; });
     // a category this copy doesn't offer (the new ones are in the Apple copy only), or not for this group: back to the first
     const offered = [...$("cat").options].some(o => o.value === prefs.cat && !o.disabled);
-    if (!offered || (kids && !["main", "kidspop", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
+    if (!offered || (kids && !["main", "kidspop", "cartoons", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
     $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
     const was = document.body.dataset.theme;
@@ -177,8 +177,8 @@ window.TV = (() => {
     document.body.classList.add("set-open", "setup-first");
     $("setDone").textContent = "Open the lobby";
   }
-  // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids).
-  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : prefs.cat === "kidspop" ? "kidspop" : "kids") : prefs.cat;
+  // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids, cartoons...).
+  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : ["kidspop", "cartoons"].includes(prefs.cat) ? prefs.cat : "kids") : prefs.cat;
   $("mode").addEventListener("change", savePrefs);
   $("answerMode").addEventListener("change", savePrefs);
   $("cat").addEventListener("change", savePrefs);
@@ -227,7 +227,7 @@ window.TV = (() => {
     const used = new Set();
     const kids = prefs.mode === "kids";
     const xmas = prefs.cat === "xmas", other = !kids && CATS[prefs.cat];
-    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? (prefs.cat === "kidspop" ? window.KIDSPOP_SONGS : window.KIDS_SONGS) : window.SONGS;
+    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? (prefs.cat === "kidspop" ? window.KIDSPOP_SONGS : prefs.cat === "cartoons" ? window.CARTOON_SONGS : window.KIDS_SONGS) : window.SONGS;
     for (const song of pickOrder(pool, prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
@@ -296,7 +296,7 @@ window.TV = (() => {
   }
   // Extra grown-up categories (always shuffled; no levels).
   const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS, country: () => window.COUNTRY_SONGS,
-    hiphop: () => window.HIPHOP_SONGS, punk: () => window.PUNK_SONGS, onehit: () => window.ONEHIT_SONGS };
+    hiphop: () => window.HIPHOP_SONGS, punk: () => window.PUNK_SONGS, onehit: () => window.ONEHIT_SONGS, toons: () => window.TOON_SONGS };
   const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
   // Every category has levels. Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   // (Small categories top up from the next level so a game always has enough songs.)
@@ -402,7 +402,7 @@ window.TV = (() => {
   const WIN = 500, SPEED = 500, WRONG = -250;
 
   // TV & movie hits and kids' Disney songs: the film or show the song is from, with its soundtrack's cover, up front.
-  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && prefs.cat !== "kidspop")) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
+  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && !["kidspop", "cartoons"].includes(prefs.cat))) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
   function showFilm(el, s, size) {
     const f = filmOf(s);
     el.hidden = !f;
@@ -904,9 +904,10 @@ window.TV = (() => {
   function bonusClock(secs, done) {
     clearInterval(bonusTimer);
     const end = Date.now() + secs * 1000; let last = -1;
+    game.bonusEnd = end; game.bonusOf = secs; game.bonusFor = game.phase; // the phones show the same clock
     const step = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); }
+      if (left !== last) { last = left; $("bonusTime").textContent = left; if (left && left <= 5) tone(1000, 0.04, "sine", 0.08); if (left) broadcast(); }
       $("bonusTime").style.setProperty("--p", Math.max(0, (end - Date.now()) / (secs * 1000) * 100).toFixed(1)); // its countdown ring
       if (!left) { clearInterval(bonusTimer); done(); }
     };
@@ -916,8 +917,7 @@ window.TV = (() => {
     const b = game?.bonus; if (game?.phase !== "bet" || b.bets.has(p.id)) return;
     amount = Math.round(+amount || 0); if (!betOptions(p).includes(amount)) amount = Math.max(0, Math.min(maxBet(p), amount));
     b.bets.set(p.id, amount); tone(520, .06, "sine", .12);
-    renderBonus(); renderMini(); broadcast();
-    if (b.bets.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "bet" && askBonus(), 700); }
+    renderBonus(); renderMini(); broadcast(); // the clock runs out like a round's, even once everyone has bet
   }
   function askBonus() {
     if (game?.phase !== "bet") return;
@@ -929,15 +929,14 @@ window.TV = (() => {
   function pickBonus(p, text) {
     const b = game?.bonus; if (game?.phase !== "trivia" || b.picks.has(p.id) || !b.choices.includes(text)) return;
     b.picks.set(p.id, text); tone(520, .06, "sine", .12);
-    renderBonus(); renderMini(); broadcast();
-    if (b.picks.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "trivia" && revealBonus(), 700); }
+    renderBonus(); renderMini(); broadcast(); // the clock runs out like a round's, even once everyone has answered
   }
   function revealBonus() {
     if (game?.phase !== "trivia") return;
     const b = game.bonus; game.phase = "bonus"; clearInterval(bonusTimer);
     for (const p of players.values()) {
       const bet = b.bets.get(p.id) || 0, pick = b.picks.get(p.id) || null, ok = pick === b.t.a;
-      const pts = ok ? bet : pick && !game.kids ? -bet : 0; // kids never lose points; no answer costs nothing
+      const pts = ok ? bet : -bet; // whatever you wager, you lose if you're wrong or don't answer (kids too)
       p.score += pts; b.res.set(p.id, { bet, pick, ok, pts });
     }
     const winners = [...b.res.values()].filter(r => r.ok).length;
@@ -950,7 +949,7 @@ window.TV = (() => {
     $("bonus").dataset.phase = ph;
     $("bonusSong").innerHTML = `A question about <b>${esc(t.song)}</b> · ${esc(t.artist)}`;
     $("bonusQ").textContent = ph === "bet" ? "Place your bets!" : t.q;
-    $("bonusHow").textContent = ph === "bet" ? (game.kids ? "Pick how many points to bet. Get it right and win them. Wrong costs nothing!" : "Bet on your phone. Get it right to win your bet, get it wrong and lose it.") : "";
+    $("bonusHow").textContent = ph === "bet" ? (game.kids ? "Pick how many points to bet. Get it right and win them. Wrong, or no answer, and you lose them." : "Bet on your phone. Get it right to win your bet. Wrong, or no answer, and you lose it.") : "";
     $("bonusChoices").hidden = ph === "bet";
     if (ph !== "bet") $("bonusChoices").innerHTML = b.choices.map((c, i) => `<button type="button" class="ch ch${i}${ph === "bonus" ? (c === t.a ? " right" : " wrong") : ""}" ${ph === "trivia" && me && !b.picks.has("tv") ? "" : "disabled"} data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("");
     const hostBet = ph === "bet" && me && !b.bets.has("tv");
@@ -1121,6 +1120,8 @@ window.TV = (() => {
         s.round = 0; s.question = game.phase === "bet" ? "How much do you bet?" : b.t.q;
         s.bonus = { song: `${b.t.song} · ${b.t.artist}`, options: betOptions(p), bet: b.bets.has(p.id) ? b.bets.get(p.id) : null, picked: b.picks.get(p.id) || null };
         if (game.phase !== "bet") s.bonus.choices = b.choices;
+        const left = game.bonusEnd ? Math.ceil((game.bonusEnd - Date.now()) / 1000) : 0;
+        if (game.bonusFor === game.phase && left > 0) { s.left = left; s.of = game.bonusOf; } // the TV's clock, on the phones
         if (game.phase === "bonus") { s.bonus.answer = b.t.a; s.bonus.res = b.res.get(p.id); }
       }
       if (game?.phase === "reveal") {

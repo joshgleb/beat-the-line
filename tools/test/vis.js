@@ -4,7 +4,7 @@ const here = process.env.BTL_TEST_DIR || __dirname, root = process.env.ROOT || p
 const types = { webp: 'image/webp', jpg: 'image/jpeg', js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', webmanifest: 'application/json' };
 const srv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': types[p.split('.').pop()] || 'application/octet-stream' }); r.end(d); } }); }).listen(+process.env.PORT||8766);
 const fakeYT = fs.readFileSync(here + '/' + 'fakeyt2.js', 'utf8');
-const SONGS = (() => { const w = {}; new Function('window', fs.readFileSync(root + '/songs.js', 'utf8') + fs.readFileSync(root + '/songs-kids.js', 'utf8') + ['xmas','club','eighties','rock','screen','country','hiphop','punk','onehit','kidspop'].map(f => fs.readFileSync(root + '/songs-' + f + '.js', 'utf8')).join('') + (fs.existsSync(root + '/songs-apple.js') ? fs.readFileSync(root + '/songs-apple.js', 'utf8') : ''))(w); return [...w.SONGS, ...w.KIDS_SONGS, ...w.XMAS_SONGS, ...w.CLUB_SONGS, ...w.EIGHTIES_SONGS, ...w.ROCK_SONGS, ...w.SCREEN_SONGS, ...(w.COUNTRY_SONGS || []), ...(w.HIPHOP_SONGS || []), ...(w.PUNK_SONGS || []), ...(w.ONEHIT_SONGS || []), ...(w.KIDSPOP_SONGS || [])]; })();
+const SONGS = (() => { const w = {}; new Function('window', fs.readFileSync(root + '/songs.js', 'utf8') + fs.readFileSync(root + '/songs-kids.js', 'utf8') + ['xmas','club','eighties','rock','screen','country','hiphop','punk','onehit','kidspop','cartoons','toons'].map(f => fs.readFileSync(root + '/songs-' + f + '.js', 'utf8')).join('') + (fs.existsSync(root + '/songs-apple.js') ? fs.readFileSync(root + '/songs-apple.js', 'utf8') : ''))(w); return [...w.SONGS, ...w.KIDS_SONGS, ...w.XMAS_SONGS, ...w.CLUB_SONGS, ...w.EIGHTIES_SONGS, ...w.ROCK_SONGS, ...w.SCREEN_SONGS, ...(w.COUNTRY_SONGS || []), ...(w.HIPHOP_SONGS || []), ...(w.PUNK_SONGS || []), ...(w.ONEHIT_SONGS || []), ...(w.KIDSPOP_SONGS || []), ...(w.CARTOON_SONGS || []), ...(w.TOON_SONGS || [])]; })();
 async function mocks(pg) {
   pg.on('pageerror', e => console.log('PAGEERROR', e.message));
   pg.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) console.log('console', m.text()); });
@@ -84,11 +84,19 @@ const CHECK = () => {
 async function playBonus(tv, phones, shot) {
   await tv.waitForSelector('#bonus:not([hidden])', { timeout: 10000 });
   await tv.waitForTimeout(400);
+  // the phones show the TV's lightning clock, within a second of it
+  const clockCheck = async when => {
+    const vis = await phones[0].isVisible('#pClock'), p = vis ? +(await phones[0].textContent('#pClock')) : NaN, t = +(await tv.textContent('#bonusTime'));
+    const ok = vis && Math.abs(p - t) <= 1;
+    console.log(ok ? `phone-clock-${when} OK` : `phone-clock-${when} NOT IN STEP (phone ${vis ? p : 'none'}, TV ${t})`); if (!ok) process.exitCode = 1;
+  };
+  await phones[0].waitForSelector('#pClock:not([hidden])', { timeout: 5000 }).catch(() => {}); await clockCheck('bet');
   if (shot) { await shot(tv, 'tv-7-bet'); await phones[0].waitForSelector('#pBets:not([hidden])'); await shot(phones[0], 'phone-bet'); }
   console.log('bonus:', (await tv.textContent('#bonusQ')).trim(), '|', (await tv.textContent('#bonusSong')).trim());
   for (const ph of phones) { await ph.waitForSelector('#pBets:not([hidden])'); await ph.click('#pBets .btn:last-child'); }
   if (await tv.isVisible('#tvBet')) await tv.click('#tvBet [data-bet]:nth-of-type(2)');
   await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(300);
+  await phones[0].waitForTimeout(1200); await clockCheck('trivia');
   if (shot) { await phones[0].waitForSelector('#pChoices:not([hidden])'); await shot(tv, 'tv-8-trivia'); await shot(phones[0], 'phone-trivia'); }
   const q = (await tv.textContent('#bonusQ')).trim();
   const right = await tv.evaluate(q => Object.values(TRIVIA).flat().find(t => t.q === q).a, q);

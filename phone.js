@@ -132,7 +132,7 @@ window.Phone = (() => {
   // ---------- show what the TV says ----------
   const ord = n => n + (["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]);
   function onState(s) {
-    if (s.t === "kicked") { joined = false; link?.close(); show("pjoin"); $("joinMsg").textContent = "You were removed from the game."; return; }
+    if (s.t === "kicked") { joined = false; link?.close(); show("pjoin"); $("joinMsg").textContent = s.why === "cleared" ? "The host cleared the players for a new game. Join again to play." : "You were removed from the game."; return; }
     if (s.t !== "state") return;
     const prev = state;
     state = s;
@@ -162,6 +162,15 @@ window.Phone = (() => {
     if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
+    // lightning round: the TV's clock, on the phone too (gold, then hot for the last five seconds)
+    const clock = $("pClock"), timed = (s.phase === "bet" || s.phase === "trivia") && s.left > 0 && s.of > 0;
+    clock.hidden = !timed;
+    if (timed) {
+      clock.textContent = s.left; clock.classList.toggle("hurry", s.left <= 5);
+      clock.style.setProperty("--p", (s.left / s.of * 100).toFixed(1));
+      const done = s.phase === "bet" ? s.bonus?.bet != null : !!s.bonus?.picked;
+      if (s.left === 5 && prev.left !== 5 && !done) navigator.vibrate?.([60, 40, 60]); // five seconds left and you haven't chosen
+    }
     const form = $("pAnswer"), status = $("pStatus");
     status.className = "pstatus";
     const canAnswer = s.phase === "live" && !s.locked;
@@ -202,12 +211,12 @@ window.Phone = (() => {
       }
       case "bet":
         status.innerHTML = s.bonus.bet == null
-          ? `A question about <b>${esc(s.bonus.song)}</b><br><small>${s.kids ? "Right wins your bet. Wrong costs nothing!" : "Right wins your bet. Wrong loses it."}</small>`
-          : `Bet locked in: <b>${s.bonus.bet}</b> ✓<br><small>The question is coming…</small>`;
+          ? `A question about <b>${esc(s.bonus.song)}</b><br><small>Right wins your bet. Wrong, or no answer, loses it.</small>`
+          : `Bet locked in: <b>${s.bonus.bet}</b> ✓<br><small>The question comes when the clock runs out</small>`;
         if (s.bonus.bet != null) status.classList.add("x");
         break;
       case "trivia":
-        if (s.bonus.picked) { status.innerHTML = `Locked in ✓<br><small>Waiting for everyone…</small>`; status.classList.add("x"); }
+        if (s.bonus.picked) { status.innerHTML = `Locked in ✓<br><small>The answer shows when time's up</small>`; status.classList.add("x"); }
         else status.innerHTML = `Tap your answer. Your bet: <b>${s.bonus.bet ?? 0}</b>`;
         break;
       case "bonus": {

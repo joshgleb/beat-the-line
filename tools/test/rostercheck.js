@@ -50,7 +50,7 @@
   const samImg = () => tv.evaluate(() => [...document.querySelectorAll('#lobbyPlayers li')].find(li => li.textContent.includes('Sam'))?.querySelector('img')?.getAttribute('src'));
   const bg = () => tv.evaluate(() => (document.querySelector('#atmo .art-l.on')?.style.backgroundImage || '').split('/').pop().replace(/["')]/g, ''));
   const seen = new Set(), bgs = [];
-  for (const [mode, cat] of [['adults', 'club'], ['adults', 'eighties'], ['adults', 'rock'], ['adults', 'screen'], ['adults', 'country'], ['adults', 'hiphop'], ['adults', 'punk'], ['adults', 'onehit'], ['adults', 'xmas'], ['kids', 'main'], ['kids', 'kidspop'], ['adults', 'main']]) {
+  for (const [mode, cat] of [['adults', 'club'], ['adults', 'eighties'], ['adults', 'rock'], ['adults', 'screen'], ['adults', 'country'], ['adults', 'hiphop'], ['adults', 'punk'], ['adults', 'onehit'], ['adults', 'xmas'], ['kids', 'main'], ['kids', 'kidspop'], ['kids', 'cartoons'], ['adults', 'toons'], ['adults', 'main']]) {
     const side = await tv.isVisible('#setBtn'); if (side) await tv.click('#setBtn');
     await tv.selectOption('#mode', mode); await tv.selectOption('#cat', cat); if (side) await tv.click('#setDone');
     await tv.waitForTimeout(1200); seen.add(await samImg()); bgs.push(await bg());

@@ -5,7 +5,7 @@
 //   right place; the reveal names the answer and marks right and wrong on the TV and the phones; the lightning round →
 //   the end: the winner's own victory song plays (not the last round's song) → Play again: the first song starts →
 //   Back to lobby: everyone is still there. No page errors anywhere.
-// KIDS=1 for a Kids game (with CAT=kidspop for its clean pop hits); CAT=main|club|eighties|rock|screen|country|hiphop|punk|onehit|xmas for a grown-ups category; TYPE=1 for typed answers;
+// KIDS=1 for a Kids game (with CAT=kidspop for its clean pop hits, CAT=cartoons for cartoon theme songs); CAT=main|club|eighties|rock|screen|country|hiphop|punk|onehit|toons|xmas for a grown-ups category; TYPE=1 for typed answers;
 // ROUNDS=5|10; UP=1 for an upright TV phone; NOINTRO=1 to start without the opening.
 process.env.FAKEMK = process.env.FAKEMK || 'fakemk-ios.js';
 const KIDS = !!process.env.KIDS, CAT = process.env.CAT || 'main', TYPE = !!process.env.TYPE && !KIDS, ROUNDS = process.env.ROUNDS || '5';
