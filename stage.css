@@ -57,6 +57,26 @@ body[data-theme=screen]{--bg:#0e0b16;--accent:#e0c6ff;--second:#ffd994;--glow:#4
   --motif:linear-gradient(105deg,transparent 0 12%,#eec98660 24%,transparent 36%),linear-gradient(255deg,transparent 0 12%,#ffdab250 24%,transparent 36%),
     repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) left / 14px 100% no-repeat,repeating-linear-gradient(180deg,#ffffff16 0 10px,transparent 10px 26px) right / 14px 100% no-repeat;
   --motif-mask:none}
+/* country: a warm sunset over the stage, denim-blue highlights, plank lines on the floor. */
+body[data-theme=country]{--bg:#140c0a;--accent:#ffb46a;--second:#9fd4ff;--glow:#8a3b1c;--hot:#ff7f6b;
+  --atmo-base:radial-gradient(ellipse at 50% 110%,#ff9a4466,transparent 58%),radial-gradient(ellipse at 80% 0,#8a3b1c88,transparent 55%),linear-gradient(175deg,#1c120d,#110a08);
+  --motif:repeating-linear-gradient(180deg,transparent 0 34px,#ffcf9a14 34px 36px);
+  --motif-mask:linear-gradient(180deg,transparent 55%,#000 95%)}
+/* hip-hop & R&B: gold chains and warm amber over deep maroon, a soft spotlight from above. */
+body[data-theme=hiphop]{--bg:#12060a;--accent:#ffc15e;--second:#ff8fc8;--glow:#641d1d;--hot:#ff8a5c;
+  --atmo-base:radial-gradient(ellipse at 50% -10%,#ffc15e40,transparent 52%),radial-gradient(ellipse at 85% 100%,#620a2d88,transparent 55%),linear-gradient(165deg,#1c0a10,#0e0508);
+  --motif:repeating-linear-gradient(90deg,transparent 0 46px,#ffc15e0e 46px 48px);
+  --motif-mask:linear-gradient(180deg,transparent 50%,#000 95%)}
+/* pop-punk & alt rock: a dark club, hot red-pink and acid green, torn-poster stripes. */
+body[data-theme=punk]{--bg:#0c0509;--accent:#ff5a78;--second:#c6ff5a;--glow:#420523;--hot:#ffb347;
+  --atmo-base:radial-gradient(ellipse at 15% 0,#42052399,transparent 55%),radial-gradient(ellipse at 90% 90%,#5f442855,transparent 50%),linear-gradient(160deg,#15080e,#0a0407);
+  --motif:repeating-linear-gradient(-35deg,transparent 0 22px,#ff5a7812 22px 24px);
+  --motif-mask:linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000)}
+/* one-hit wonders: a glowing jukebox, amber and teal, record-groove rings. */
+body[data-theme=onehit]{--bg:#0b0609;--accent:#ffd166;--second:#7ee0d6;--glow:#401f13;--hot:#ff8f6b;
+  --atmo-base:radial-gradient(ellipse at 50% 110%,#ffd16633,transparent 58%),radial-gradient(ellipse at 10% 10%,#401f1399,transparent 55%),linear-gradient(170deg,#140b0d,#0a0507);
+  --motif:repeating-radial-gradient(circle at 50% 120%,transparent 0 18px,#ffd1660c 18px 20px);
+  --motif-mask:linear-gradient(180deg,transparent 40%,#000 100%)}
 /* Christmas: warm string lights over pine green and berry red. */
 body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d604b;--hot:#ff8e8e;
   --atmo-base:radial-gradient(ellipse at 15% 0,#0d604bcc,transparent 55%),radial-gradient(ellipse at 95% 100%,#c6405355,transparent 50%),linear-gradient(150deg,#0d1f18,#08120e);
@@ -64,6 +84,10 @@ body[data-theme=xmas]{--bg:#08140f;--accent:#a7ecc0;--second:#ffd58a;--glow:#0d6
     radial-gradient(circle at 12% 62%,#fdfff7cc 0 .4%,transparent 1.2%),radial-gradient(circle at 5% 84%,#ffd16abb 0 .6%,transparent 1.6%),radial-gradient(circle at 90% 10%,#ffd16acc 0 .55%,transparent 1.5%),
     radial-gradient(circle at 96% 30%,#ff9f8ebb 0 .5%,transparent 1.4%),radial-gradient(circle at 88% 52%,#ffdfa2cc 0 .45%,transparent 1.3%),radial-gradient(circle at 95% 74%,#fdfff7bb 0 .4%,transparent 1.2%),
     radial-gradient(circle at 86% 92%,#ffd16acc 0 .55%,transparent 1.5%)}
+/* clean pop hits (kids): candy purple and pink with sky-blue bubbles. */
+body[data-theme=kidspop]{--bg:#14062a;--accent:#ffb3e6;--second:#8fe3ff;--glow:#591f65;--hot:#ffd36b;
+  --atmo-base:radial-gradient(ellipse at 20% 0,#591f65cc,transparent 58%),radial-gradient(ellipse at 90% 100%,#a1769b55,transparent 50%),linear-gradient(150deg,#240736,#0d011a);
+  --motif:radial-gradient(circle at 8% 20%,#ffb3e69c 0 3.5%,transparent 3.8%),radial-gradient(circle at 92% 16%,#8fe3ff9c 0 5%,transparent 5.3%),radial-gradient(circle at 90% 84%,#ffd36b9c 0 4.5%,transparent 4.8%)}
 /* kids: bright rounded shapes. */
 body[data-theme=kids]{--bg:#101237;--accent:#ffd283;--second:#92eaff;--glow:#3c3d9f;--hot:#ff9ab8;
   --atmo-base:radial-gradient(ellipse at 20% 0,#3c3d9fcc,transparent 58%),radial-gradient(ellipse at 90% 100%,#2a7fb455,transparent 50%),linear-gradient(150deg,#16195a,#0f1133);
@@ -100,7 +124,7 @@ h1,h2,.huge,.song,.answer,.seconds{font-family:"BTL Display",sans-serif;font-wei
 .btn.big{color:var(--on-accent);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 75%,#000));
   box-shadow:0 8px 30px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 #ffffff60}
 .btn.ghost{background:#ffffff0d;color:var(--ink);border:1px solid #ffffff2e;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.btn:focus-visible,input:focus-visible,select:focus-visible,.linkbtn:focus-visible,.badge-pick:focus-visible,.av-pick:focus-visible,.prop-pick:focus-visible,summary:focus-visible{outline:2px solid var(--second);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.linkbtn:focus-visible,.av-pick:focus-visible,.prop-pick:focus-visible,summary:focus-visible{outline:2px solid var(--second);outline-offset:2px}
 input,select{background:#0b0a12cc;border:1px solid #ffffff26;border-radius:12px;color:var(--ink);font-family:"BTL Text",sans-serif}
 input:focus,select:focus{border-color:var(--accent)}
 .linkbtn{color:var(--muted);font-family:"BTL Text",sans-serif;text-underline-offset:3px}
@@ -161,6 +185,7 @@ body .lk .nm{position:static;margin:calc(var(--u)*5) 0 0;border:0;background:non
 body .lk .cap{display:none}
 /* the lobby: a ready light under each name, a light sweep when someone arrives, a gentle glow on stage */
 #lobbyPlayers .lk.on-stage::after{content:"● Ready";display:block;position:static;inset:auto;height:auto;background:none;border-radius:0;text-align:center;margin-top:calc(var(--u)*1);font:800 calc(var(--u)*9.5)/1.2 "BTL Text",sans-serif;letter-spacing:.02em;color:var(--second)}
+#lobbyPlayers li.picking .lk.on-stage::after{content:"○ Picking…";color:var(--muted)}
 #lobbyPlayers li.off .lk.on-stage::after{content:"○ Reconnecting";color:var(--muted)}
 #lobbyPlayers li.off .lk{filter:saturate(.4)}
 #lobbyPlayers .lk.on-stage::before{animation:ledPulse 3.2s ease-in-out infinite alternate}
@@ -292,6 +317,58 @@ body.incoming #live .timer .seconds{animation:tickPop 1s ease-out infinite;text-
   .fix[open] > summary{background:#15121f}
 }
 
+/* ---------- the reveal: what the answer was, and who got it. Right is green and wrong is red in every category
+   (plain meaning beats the category's colours here); the leader keeps the gold crown, the fastest the gold edge ---------- */
+:root{--right:#56dc95;--wrong:#ff6b76}
+.akick{margin:0;font:800 clamp(10px,1.2vw,13px)/1.2 "BTL Text",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+#answerLine mark{color:#eafff2;background:color-mix(in srgb,var(--right) 26%,transparent);border-radius:5px;padding:0 .22em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tally{margin:0;font:700 clamp(13px,1.7vw,18px)/1.25 "BTL Text",sans-serif;color:var(--ink)}
+.tally:empty{display:none}
+.tally b{color:var(--right);font-weight:800}
+.tally.none b{color:var(--wrong)}
+.results .mark{width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font:900 .9em/1 "BTL Text",sans-serif;flex:none}
+.results li.ok .mark{background:var(--right);color:#0a2416}
+.results li.no .mark{background:var(--wrong);color:#2a070b}
+.results li.none .mark{background:#ffffff1c;color:var(--muted)}
+.results li.ok{background:color-mix(in srgb,var(--right) 14%,#ffffff05);border-color:color-mix(in srgb,var(--right) 55%,transparent);box-shadow:none}
+.results li.no{background:color-mix(in srgb,var(--wrong) 12%,#ffffff04);border-color:color-mix(in srgb,var(--wrong) 48%,transparent);box-shadow:none;opacity:1}
+.results li.none{opacity:.78}
+.results li.ok.star{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold),0 0 16px color-mix(in srgb,var(--gold) 30%,transparent)}
+.results li.ok .nm small{color:var(--right)}
+.results li.no .nm small{color:#ffb3b9}
+.results .pts.plus{color:var(--right)}.results .pts.minus{color:var(--wrong)}
+
+/* ---------- the reveal build-up (tv.js buildUp): time's up → the answer → right and wrong, row by row → new places ---------- */
+#round .answer.tu{color:var(--ink);text-shadow:none;letter-spacing:.01em;font-size:clamp(30px,5.4vw,72px)!important;white-space:nowrap;animation:tuIn .42s cubic-bezier(.2,.8,.2,1.15) both}
+@media (orientation:landscape) and (max-height:620px){#round .answer.tu{font-size:clamp(24px,8.5vh,48px)!important}}
+@keyframes tuIn{0%{opacity:0;transform:scale(1.28)}55%{opacity:1}100%{transform:none}}
+@keyframes seqFade{from{opacity:0;transform:translateY(6px)}}
+@keyframes markIn{from{opacity:0;transform:scale(1.35)}}
+#reveal[data-step="0"] .aline,#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .winrow{visibility:hidden}
+#reveal:not([data-step="0"]) .aline{animation:seqFade .4s .3s both}
+/* the rows start in last round's order with last round's totals, nothing marked, no ranks */
+#reveal[data-step] .results li{animation:rowIn .35s both;animation-delay:calc(var(--o,0) * 45ms);transition:translate .65s cubic-bezier(.25,.85,.25,1)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown){background:linear-gradient(180deg,#ffffff0e,#ffffff07)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown){border-color:var(--line);box-shadow:none;opacity:1}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:first-child:not(.ok){border-color:var(--line)}
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) :is(.pts,.nm small,.flame,.mark),
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results li:not(.shown) .nm::before,
+#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .results .rk{visibility:hidden}
+#reveal .results li.shown :is(.pts,.nm small,.mark){animation:markIn .35s cubic-bezier(.2,.8,.2,1.3) both}
+#reveal[data-step="0"] .akick,#reveal:is([data-step="0"],[data-step="1"],[data-step="2"]) .tally{visibility:hidden}
+#reveal:not([data-step="0"]) .akick{animation:seqFade .35s both}
+#reveal[data-step="3"] .tally{animation:seqFade .4s .2s both}
+#reveal[data-step="3"] .results .rk{animation:seqFade .35s .3s both}
+#reveal[data-step="3"] .results li:has(.rk .up){animation:rankUp .9s .45s both}
+
+/* ---------- the podium build (tv.js endGame): 3rd, 2nd, a breath, then the winner and the scores ---------- */
+#end.build .stand{animation-delay:0s}
+#end.build .stand:not(.up),#end.build:not(.won) .champ,#end.build:not(.won) .final li{opacity:0;animation:none}
+#end.build .stand.p1.up{animation:rise .8s cubic-bezier(.2,1.4,.4,1) both}
+#end.build.won .champ{animation:slideUp .6s .45s both,shine 2.4s 1.4s ease-in-out infinite}
+#end.build.won .final li{animation:rowIn .45s both;animation-delay:calc(var(--i,0) * 90ms + .5s)}
+body:has(#end.build.active:not(.won)) #nowPlaying{visibility:hidden} /* "Josh's victory song" would give it away */
+
 /* ---------- between rounds ---------- */
 .chat-title{color:var(--ink);letter-spacing:-.03em}
 .chat-artist{color:var(--accent)}
@@ -353,6 +430,11 @@ body[data-theme=eighties]{--tc0:#c79bff;--tc1:#55f0df;--tc2:#ff7ec8;--tc3:#ffd36
 body[data-theme=club]{--tc0:#b2a8ff;--tc1:#7beaff;--tc2:#ff7ae6;--tc3:#8dffc1}
 body[data-theme=rock]{--tc0:#ffc28d;--tc1:#ffe1a1;--tc2:#ff8a6b;--tc3:#f3e6d0}
 body[data-theme=screen]{--tc0:#e0c6ff;--tc1:#ffd994;--tc2:#ff9a9a;--tc3:#9fd8ff}
+body[data-theme=country]{--tc0:#ffb46a;--tc1:#9fd4ff;--tc2:#ff7f6b;--tc3:#f3e2c2}
+body[data-theme=hiphop]{--tc0:#ffc15e;--tc1:#ff8fc8;--tc2:#ff8a5c;--tc3:#f5e3c8}
+body[data-theme=punk]{--tc0:#ff5a78;--tc1:#c6ff5a;--tc2:#ffb347;--tc3:#e9e2ff}
+body[data-theme=onehit]{--tc0:#ffd166;--tc1:#7ee0d6;--tc2:#ff8f6b;--tc3:#f3e6d0}
+body[data-theme=kidspop]{--tc0:#ffb3e6;--tc1:#8fe3ff;--tc2:#ffd36b;--tc3:#b5f28a}
 body[data-theme=xmas]{--tc0:#a7ecc0;--tc1:#ffd58a;--tc2:#ff8f8f;--tc3:#eef3ff}
 body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
 
@@ -362,23 +444,13 @@ body[data-theme=kids]{--tc0:#ffd283;--tc1:#92eaff;--tc2:#ff9ecf;--tc3:#b5f28a}
 .lk-pic.photo{filter:contrast(1.07) saturate(1.12) brightness(1.02)}
 .lk-pic.badge{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--pc0) 34%,#1b1727),#0f0c17 80%)}
 body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 58%,#0000004d 100%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--pc) 24%,#0000) 100%)}
-/* choosing a badge (phones and the host's pop-up) */
-.p-look .look-badges{display:none}
+/* the other looks: change character, take my photo (phones and the host's pop-up) */
 .look-alt{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
 .look-alt .linkbtn{margin-top:6px}
 .p-look:not([data-mode="edit"]) .look-alt{display:none}
-.p-look[data-mode="badges"] :is(.look-stage,.look-props,.look-btns){display:none}
-.p-look[data-mode="badges"] .look-cancel{display:block}
-.p-look[data-mode="badges"] .look-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-.badge-pick{display:grid;justify-items:center;gap:4px;padding:6px 4px 5px;border-radius:14px;border:1px solid transparent;background:#ffffff08;color:var(--ink);font:700 12px/1.15 "BTL Text",sans-serif;cursor:pointer;min-height:44px}
-.badge-pick svg{display:block;width:100%;max-width:92px;aspect-ratio:5/6;height:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff1a}
-.badge-pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
-#lobby .tv-look:is([data-mode="badges"],[data-mode="chars"]){display:flex;flex-direction:column;align-items:center;gap:8px}
+#lobby .tv-look[data-mode="chars"]{display:flex;flex-direction:column;align-items:center;gap:8px}
 @media (orientation:landscape) and (max-height:620px){
   .look-alt{grid-area:links;justify-self:center}
-  .p-look[data-mode="badges"]{display:flex}
-  .p-look[data-mode="badges"] .look-badges{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .badge-pick svg{max-width:min(78px,22vh)}
 }
 
 /* ---------- host screen held upright: score chips in tidy rows (picture over name and score) ---------- */
@@ -523,7 +595,7 @@ body .lk .win::after{background:radial-gradient(ellipse at 50% 42%,transparent 5
 .look-win:focus-visible,.win-pick:focus-visible{outline:2px solid var(--second);outline-offset:2px}
 .p-look:is([data-mode="edit"],[data-mode="ready"]) .look-win{display:flex}
 .p-look .look-wins{display:none}
-.p-look[data-mode="songs"] :is(.look-stage,.look-props,.look-btns,.look-alt,.look-tip,.look-win){display:none}
+.p-look[data-mode="songs"] :is(.look-stage,.look-props,.look-btns,.look-alt,.look-win){display:none}
 .p-look[data-mode="songs"] .look-cancel{display:block}
 .p-look[data-mode="songs"] .look-wins{display:grid;gap:6px;width:100%}
 .win-pick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;padding:7px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--ink);text-align:left;cursor:pointer}
@@ -639,11 +711,6 @@ body.top-player #atmo{background:radial-gradient(ellipse at 50% 30%,#ffc97e40,tr
 body.top-player #atmo::before{inset:0;background:conic-gradient(from 160deg at 50% -6%,transparent 0 8deg,#ffdc9a3a 12deg,transparent 18deg 24deg,#ffe8b844 28deg,transparent 34deg 360deg);-webkit-mask-image:none;mask-image:none;opacity:1;transform-origin:50% 0;animation:spotSwing 7s ease-in-out infinite alternate}
 body.top-player .pstatus{color:var(--gold-hi)}
 
-/* ---------- reactions: tap your picture and notes float up on the TV ---------- */
-.react{position:absolute;left:50%;top:6%;z-index:6;pointer-events:none;font:900 20px/1 "BTL Display",sans-serif;color:var(--second);text-shadow:0 0 10px currentColor;opacity:0;
-  animation:react 1.2s var(--w,0s) ease-out forwards}
-.react:nth-of-type(2n){color:var(--accent)}
-@keyframes react{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-52px) scale(1.25) rotate(12deg)}}
 
 /* ---------- during the countdown the host buttons step back (a tap still works) ---------- */
 body.playing .top-actions{opacity:.22;transition:opacity .4s}
@@ -739,6 +806,27 @@ body.has-art[data-theme=xmas] #atmo::before{animation-name:atmoTwinkleSoft}
 @media (prefers-reduced-motion:reduce){
   /* everything settles straight into place: no drifting lights, sweeping beams or flashes */
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
-  #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,.react,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
+  #atmo::before,#fx::before,#fx::after,#end .stand.p1::before,#lobbyPlayers .lk.on-stage::before,#live .timer::before,#live .timer::after,body.incoming #live .timer .seconds,.results li:first-child .rk::before{animation:none!important}
   #round .answer::before,#round .answer::after,#lobbyPlayers li.joined .lk .win::before{display:none}
 }
+
+/* ---------- TV & movie hits and kids' films: the film the song is from, big on the round card, a tag above the question ---------- */
+.film-card,.film-tag{display:flex;align-items:center;gap:clamp(10px,1.8vw,22px);text-align:left;max-width:100%}
+.film-card[hidden],.film-tag[hidden]{display:none}
+.film-card img,.film-tag img{flex:none;aspect-ratio:1;object-fit:cover;border-radius:clamp(8px,1.2vw,14px);background:#ffffff12;box-shadow:0 12px 34px #000b,0 0 0 1px #ffffff26}
+.film-card img{width:clamp(64px,20vh,230px)}
+#ready.carded.has-film .rc-n{font-size:clamp(38px,min(13vh,10vw),110px)}
+#ready.carded.has-film .rc-of{margin-top:4px}
+#ready.carded.has-film > p.muted:first-child::after{margin-top:6px}
+#ready.has-film .film-card{margin:2px 0}
+@media (max-height:380px){#ready.carded.has-film > p.muted:first-child{display:none}} /* Safari's sideways iPhone: the film says the category */
+.film-tag img{width:clamp(46px,12vh,118px)}
+.film-card small,.film-tag small{display:block;margin-bottom:.25em;font:800 clamp(10px,1.3vw,14px)/1.2 "BTL Text",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.film-card b,.film-tag b{display:block;font:900 clamp(22px,4.2vw,56px)/1.02 "BTL Display",sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:var(--accent);text-wrap:balance}
+.film-tag b{font-size:clamp(18px,3.2vw,42px)}
+#live.live.has-film{grid-template-areas:"f t" "q t" "l t" "a a" "c c"}
+#live > #liveFilm{grid-area:f;align-self:end}
+/* the lightning round's result: who got it right, big, above everyone's bet */
+.bonus-win{margin:4px 0 2px;font:900 clamp(18px,3vw,38px)/1.05 "BTL Display",sans-serif;letter-spacing:-.03em;text-transform:uppercase;color:var(--ink,#fff);text-wrap:balance}
+.bonus-win b{color:var(--accent)}
+.bonus-results li.ok{box-shadow:0 0 0 2px var(--right,#5be38a) inset}

@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'https://joshgleb.github.io/beat-the-line/next/';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ deviceScaleFactor: 2 }); const errs = [];
+  const tv = await ctx.newPage(); await tv.setViewportSize({ width: 932, height: 430 }); tv.on('pageerror', e => errs.push('tv: ' + e.message));
+  await tv.goto(BASE + '?v=35'); await tv.waitForTimeout(2500);
+  console.log('TV:', await tv.evaluate(() => (document.body.innerText.match(/Version \d+/) || ['?'])[0]));
+  await tv.click('#goAdults'); await tv.waitForFunction(() => /^[A-Z]{4}$/.test(document.getElementById('code').textContent), null, { timeout: 30000 });
+  const code = await tv.textContent('#code'); if (await tv.isVisible('#setDone')) await tv.click('#setDone');
+  const ph = await ctx.newPage(); await ph.setViewportSize({ width: 430, height: 932 }); ph.on('pageerror', e => errs.push('phone: ' + e.message));
+  await ph.goto(BASE + '?join=' + code); await ph.fill('#joinName', 'Sam'); await ph.click('#joinForm .btn.big');
+  await ph.waitForSelector('#pLook[data-mode="chars"]:not([hidden])', { timeout: 30000 }); await ph.waitForTimeout(2500);
+  await ph.screenshot({ path: 'vis/final-step1.png' });
+  await ph.click('#pPick [data-go="1"]'); await ph.click('#pPick [data-go="1"]'); await ph.waitForTimeout(700);
+  await ph.screenshot({ path: 'vis/final-step1-page3.png' });
+  await ph.click('#pPick [data-av="hair-metal-rocker"]'); await ph.waitForSelector('#pLook[data-mode="songs"]'); await ph.waitForTimeout(400);
+  await ph.screenshot({ path: 'vis/final-step2.png' });
+  await ph.click('#pWins [data-win] >> nth=1'); await ph.waitForSelector('#pLook[data-mode="edit"]'); await ph.waitForTimeout(800);
+  await ph.screenshot({ path: 'vis/final-look.png' });
+  await ph.click('#lookDone'); await tv.waitForTimeout(1500);
+  console.log('TV lineup:', await tv.evaluate(() => [...document.querySelectorAll('#lobbyPlayers li')].map(li => li.innerText.split('\n')[0] + '=' + (li.querySelector('img')?.getAttribute('src') || '?')).join(' ')));
+  await tv.screenshot({ path: 'vis/final-tv.png' });
+  console.log('errors:', errs.length ? errs.join(' | ') : 'none'); await b.close();
+})().catch(e => { console.log('FAILED', e.message.split('\n')[0]); process.exit(1); });

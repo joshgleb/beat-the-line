@@ -1,6 +1,6 @@
 // The TV device: runs the game, plays the music, shows everything on the big screen.
 window.TV = (() => {
-  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, keepAwake } = BTL;
+  const { $, store, esc, shuffle, sleep, show, norm, judge, pickHit, contextHits, fetchLyrics, findVideo, checkVideo, tone, audio, thunder, keepAwake } = BTL;
   const APPLE = !!window.BTL_APPLE; // the Apple Music beta (beta/ folder) shares all of this code
   const REPORT_KEY = "btl-reports", CACHE_KEY = APPLE ? "btl-am-cache-v1" : "btl-cache-v1", NUDGE_KEY = "btl-nudge-v1", KEY_KEY = "btl-ytkey", PREF_KEY = "btl-prefs", TVNAME_KEY = "btl-tvname";
   const MIN_COUNTDOWN = 10;
@@ -13,7 +13,7 @@ window.TV = (() => {
   if (!prefs.v) { if (prefs.lead === 30) prefs.lead = 45; prefs.v = 2; store.set(PREF_KEY, prefs); } // longer listening by default
   const players = new Map(); // id -> {id, name, score, conn, online}
   let game = null, code = "", hosting = false;
-  let yt = null, ytReady = false, loop = 0, fader = 0, answerTimer = 0, loadAbort = null;
+  let yt = null, ytReady = false, loop = 0, fader = 0, answerTimer = 0, loadAbort = null, seq = []; // seq: the reveal and podium build-ups
 
   // ---------- lobby ----------
   function open(mode) {
@@ -58,6 +58,7 @@ window.TV = (() => {
             if ("badge" in m) me.badge = LOOK.badgeSlot(m.badge);
             if ("win" in m) me.win = LOOK.okWin(m.win);
             if (LOOK.okPhoto(m.photo)) me.photo = m.photo;
+            me.ready = m.ready ?? true; // finished their look (an older phone doesn't say: counts as ready)
             renderPlayers(); broadcast();
           } else if (me) onPlayerMsg(me, m);
         });
@@ -71,23 +72,24 @@ window.TV = (() => {
   function renderPlayers() {
     const list = [...players.values()];
     const t = themeName(), fresh = renderPlayers.seen || (renderPlayers.seen = new Set());
-    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${fresh.has(p.id) ? "" : "joined"}">${LOOK.card({ ...p, name: p.name + (p.id === "tv" ? " (here)" : "") }, t, "on-stage")}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
+    $("lobbyPlayers").innerHTML = list.map(p => `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${fresh.has(p.id) ? "" : "joined"} ${p.ready === false ? "picking" : ""}">${LOOK.card({ ...p, name: p.name + (p.id === "tv" ? " (here)" : "") }, t, "on-stage")}<button data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join("");
     list.forEach(p => fresh.add(p.id));
     $("noPlayers").hidden = list.length > 0;
     $("tvPlayForm").parentElement.classList.toggle("tv-in", players.has("tv"));
     renderMini();
   }
   $("lobbyPlayers").addEventListener("click", e => {
-    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) { hostFirst = !hostHasLook(); return hostLook(hostFirst ? "chars" : "edit"); } // tap your own picture to change your look
+    if (!e.target.dataset.id && e.target.closest('[data-pid="tv"]')) { hostFirst = !hostHasLook(); const p = players.get("tv"); if (p) { p.ready = false; renderPlayers(); } return hostLook(hostFirst ? "chars" : "edit"); } // tap your own picture to change your look
     const id = e.target.dataset.id; if (!id) return;
     const p = players.get(id); p?.conn?.send({ t: "kicked" }); players.delete(id); renderPlayers();
   });
   $("tvName").value = store.get(TVNAME_KEY, "");
   // ---------- the host's own look (when this device is also a player): same camera, props and characters as guests ----------
   let hostPhoto = LOOK.okPhoto(store.get("btl-tvphoto", "")) ? store.get("btl-tvphoto", "") : null;
-  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = LOOK.badgeSlot(store.get("btl-tvbadge", null)), hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit", hostNext = "edit", hostFirst = false;
+  let hostProp = LOOK.slot(store.get("btl-tvprop", 0)), hostStream = null, hostBadge = null, hostWin = LOOK.okWin(store.get("btl-tvwin", null)), hostBack = "edit", hostNext = "edit", hostFirst = false;
   // Like a guest's phone: a new player picks a character (step 1), then its victory song (step 2)
-  const hostHasLook = () => !!hostPhoto || hostBadge !== null || (store.get("btl-tvchar", false) && !!ART.isValid(tvAvatar));
+  store.set("btl-tvbadge", null); // badges (icons instead of a character) are gone: a character or a photo
+  const hostHasLook = () => !!hostPhoto || (store.get("btl-tvchar", false) && !!ART.isValid(tvAvatar));
   const hostSongs = (back, next) => { hostBack = back; hostNext = next; hostLook("songs"); };
   function hostLook(mode) {
     const box = $("tvLook"), me = players.get("tv");
@@ -97,7 +99,7 @@ window.TV = (() => {
     box.hidden = false; box.dataset.mode = mode; box.dataset.first = hostHasLook() ? "" : "1";
     const t = themeName(), look = { name: me?.name || $("tvName").value.trim() || "Host", avatar: tvAvatar, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin };
     const step = hostFirst ? { chars: 1, songs: 2 }[mode] : 0;
-    $("tvLookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", badges: "Pick your badge", songs: "Pick your victory song" }[mode];
+    $("tvLookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", songs: "Pick your victory song" }[mode];
     $("tvLookWin").innerHTML = LOOK.winLabel(look);
     if (mode === "songs") $("tvLookWins").innerHTML = LOOK.winRow(look);
     $("tvLookPreview").innerHTML = LOOK.card(look, t, "phone-card", false);
@@ -109,7 +111,6 @@ window.TV = (() => {
       tvAvatar = id; store.set("btl-tvavatar", id); store.set("btl-tvchar", true); hostPhoto = null; store.set("btl-tvphoto", ""); hostBadge = null; store.set("btl-tvbadge", null); saveHost();
       setTimeout(() => hostSongs("chars", "edit"), 220);
     });
-    if (mode === "badges") $("tvLookBadges").innerHTML = LOOK.badgeRow(look, hostPhoto ? null : hostBadge);
   }
   function saveHost() { const p = players.get("tv"); if (p) { p.avatar = tvAvatar; p.photo = hostPhoto; p.prop = hostProp; p.badge = hostBadge; p.win = hostWin; renderPlayers(); broadcast(); } }
   function stopHostCam() { hostStream?.getTracks().forEach(t => t.stop()); hostStream = null; }
@@ -126,18 +127,13 @@ window.TV = (() => {
     hostPhoto = shot; store.set("btl-tvphoto", shot); hostBadge = null; store.set("btl-tvbadge", null); tone(1400, 0.05, "sine", 0.1); saveHost(); hostSongs("edit", "edit");
   });
   $("tvLookChar").addEventListener("click", () => hostLook("chars"));
-  $("tvLookBadge").addEventListener("click", () => hostLook("badges"));
   $("tvLookWin").addEventListener("click", () => { const m = $("tvLook").dataset.mode || "edit"; hostSongs(m, m); });
   $("tvLookWins").addEventListener("click", e => {
     const b = e.target.closest("[data-win]"); if (!b) return;
     hostWin = LOOK.okWin(b.dataset.win); store.set("btl-tvwin", hostWin); saveHost(); hostLook(hostNext);
   });
-  $("tvLookBadges").addEventListener("click", e => {
-    const b = e.target.closest("[data-badge]"); if (!b) return;
-    hostBadge = LOOK.badgeSlot(+b.dataset.badge); store.set("btl-tvbadge", hostBadge); hostPhoto = null; store.set("btl-tvphoto", ""); saveHost(); hostSongs("badges", "edit");
-  });
   $("tvLookCancel").addEventListener("click", () => hostLook($("tvLook").dataset.mode === "songs" ? hostBack : hostHasLook() ? "edit" : "chars"));
-  $("tvLookDone").addEventListener("click", () => hostLook(null));
+  $("tvLookDone").addEventListener("click", () => { const p = players.get("tv"); if (p) p.ready = true; hostLook(null); renderPlayers(); });
   let tvAvatar = ART.isValid(store.get("btl-tvavatar", "")) || ""; // nothing picked for you
 
   $("tvPlayForm").addEventListener("submit", e => {
@@ -146,28 +142,31 @@ window.TV = (() => {
     store.set(TVNAME_KEY, n);
     const p = players.get("tv");
     const fresh = !p;
-    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin });
+    if (p) p.name = n; else players.set("tv", { id: "tv", name: uniqueName(n), avatar: tvAvatar, score: 0, conn: null, online: true, prop: hostProp, photo: hostPhoto, badge: hostBadge, win: hostWin, ready: false });
     renderPlayers(); broadcast();
-    if (fresh) { hostFirst = !hostHasLook(); hostLook(hostFirst ? "chars" : "edit"); } // just like guests: make your look
+    if (fresh) { hostFirst = !hostHasLook(); players.get("tv").ready = false; hostLook(hostFirst ? "chars" : "edit"); } // just like guests: make your look, then "I'm ready"
   });
 
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
     prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; prefs.cat = $("cat").value; store.set(PREF_KEY, prefs); modeUi(); };
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
+  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", hiphop: "Hip-hop & R&B", punk: "Pop-punk", onehit: "One-hit wonders", kidspop: "Clean pop", xmas: "Christmas" })[prefs.cat] || "";
   function modeUi() {
     const kids = prefs.mode === "kids";
     $("answerField").hidden = kids;
     $("catMain").textContent = kids ? "Disney, Pixar and pop hits" : "90s pop";
     document.querySelectorAll("#cat .grown").forEach(o => { o.hidden = kids; o.disabled = kids; });
-    if (kids && !["main", "xmas"].includes(prefs.cat)) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
+    document.querySelectorAll("#cat .kidsonly").forEach(o => { o.hidden = !kids; o.disabled = !kids; });
+    // a category this copy doesn't offer (the new ones are in the Apple copy only), or not for this group: back to the first
+    const offered = [...$("cat").options].some(o => o.value === prefs.cat && !o.disabled);
+    if (!offered || (kids && !["main", "kidspop", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
     $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
     const was = document.body.dataset.theme;
     document.body.dataset.theme = themeName();
     if (was && was !== themeName()) { renderPlayers(); broadcast(); } // everyone's frame (and a selfie's or badge's prop) switch to the new category; characters stay as they are
     const label = id => $(id).selectedOptions[0]?.text || "";
-    const SHORT = { main: kids ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", xmas: "Christmas" };
-    $("setSummary").textContent = [kids && "Kids", SHORT[prefs.cat] || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
+    $("setSummary").textContent = [kids && "Kids", catShort() || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
   }
   // On a sideways phone / TV the settings live in a pop-up, so the QR code and players can be big.
   $("setBtn").addEventListener("click", () => document.body.classList.add("set-open"));
@@ -179,7 +178,7 @@ window.TV = (() => {
     $("setDone").textContent = "Open the lobby";
   }
   // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids).
-  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : "kids") : prefs.cat;
+  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : prefs.cat === "kidspop" ? "kidspop" : "kids") : prefs.cat;
   $("mode").addEventListener("change", savePrefs);
   $("answerMode").addEventListener("change", savePrefs);
   $("cat").addEventListener("change", savePrefs);
@@ -228,7 +227,7 @@ window.TV = (() => {
     const used = new Set();
     const kids = prefs.mode === "kids";
     const xmas = prefs.cat === "xmas", other = !kids && CATS[prefs.cat];
-    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? window.KIDS_SONGS : window.SONGS;
+    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? (prefs.cat === "kidspop" ? window.KIDSPOP_SONGS : window.KIDS_SONGS) : window.SONGS;
     for (const song of pickOrder(pool, prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
@@ -296,7 +295,8 @@ window.TV = (() => {
     ensureThemes();
   }
   // Extra grown-up categories (always shuffled; no levels).
-  const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS };
+  const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS, country: () => window.COUNTRY_SONGS,
+    hiphop: () => window.HIPHOP_SONGS, punk: () => window.PUNK_SONGS, onehit: () => window.ONEHIT_SONGS };
   const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
   // Every category has levels. Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   // (Small categories top up from the next level so a game always has enough songs.)
@@ -344,7 +344,7 @@ window.TV = (() => {
   function onError() {
     if (!game) return;
     if (game.phase === "end") { // the victory song wouldn't play: forget it and keep the winner screen (no "next round" here)
-      const cache = store.get(CACHE_KEY, {}); if (game.victory) { delete cache[game.victory]; store.set(CACHE_KEY, cache); }
+      const cache = store.get(CACHE_KEY, {}); if (game.victory) { delete cache[game.victory]; delete cache["win:" + game.victory]; store.set(CACHE_KEY, cache); }
       document.body.classList.remove("need-tap"); clearTimeout(playCheck); nowPlaying(null); return;
     }
     const r = game.rounds[game.idx];
@@ -401,6 +401,64 @@ window.TV = (() => {
   const isDouble = () => game.rounds.length > 1 && game.idx === game.rounds.length - 1;
   const WIN = 500, SPEED = 500, WRONG = -250;
 
+  // TV & movie hits and kids' Disney songs: the film or show the song is from, with its soundtrack's cover, up front.
+  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && prefs.cat !== "kidspop")) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
+  function showFilm(el, s, size) {
+    const f = filmOf(s);
+    el.hidden = !f;
+    el.innerHTML = !f ? "" : (f.art ? `<img src="${esc(f.art.replace("{w}", size).replace("{h}", size))}" alt="">` : "") +
+      `<span><small>${f.kind === "tv" ? "From the TV show" : "From the movie"}</small><b>${esc(f.from)}</b></span>`;
+    return !!f;
+  }
+
+  // The final round's card: Apple's 30-second preview of "The Final Countdown", played by the browser itself (never by
+  // MusicKit, which has the round's song waiting), faded out as the round starts. Without it, a drum roll made in code.
+  const FINAL = { id: "196480329", song: { title: "The Final Countdown", artist: "Europe" }, lengths: [310] };
+  let finalBuf = null, finalSrc = null, finalGain = null, finalLoading = null;
+  function loadFinal() {
+    if (!APPLE || finalBuf || finalLoading || !window.AM?.previewUrl) return;
+    finalLoading = (async () => {
+      try {
+        const url = await window.AM.previewUrl(FINAL.id, FINAL.song, FINAL.lengths); if (!url) return;
+        const res = await fetch(url); if (!res.ok) return;
+        const data = await res.arrayBuffer();
+        finalBuf = await new Promise((ok, no) => { const d = audio().decodeAudioData(data, ok, no); d?.catch?.(no); }).catch(() => null);
+      } catch {}
+    })();
+  }
+  function playFinal() {
+    stopFinal(0);
+    const c = audio();
+    if (!finalBuf) return drumRoll();
+    try {
+      finalSrc = c.createBufferSource(); finalGain = c.createGain();
+      finalSrc.buffer = finalBuf; finalBuf = null; // played once a game: the phone gets the memory back when it stops
+      finalGain.gain.setValueAtTime(0.0001, c.currentTime); finalGain.gain.exponentialRampToValueAtTime(0.75, c.currentTime + 1);
+      finalSrc.connect(finalGain).connect(c.destination); finalSrc.start();
+      const g = finalGain; finalSrc.onended = () => { if (finalGain === g) finalSrc = finalGain = null; };
+    } catch { finalSrc = finalGain = null; }
+  }
+  function stopFinal(secs = 1.2) {
+    if (!finalSrc) return;
+    const c = audio(), s = finalSrc, g = finalGain; finalSrc = finalGain = null;
+    try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(g.gain.value, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + secs); s.stop(c.currentTime + secs + 0.05); } catch {}
+  }
+  function drumRoll() { // a snare roll that speeds up and swells, then a big chord
+    try {
+      const c = audio(), t0 = c.currentTime, sr = c.sampleRate;
+      const hit = c.createBuffer(1, Math.floor(sr * 0.08), sr), d = hit.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+      let t = 0, k = 0;
+      while (t < 2.2) {
+        const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+        s.buffer = hit; f.type = "bandpass"; f.frequency.value = 1800; g.gain.value = 0.05 + 0.25 * (t / 2.2);
+        s.connect(f).connect(g).connect(c.destination); s.start(t0 + t);
+        t += Math.max(0.035, 0.14 - k++ * 0.006);
+      }
+      [262, 330, 392, 523].forEach(f => setTimeout(() => tone(f, 0.9, "triangle", 0.12), 2250));
+    } catch {}
+  }
+
   function setupRound() {
     stopAll();
     const r = cur();
@@ -408,13 +466,22 @@ window.TV = (() => {
     document.body.classList.remove("revealing", "playing", "incoming", "chatting", "bonusing"); nowPlaying(null);
     $("roundNo").textContent = `Round ${game.idx + 1} of ${game.rounds.length}` + (isDouble() ? " · Double points!" : "");
     $("songInfo").textContent = game.note || ""; game.note = "";
-    $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
+    if (APPLE) { // the round card: the round's number big, the category above it; the last round in gold
+      $("ready").classList.add("carded");
+      $("readyKicker").textContent = isDouble() ? "Up next · double points" : "Up next · " + (catShort() || "Get ready");
+      $("readySong").innerHTML = isDouble() ? '<b class="rc-n">Final round</b>' : `<b class="rc-n">Round ${game.idx + 1}</b><span class="rc-of">of ${game.rounds.length}</span>`;
+      replay($("ready"), "stamp");
+    } else $("readySong").textContent = isDouble() ? "Final round · double points!" : "Get ready…";
+    $("ready").classList.toggle("has-film", showFilm($("readyFilm"), r.song, 440));
     panel("ready");
     Object.assign(r, pickHit(contextHits(r.lines, r.song, r.hits || [{ i: r.i, at: r.at }]), prefs.lead, MIN_COUNTDOWN) || {}); // varies where in the song the line comes
     r.start = prefs.lead ? Math.max(0, deadline(r) - prefs.lead) : 0;
     r.choices = game.mc ? shuffle([r.song.a, ...(r.song.c || [])]) : null;
     document.body.classList.toggle("mc-game", !!game.mc);
     document.body.classList.toggle("finale", isDouble()); // the last round gets the gold, prime-time look
+    if (isDouble()) ensureThemes(); // a second try at any victory song not found when the game started
+    if (game.idx === game.rounds.length - 2) loadFinal();
+    if (isDouble() && game.rounds.length > 1 && !game.finalCued) { game.finalCued = true; playFinal(); }
     const cued = Y()?.cueVideoById({ videoId: r.videoId, startSeconds: r.start, art: r.art });
     // Apple Music: Start round waits until the song has loaded, so the tap itself starts it (an iPhone blocks music started any later)
     const btn = $("playBtn"), round = game.idx;
@@ -432,9 +499,11 @@ window.TV = (() => {
     const y = Y(), r = cur();
     if (!y) { $("songInfo").textContent = "Music player still loading…"; return; }
     game.phase = "live";
+    stopFinal();
     panel("live");
     $("songInfo").textContent = "";
     $("question").textContent = r.song.q;
+    $("live").classList.toggle("has-film", showFilm($("liveFilm"), r.song, 240));
     nowPlaying("Now playing", r.song);
     document.body.classList.add("playing"); lastTick = -1; lyricKey = ""; lastRing = -1; fixAt = 0;
     y.setVolume(100); y.unMute?.(); y.seekTo(r.start, true); y.playVideo();
@@ -503,7 +572,6 @@ window.TV = (() => {
   // ---------- answers: everyone gets one, locked in until the reveal ----------
   function onPlayerMsg(p, m) {
     if (m.t === "answer") answer(p, m.text);
-    else if (m.t === "emote") emote(p);
     else if (m.t === "bet") placeBet(p, m.amount);
     else if (m.t === "pick") pickBonus(p, m.text);
     else if (m.t === "avatar" && (!game || game.phase === "end")) { p.avatar = ART.isValid(m.avatar) || ""; p.photo = null; p.badge = null; renderPlayers(); broadcast(); } // new character between games
@@ -512,6 +580,7 @@ window.TV = (() => {
       if ("prop" in m) p.prop = LOOK.slot(m.prop);
       if ("badge" in m) p.badge = LOOK.badgeSlot(m.badge);
       if ("win" in m) p.win = LOOK.okWin(m.win);
+      if ("ready" in m) p.ready = !!m.ready;
       renderPlayers(); broadcast(); if (game) renderMini();
     }
   }
@@ -561,27 +630,76 @@ window.TV = (() => {
     const r = cur();
     cancelAnimationFrame(loop);
     game.phase = "reveal";
+    game.before = new Map([...players.values()].map(p => [p.id, p.score])); // for the build-up: everyone starts on last round's total
     for (const a of game.answers.values()) { a.pts = pointsFor(a); const p = players.get(a.id); if (p) p.score += a.pts; }
     for (const p of players.values()) { p.prevStreak = p.streak || 0; p.streak = game.answers.get(p.id)?.ok ? p.prevStreak + 1 : 0; }
     pickFastest();
     panel("reveal"); updateTvAnswer();
     document.body.classList.remove("playing", "incoming"); $("songInfo").classList.remove("here"); $("songInfo").textContent = "";
     document.body.classList.add("revealing"); nowPlaying(null);
-    $("answerBig").textContent = r.song.a; fitAnswer();
-    replay($("answerBig"), "pop"); replay(document.querySelector(".winrow"), "celebrate");
-    if (game.fastest) { fanfare(); confetti(70); } else tone(196, 0.45);
+    $("answerBig").classList.remove("tu", "pop"); $("answerBig").style.minHeight = ""; $("answerBig").textContent = r.song.a; fitAnswer();
     const full = r.lines[r.i].text;
     $("answerLine").innerHTML = (norm(full) === norm(r.song.a) ? "" : "“" + lyricHtml(full, true, r, false) + "” · ") + esc(`${r.song.title} · ${r.song.artist}`);
     document.querySelector(".fix").open = false;
     $("reportMsg").textContent = reportedIds().has(r.song.id) ? "You've reported this question." : "";
     $("musicBtn").textContent = $("chatMusic").textContent = "Pause music"; document.body.classList.remove("paused");
-    renderResults(); showNudge(r); renderMini(); broadcast();
+    renderResults(); showNudge(r); renderMini(); buildUp(); broadcast();
     $("nextBtn").focus();
     const hot = ranked().filter(p => p.streak >= 3 && game.answers.get(p.id)?.ok);
     const fire = $("streakLine"); fire.innerHTML = hot.map(p => `🔥 ${esc(p.name)} is on fire: ${p.streak} in a row!`).join("<br>"); fire.hidden = !hot.length;
     // After the reveal has sunk in, the screen settles into chat mode while the song keeps playing.
     clearTimeout(chatTimer); chatTimer = setTimeout(() => { if (game?.phase === "reveal" && !document.querySelector(".fix").open) chatMode(); }, 15000);
   }
+  // ---------- the reveal build-up: time's up → the answer → right and wrong, row by row → everyone slides to their new place ----------
+  // About 2.5 seconds. A tap on the screen skips to the end and Next round works at any time. Phones get their result at the end, with the TV.
+  const later = (ms, f) => seq.push(setTimeout(f, ms));
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const building = () => game?.phase === "reveal" && $("reveal").dataset.step !== "3";
+  function buildUp() {
+    seq.forEach(clearTimeout); seq = [];
+    const box = $("reveal"), ans = $("answerBig"), rows = [...$("results").children];
+    if (calm()) { box.dataset.step = "3"; game.hold = false; return landing(); }
+    game.hold = true; box.dataset.step = "0";
+    // the rows start in last round's order with last round's totals, nothing marked
+    // (stacked by their real heights: the fastest player's row is a little taller)
+    rows.forEach(li => li.style.transition = "none");
+    const tops = rows.map(li => li.offsetTop), hs = rows.map(li => li.offsetHeight), gap = rows.length > 1 ? tops[1] - tops[0] - hs[0] : 0;
+    const order = [...rows].sort((a, b) => a.dataset.o - b.dataset.o);
+    let y = tops[0];
+    for (const li of order) { const i = rows.indexOf(li); li.style.translate = `0 ${y - tops[i]}px`; y += hs[i] + gap; li.querySelector(".tot").textContent = li.dataset.from; }
+    void box.offsetWidth; rows.forEach(li => li.style.transition = "");
+    // "Time's up!" holds the answer's place, so nothing jumps when the answer lands
+    const said = ans.textContent; ans.style.minHeight = ans.offsetHeight + "px"; ans.classList.add("tu"); ans.textContent = "Time's up!";
+    sting();
+    later(750, () => { box.dataset.step = "1"; ans.classList.remove("tu"); ans.textContent = said; replay(ans, "pop"); chord(); });
+    const beat = Math.max(90, Math.min(160, 1000 / Math.max(order.length, 1)));
+    later(1450, () => box.dataset.step = "2");
+    order.forEach((li, k) => later(1450 + k * beat, () => {
+      li.classList.add("shown");
+      if (li.classList.contains("ok")) tone(784 + k * 30, 0.06, "sine", 0.08); else if (li.classList.contains("no")) tone(233, 0.09, "sine", 0.06);
+    }));
+    later(1450 + order.length * beat + 250, landing);
+  }
+  // the last step (or a skip): everyone slides into their new place, the fastest player is cheered, and the phones hear how they did
+  function landing() {
+    seq.forEach(clearTimeout); seq = [];
+    if (game?.phase !== "reveal") return;
+    const box = $("reveal"), ans = $("answerBig");
+    if (ans.classList.contains("tu")) { ans.classList.remove("tu"); ans.textContent = cur().song.a; replay(ans, "pop"); }
+    ans.style.minHeight = "";
+    box.dataset.step = "3";
+    for (const li of $("results").children) { li.classList.add("shown"); li.style.translate = ""; countTo(li.querySelector(".tot"), +li.dataset.from, +li.dataset.to); }
+    replay(document.querySelector(".winrow"), "celebrate");
+    if (game.fastest) { fanfare(); confetti(70); } else tone(196, 0.45);
+    if (game.hold) { game.hold = false; broadcast(); }
+  }
+  function countTo(el, from, to, ms = 650) {
+    if (!el) return;
+    if (from === to || calm()) { el.textContent = to; return; }
+    const t0 = performance.now();
+    (function step(now) { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); })(t0);
+  }
+  $("reveal").addEventListener("click", e => { if (building() && !e.target.closest("button,summary,details,a,input")) landing(); });
   function fitAnswer() { // a long answer shrinks until it fits on two lines
     const el = $("answerBig"); el.style.fontSize = "";
     for (let i = 0; i < 10; i++) {
@@ -610,7 +728,7 @@ window.TV = (() => {
   $("chatNext").addEventListener("click", () => nextRound());
   $("fixClose").addEventListener("click", () => { document.querySelector(".fix").open = false; $("nextBtn").focus(); });
   $("chatMusic").addEventListener("click", () => $("musicBtn").click());
-  document.querySelector(".fix").addEventListener("toggle", () => clearTimeout(chatTimer));
+  document.querySelector(".fix").addEventListener("toggle", () => { clearTimeout(chatTimer); if (building()) landing(); });
   function pickFastest() {
     const right = [...game.answers.values()].filter(a => a.ok).sort((a, b) => b.left - a.left);
     game.fastest = right[0]?.id || null;
@@ -621,17 +739,23 @@ window.TV = (() => {
   }
   function rankMap() { const m = new Map(); ranked().forEach((p, i) => m.set(p.id, i)); return m; }
   function renderResults() {
-    const now = rankMap();
-    $("results").innerHTML = ranked().map((p, i) => {
+    const list = ranked(), at = p => game.prevRank?.get(p.id) ?? 1e9;
+    const old = new Map([...list].sort((a, b) => at(a) - at(b) || list.indexOf(a) - list.indexOf(b)).map((p, k) => [p.id, k])); // last round's order
+    $("results").innerHTML = list.map((p, i) => {
       const a = game.answers.get(p.id), was = game.idx ? game.prevRank?.get(p.id) : null, moved = was == null ? 0 : was - i;
       const pts = a ? a.pts : 0;
-      return `<li style="--i:${i}" class="${a ? (a.ok ? "ok" : "no") : "none"}${game.fastest === p.id ? " star" : ""}">
+      return `<li style="--i:${i};--o:${old.get(p.id)}" data-o="${old.get(p.id)}" data-from="${game.before?.get(p.id) ?? p.score}" data-to="${p.score}" class="${a ? (a.ok ? "ok" : "no") : "none"}${game.fastest === p.id ? " star" : ""}">
         <span class="rk">${i + 1}${moved > 0 ? `<i class="up">▲${moved}</i>` : moved < 0 ? `<i class="down">▼${-moved}</i>` : ""}</span>
+        <span class="mark" aria-label="${a ? (a.ok ? "Right" : "Wrong") : "No answer"}">${a ? (a.ok ? "✓" : "✗") : "–"}</span>
         ${LOOK.thumb(p, themeName(), "av sm")}
-        <span class="nm"><span>${esc(p.name)} ${flame(p)}</span><small>${a ? (a.ok ? "✓ " : "✗ ") + "“" + esc(a.text) + "”" : "no answer"}</small></span>
+        <span class="nm"><span>${esc(p.name)} ${flame(p)}</span><small>${a ? (a.ok ? "got it" : "said “" + esc(a.text) + "”") : "no answer"}</small></span>
         <span class="pts ${pts > 0 ? "plus" : pts < 0 ? "minus" : ""}">${pts > 0 ? "+" : ""}${pts || "–"}</span>
         <span class="tot">${p.score}</span></li>`;
     }).join("");
+    // the tally under the answer: how many got it
+    const n = list.length, right = list.filter(p => game.answers.get(p.id)?.ok).length;
+    $("tally").className = "tally" + (right ? "" : " none");
+    $("tally").innerHTML = !n ? "" : n > 1 && right === n ? "<b>Everyone</b> got it!" : !right ? (n > 1 ? "<b>Nobody</b> got it" : "<b>Missed</b> it") : `<b>${right} of ${n}</b> got it right`;
     $("revealAttempts").innerHTML = [...game.answers.values()].map(a => `<li class="${a.ok ? "ok" : "no"}"><span>${a.ok ? "✓" : "✗"} ${esc(a.name)}: “${esc(a.text)}”</span><button class="btn tiny ghost" data-fix="${esc(a.id)}">${a.ok ? "Actually wrong" : "Actually right"}</button></li>`).join("") || `<li class="muted">No answers this round</li>`;
   }
   $("revealAttempts").addEventListener("click", e => {
@@ -704,20 +828,6 @@ window.TV = (() => {
       return `<li data-pid="${esc(p.id)}" class="${p.online || p.id === "tv" ? "" : "off"} ${isIn ? "in" : ""}">${LOOK.thumb(p, themeName(), "mini " + state)}<span><i class="n">${esc(p.name)}</i> <b>${p.score}</b>${isIn ? ' <em>✓ in</em>' : ""}</span>${flame(p)}</li>`;
     }).join("");
   }
-  // a player's character does its signature move (tapped on their phone)
-  const lastEmote = {};
-  function emote(p) {
-    if (Date.now() - (lastEmote[p.id] || 0) < 1200) return;
-    lastEmote[p.id] = Date.now();
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb):not(.out)`).forEach(el => ART.play(el));
-    document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"] :is(.lk,.lk-thumb)`).forEach(el => {
-      el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
-      // a little burst of music notes floats up from their picture
-      const box = el.closest("li") || el.parentElement;
-      ["♪", "♫", "♪"].forEach((n, i) => { const x = document.createElement("i"); x.className = "react"; x.textContent = n; x.setAttribute("aria-hidden", "true"); x.style.cssText = `--dx:${(i - 1) * 16}px;--w:${i * .12}s`; box.appendChild(x); setTimeout(() => x.remove(), 1600); });
-    });
-  }
-  $("miniScores").addEventListener("click", e => { const li = e.target.closest("[data-pid=tv]"); if (li) emote(players.get("tv")); });
   function nextRound() {
     stopAll(); Y()?.pauseVideo?.();
     if (!game) return;
@@ -733,11 +843,26 @@ window.TV = (() => {
     const stand = (p, place) => p ? `<div class="stand p${place}">${LOOK.card(p, themeName(), place === 1 ? "lk-first" : "lk-place")}<div class="block">${place}</div></div>` : "";
     $("podium").innerHTML = top ? `<div class="stands">${stand(list[1], 2)}${stand(top, 1)}${stand(list[2], 3)}</div><p class="champ">${esc(top.name)} wins!</p>` : "";
     $("finalScores").innerHTML = list.map((p, i) => `<li style="--i:${i}"><span class="who">${LOOK.thumb(p, themeName(), "av md")}${esc(p.name)}</span><span class="count" data-to="${p.score}">0</span></li>`).join("");
-    game.phase = "end"; updateTvAnswer(); broadcast();
+    // The podium builds: 3rd, then 2nd, a breath, then the winner. The victory song starts now, with the tap that ended the game
+    // (an iPhone blocks music started any later). A tap on the screen skips ahead; the buttons work at any time.
+    const end = $("end"); end.classList.add("build"); end.classList.remove("won");
+    game.phase = "end"; game.hold = !!top && !calm(); updateTvAnswer(); broadcast();
     show("end");
-    countUp(); fanfare(); confetti(140); setTimeout(() => game?.phase === "end" && confetti(100), 2600);
     if (top) playVictory(top);
+    seq.forEach(clearTimeout); seq = [];
+    if (!game.hold) return crowned();
+    const stands = [3, 2].map(n => end.querySelector(".stand.p" + n)).filter(Boolean);
+    stands.forEach((s, k) => later(500 + k * 1000, () => { s.classList.add("up"); tone(k ? 330 : 262, 0.14, "triangle", 0.12); }));
+    later(500 + stands.length * 1000 + 500, crowned);
   }
+  function crowned() { // the winner rises, then the scores
+    seq.forEach(clearTimeout); seq = [];
+    if (game?.phase !== "end") return;
+    const end = $("end"); end.querySelectorAll(".stand").forEach(s => s.classList.add("up")); end.classList.add("won");
+    countUp(); fanfare(); confetti(120); later(2600, () => game?.phase === "end" && confetti(80));
+    if (game.hold) { game.hold = false; broadcast(); }
+  }
+  $("end").addEventListener("click", e => { if (game?.phase === "end" && game.hold && !e.target.closest("button,a,input,.dock")) crowned(); });
 
   // ---------- lightning round: bet on a quick trivia question about a song from the category ----------
   const BET_SECS = 20, PICK_SECS = 15;
@@ -764,6 +889,7 @@ window.TV = (() => {
     panel("bonus"); $("roundNo").textContent = ""; $("songInfo").textContent = "";
     bonusMusic(t);
     [660, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.07, "square", 0.08), i * 70)); // zap
+    thunder(); // ...and the thunderclap under the takeover
     renderBonus(); renderMini(); broadcast();
     bonusClock(BET_SECS, askBonus);
   }
@@ -835,10 +961,19 @@ window.TV = (() => {
       : ph === "trivia" ? `${n} of ${players.size} locked in` + (me && b.picks.has("tv") ? " · you're locked in ✓" : "") : "";
     $("bonusTime").hidden = ph === "bonus";
     $("bonusResults").hidden = $("bonusNext").hidden = ph !== "bonus";
+    if (ph !== "bonus") $("bonusWin").hidden = true;
     if (ph === "bonus") {
-      $("bonusResults").innerHTML = ranked().map(p => {
-        const r = b.res.get(p.id) || { bet: 0, pts: 0 };
-        return `<li class="${r.ok ? "ok" : r.pick ? "no" : "none"}">${LOOK.thumb(p, themeName(), "av sm")}<span class="nm">${esc(p.name)}<small>${r.pick ? (r.ok ? "✓" : "✗") + " bet " + r.bet : "no answer"}</small></span><b class="${r.pts > 0 ? "plus" : r.pts < 0 ? "minus" : ""}">${r.pts > 0 ? "+" : ""}${r.pts || "–"}</b></li>`;
+      // who got it right comes first, biggest win first; then no answer; then wrong answers (overall rank breaks ties)
+      const res = p => b.res.get(p.id) || { bet: 0, pts: 0 }, order = p => res(p).ok ? 0 : res(p).pick ? 2 : 1;
+      const list = ranked().map((p, i) => ({ p, i })).sort((x, y) => order(x.p) - order(y.p) || res(y.p).pts - res(x.p).pts || x.i - y.i).map(x => x.p);
+      const right = list.filter(p => res(p).ok);
+      $("bonusWin").hidden = false;
+      $("bonusWin").innerHTML = !right.length ? "Nobody got it this time!"
+        : `⚡ ${right.map(p => `<b>${esc(p.name)}</b>`).join(right.length > 2 ? ", " : " & ")} got it right!`;
+      $("bonusResults").innerHTML = list.map(p => {
+        const r = res(p);
+        const why = !r.pick ? "no answer" : (r.ok ? "✓ right" : "✗ wrong") + (r.bet ? " · bet " + r.bet : " · bet 0");
+        return `<li class="${r.ok ? "ok" : r.pick ? "no" : "none"}">${LOOK.thumb(p, themeName(), "av sm")}<span class="nm">${esc(p.name)}<small>${why}</small></span><b class="${r.pts > 0 ? "plus" : r.pts < 0 ? "minus" : ""}">${r.pts > 0 ? "+" + r.pts : r.pts < 0 ? "−" + Math.abs(r.pts) : "0"}</b></li>`;
       }).join("");
       const left = game.rounds.length - game.idx - 1;
       $("bonusNext").textContent = left === 1 ? "Final round" : "Next round";
@@ -850,10 +985,15 @@ window.TV = (() => {
 
   // ---------- celebrations ----------
   function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function sting() { tone(784, 0.09, "triangle", 0.14); setTimeout(() => tone(523, 0.24, "triangle", 0.14), 110); } // time's up
+  function chord() { [523, 659, 784].forEach(f => tone(f, 0.22, "triangle", 0.07)); } // the answer lands
   function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, i === 3 ? 0.35 : 0.12, "triangle", 0.18), i * 110)); }
   function confetti(n) {
     const box = document.createElement("div"); box.className = "confetti";
-    const colors = ["#ff3d9a", "#19e3d1", "#ffe14d", "#b18cff", "#ff8a3d", "#ffffff"];
+    const css = getComputedStyle(document.body), v = k => css.getPropertyValue(k).trim(), snow = themeName() === "xmas";
+    // mostly gold and ivory, with a touch of the category's own colour (Christmas: snow, gold and a berry red)
+    const colors = snow ? ["#ffffff", "#fff6e0", "#ffffff", v("--gold") || "#ffd894", "#c64053"] : [v("--gold") || "#ffd894", v("--gold-hi") || "#ffe7aa", "#fff6e0", v("--gold") || "#ffd894", v("--accent") || "#ffffff"];
+    if (snow) box.classList.add("snow");
     box.innerHTML = Array.from({ length: n }, () => `<i style="--x:${Math.random() * 100}vw;--c:${colors[Math.random() * colors.length | 0]};--r:${Math.random() * 360 | 0}deg;--d:${2 + Math.random() * 2}s;--w:${Math.random() * .8}s;--s:${.6 + Math.random() * .8}"></i>`).join("");
     document.body.appendChild(box); setTimeout(() => box.remove(), 5000);
   }
@@ -878,11 +1018,12 @@ window.TV = (() => {
     const key = store.get(KEY_KEY, ""); if ((!key && !APPLE) || window.BTL_DEMO) return;
     const cache = store.get(CACHE_KEY, {});
     for (const s of new Set([...players.values()].map(p => LOOK.winSong(p, game?.kids)))) {
-      if (!s || cache[s.id]?.dur) continue;
+      if (!s || winEntry(s)) continue;
       try {
+        if (APPLE) { await appleWin(s); continue; }
         const ly = await fetchLyrics(s); if (!ly) continue;
         const known = window.VIDEOS?.[s.title + "|" + s.artist] || cache["v:" + s.title + "|" + s.artist] || cache[s.id]?.videoId;
-        const vid = APPLE ? (known ? { id: known } : await AM.search(s, ly.duration)) : known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
+        const vid = known && await checkVideo(known, ly.duration, key) ? { id: known } : await findVideo(s, ly.duration, key); if (!vid) continue;
         if (vid.art) cache["art:" + vid.id] = vid.art;
         cache[s.id] = { a: s.a, videoId: vid.id, art: cache["art:" + vid.id] || "", lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
         cache["v:" + s.title + "|" + s.artist] = vid.id; cache["ok:" + vid.id] = 1;
@@ -890,8 +1031,32 @@ window.TV = (() => {
       } catch {}
     }
   }
+  // A victory song ready to play: found with lyrics timing (shared with rounds), or a victory-only find ("win:")
+  const winEntry = s => { const c = store.get(CACHE_KEY, {}); return c[s.id]?.videoId && c[s.id]?.dur ? c[s.id] : c["win:" + s.id]?.videoId ? c["win:" + s.id] : null; };
+  // Apple Music: like a round, every timed version of the lyrics is offered, so Apple's recording (radio edit, album cut...)
+  // can match one of them. If none matches, or there are no lyrics, any recording of the song will do for a victory song:
+  // it only needs to start a little before the chorus. (Only the first version used to be tried, so many picks were never found.)
+  async function appleWin(s) {
+    let opts = []; try { opts = await BTL.lyricOptions(s); } catch {}
+    const fits = d => d ? opts.filter(o => Math.abs(o.duration - d) <= 4).sort((a, b) => Math.abs(a.duration - d) - Math.abs(b.duration - d))[0] : null;
+    let cache = store.get(CACHE_KEY, {});
+    const known = cache["v:" + s.title + "|" + s.artist];
+    let vid = known && fits(cache["dur:" + known]) ? { id: known, dur: cache["dur:" + known] } : opts.length ? await AM.search(s, opts.map(o => o.duration)) : null;
+    const ly = vid ? fits(vid.dur) : null;
+    if (!vid) vid = await AM.search(s); // no length to match: the best match by name and artist
+    if (!vid) return false;
+    cache = store.get(CACHE_KEY, {}); // (may have changed while looking)
+    if (vid.art) cache["art:" + vid.id] = vid.art;
+    if (ly) {
+      cache[s.id] = { a: s.a, videoId: vid.id, art: cache["art:" + vid.id] || "", lines: ly.lines, i: ly.i, at: ly.at, hits: ly.hits, dur: ly.duration || 1 };
+      cache["v:" + s.title + "|" + s.artist] = vid.id; cache["dur:" + vid.id] = vid.dur; cache["ok:" + vid.id] = 1;
+    } else cache["win:" + s.id] = { videoId: vid.id, art: cache["art:" + vid.id] || "", at: (opts[0]?.hits || [opts[0]])[0]?.at || 57 };
+    store.set(CACHE_KEY, cache);
+    return true;
+  }
   function playVictory(p) {
     const y = Y(); if (!y?.loadVideoById) return;
+    if (APPLE) return appleVictory(p);
     let s = LOOK.winSong(p, game?.kids), c = s && store.get(CACHE_KEY, {})[s.id];
     if (!c?.videoId && game?.rounds.length) {
       // No walk-off track found yet (e.g. the day's YouTube searches ran out): replay the chorus of a song from this game,
@@ -900,13 +1065,28 @@ window.TV = (() => {
       s = r.song; c = r;
     }
     if (!c?.videoId) return;
+    startVictory(p, s, c);
+  }
+  function startVictory(p, s, c) {
+    const y = Y(); if (!y?.loadVideoById) return;
     game.victory = s.id;
     const hook = (c.hits || [c])[0]?.at || 30;
     y.setVolume(100); y.loadVideoById({ videoId: c.videoId, art: c.art, startSeconds: Math.max(0, hook - 12) }); // starts just before the big hook
     nowPlaying(`${p.name}'s victory song`, s);
     checkPlaying(); // the phone may want a tap for it (Apple Music: anywhere; YouTube: on the video), asked once
   }
-  function stopAll() { clearTimeout(playCheck); document.body.classList.remove("need-tap"); $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); }
+  // Apple Music: always the winner's own songs. Their pick; if it isn't found yet, it's looked up now (a second or two, while
+  // the podium builds), then their other victory songs. Never a song from the game: that sounded like the last round carrying on.
+  async function appleVictory(p) {
+    const g = game, still = () => game === g && game.phase === "end";
+    const pick = LOOK.winSong(p, g.kids), rest = LOOK.winList(p).filter(s => s !== pick && !(g.kids && LOOK.grownUp(s.id)));
+    let s = pick && winEntry(pick) ? pick : null;
+    if (!s && pick && await appleWin(pick).catch(() => false)) s = pick;
+    if (!s) s = rest.find(winEntry) || null;
+    for (const alt of rest) { if (s || !still()) break; if (await appleWin(alt).catch(() => false)) s = alt; }
+    if (s && still()) startVictory(p, s, winEntry(s));
+  }
+  function stopAll() { seq.forEach(clearTimeout); seq = []; if (game) game.hold = false; clearTimeout(playCheck); document.body.classList.remove("need-tap"); $("tapHint").hidden = true; $("playerWrap").classList.remove("big"); clearTimeout(chatTimer); cancelAnimationFrame(loop); clearInterval(fader); clearInterval(answerTimer); clearInterval(bonusTimer); Y()?.setVolume?.(100); stopFinal(0.4); }
 
   $("playBtn").addEventListener("click", startRound);
   $("nextBtn").addEventListener("click", nextRound);
@@ -922,6 +1102,8 @@ window.TV = (() => {
   // ---------- telling the phones what's happening ----------
   function broadcast(extra = {}) {
     const r = game && game.rounds[game.idx];
+    // During a build-up the phones wait with the room (suspense): they get the full result, as older versions expect, and hold it back on screen.
+    const hold = !!game?.hold && (game.phase === "reveal" || game.phase === "end");
     const list = ranked(), board = list.map(p => ({ name: p.name, score: p.score, avatar: p.avatar, badge: LOOK.badgeSlot(p.badge), photo: !!p.photo }));
     for (const p of players.values()) {
       if (!p.conn) continue;
@@ -930,6 +1112,7 @@ window.TV = (() => {
         round: game ? game.idx + 1 : 0, total: game ? game.rounds.length : 0, board, double: game ? isDouble() : false,
         rank: list.indexOf(p) + 1, ...extra,
       };
+      if (hold) s.suspense = true;
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
       if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; }
       if (game) s.kids = game.kids;
@@ -949,5 +1132,5 @@ window.TV = (() => {
     }
   }
 
-  return { open, setPlayer, get song() { return game?.rounds[game.idx]?.song; } };
+  return { open, setPlayer, get song() { return game?.rounds[game.idx]?.song; }, get round() { return game?.rounds[game.idx]; }, get phase() { return game?.phase || null; } }; // round, phase: read by the tests
 })();

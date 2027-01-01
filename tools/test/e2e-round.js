@@ -1,0 +1,26 @@
+const BASE = process.env.BASE || 'https://joshgleb.github.io/beat-the-line/next/';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext(); const errs = [];
+  const tv = await ctx.newPage(); await tv.setViewportSize({ width: 852, height: 393 }); await mocks(tv); tv.on('pageerror', e => { errs.push('tv: ' + e.message); console.log('TV ERROR', e.message); }); tv.on('console', m => { if (m.type() === 'error') console.log('TV console', m.text().slice(0, 160)); });
+  await tv.goto(BASE + '?v=36'); await tv.waitForTimeout(2000);
+  console.log('TV:', await tv.evaluate(() => (document.body.innerText.match(/Version \d+/) || ['?'])[0]));
+  await tv.click('#goAdults'); await tv.waitForFunction(() => /^[A-Z]{4}$/.test(document.getElementById('code').textContent), null, { timeout: 30000 });
+  const code = await tv.textContent('#code'); await tv.fill('#ytKey', 'k'); await tv.click('#saveKey'); if (await tv.isVisible('#setDone')) await tv.click('#setDone');
+  const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await mocks(ph); ph.on('pageerror', e => errs.push('phone: ' + e.message));
+  await ph.goto(BASE + '?join=' + code); await ph.fill('#joinName', 'Sam'); await ph.click('#joinForm .btn.big');
+  await ph.waitForSelector('#pLook[data-mode="chars"]:not([hidden])', { timeout: 30000 }); await ph.waitForTimeout(800);
+  await ph.click('#pPick [data-av="diva"]'); await ph.click('#pWins [data-win] >> nth=0'); await ph.click('#lookDone'); await tv.waitForTimeout(1200);
+  console.log('lobby:', (await tv.textContent('#lobbyPlayers')).replace(/\s+/g,' ').slice(0,60)); await tv.click('#startGame'); for (let i = 0; i < 40 && !(await tv.isVisible('#round.active')); i++) { await tv.waitForTimeout(1000); if (i % 5 === 4) console.log('  waiting', i + 1, 's:', await tv.evaluate(() => document.body.dataset.screen + ' | ' + (document.querySelector('.screen.active')?.innerText || '').replace(/\s+/g,' ').slice(0, 160))); } await tv.screenshot({ path: 'vis/e2e-round-start.png' });
+  await tv.waitForFunction(() => !document.getElementById('playBtn').disabled, null, { timeout: 30000 }); await tv.click('#playBtn');
+  const song = await tv.evaluate(() => TV.song);
+  await ph.waitForSelector('#pAnswer:not([hidden])', { timeout: 20000 }); await ph.fill('#pAnswerText', song.a); await ph.click('#pAnswer button[type=submit]');
+  await tv.waitForSelector('#reveal:not([hidden])', { timeout: 60000 }); await tv.waitForTimeout(300);
+  console.log('0.3s  TV:', await tv.evaluate(() => document.getElementById('reveal').dataset.step + ' ' + document.getElementById('answerBig').textContent), '| phone:', (await ph.textContent('#pStatus')).replace(/\s+/g, ' '));
+  await tv.waitForTimeout(3200);
+  console.log('3.5s  TV:', await tv.evaluate(() => document.getElementById('reveal').dataset.step + ' ' + document.getElementById('answerBig').textContent + ' | ' + document.getElementById('revealWho').textContent), '| phone:', (await ph.textContent('#pStatus')).replace(/\s+/g, ' '));
+  await tv.click('#quitBtn'); await tv.waitForSelector('#end.active'); await tv.waitForTimeout(1000);
+  console.log('end 1s phone:', (await ph.textContent('#pStatus')).replace(/\s+/g, ' '));
+  await tv.waitForTimeout(3500); await tv.screenshot({ path: 'vis/e2e-round-end.png' });
+  console.log('end 4.5s TV:', await tv.textContent('.champ'), '| phone:', (await ph.textContent('#pStatus')).replace(/\s+/g, ' ').slice(0, 50));
+  console.log('errors:', errs.length ? errs.join(' | ') : 'none'); await b.close(); srv.close();
+})().catch(async e => { console.log('FAILED', e.message.split('\n')[0]); process.exit(1); });

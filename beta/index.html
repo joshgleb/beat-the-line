@@ -17,6 +17,7 @@
 <link rel="preload" href="../fonts/inter-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="../intro.css">
 </head>
 <body>
 
@@ -84,14 +85,13 @@
       <div id="tvLookProps" class="look-props"></div>
       <button id="tvLookWin" class="look-win" type="button"></button>
       <div id="tvLookChars" class="av-grid look-chars"></div>
-      <div id="tvLookBadges" class="look-badges"></div>
       <div id="tvLookWins" class="look-wins"></div>
       <p id="tvLookMsg" class="muted small look-msg"></p>
       <div class="look-btns">
         <button id="tvLookSnap" class="btn big look-snap" type="button">Snap</button>
-        <button id="tvLookDone" class="btn big look-done" type="button">Done</button>
+        <button id="tvLookDone" class="btn big look-done" type="button">I'm ready</button>
       </div>
-      <div class="look-alt"><button id="tvLookChar" class="linkbtn look-char" type="button">Change character</button><button id="tvLookPhoto" class="linkbtn look-photo" type="button">Take my photo</button><button id="tvLookBadge" class="linkbtn look-badge" type="button">Make a badge</button></div>
+      <div class="look-alt"><button id="tvLookChar" class="linkbtn look-char" type="button">Change character</button><button id="tvLookPhoto" class="linkbtn look-photo" type="button">Take my photo</button></div>
       <button id="tvLookCancel" class="linkbtn look-cancel" type="button">Back</button>
     </div>
     <div class="card" id="setCard">
@@ -100,7 +100,7 @@
         <select id="mode"><option value="adults">Grown-ups</option><option value="kids">Kids</option></select>
       </label>
       <label class="field">Songs
-        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="xmas">Christmas</option></select>
+        <select id="cat"><option value="main" id="catMain">90s pop</option><option value="club" class="grown">2000s club & dance</option><option value="eighties" class="grown">80s</option><option value="rock" class="grown">Classic rock</option><option value="screen" class="grown">TV & movie hits</option><option value="country" class="grown">Country</option><option value="hiphop" class="grown">90s & 2000s hip-hop & R&B</option><option value="punk" class="grown">Pop-punk & 2000s alt rock</option><option value="onehit" class="grown">One-hit wonders</option><option value="kidspop" class="kidsonly">Clean pop hits</option><option value="xmas">Christmas</option></select>
       </label>
       <label class="field" id="answerField">Answers
         <select id="answerMode"><option value="type">Type or say it</option><option value="mc">Multiple choice</option></select>
@@ -185,12 +185,14 @@
 
   <div class="stage">
     <div id="ready" class="ready">
-      <p class="muted">Up next</p>
+      <p class="muted" id="readyKicker">Up next</p>
       <h2 id="readySong" class="song"></h2>
+      <div id="readyFilm" class="film-card" hidden></div>
       <button id="playBtn" class="btn big">Start round</button>
     </div>
 
     <div id="live" class="live" hidden>
+      <div id="liveFilm" class="film-tag" hidden></div>
       <p id="question" class="question"></p>
       <div class="timer">
         <div class="track"><div id="timeBar"></div></div>
@@ -211,8 +213,10 @@
 
     <div id="reveal" class="reveal" hidden>
       <div class="winrow"><div id="revealAv" class="reveal-av"></div><div class="who-col"><p id="revealWho" class="who-won"></p><p id="streakLine" class="streak-line" hidden></p></div></div>
+      <p id="answerKicker" class="akick">The answer</p>
       <h2 id="answerBig" class="answer"></h2>
       <p id="answerLine" class="aline"></p>
+      <p id="tally" class="tally"></p>
       <ol id="results" class="results"></ol>
       <div class="row center reveal-actions">
         <button id="musicBtn" class="btn ghost">Pause music</button>
@@ -248,6 +252,7 @@
       <div id="bonusChoices" class="choice-grid bonus-choices" hidden></div>
       <div id="tvBet" class="tv-bet" hidden></div>
       <p id="bonusStatus" class="muted lock-count"></p>
+      <p id="bonusWin" class="bonus-win" hidden></p>
       <ul id="bonusResults" class="bonus-results" hidden></ul>
       <button id="bonusNext" class="btn big" hidden>Next round</button>
     </div>
@@ -325,7 +330,6 @@
       <div id="lookProps" class="look-props"></div>
       <button id="lookWin" class="look-win" type="button"></button>
       <div id="pPick" class="av-grid look-chars"></div>
-      <div id="pBadges" class="look-badges"></div>
       <div id="pWins" class="look-wins"></div>
       <p id="lookMsg" class="muted small look-msg"></p>
       <div class="look-btns">
@@ -333,12 +337,10 @@
         <button id="lookDone" class="btn big look-done" type="button">I'm ready</button>
         <button id="lookChange" class="btn look-change" type="button">Change my look</button>
       </div>
-      <div class="look-alt"><button id="lookChar" class="linkbtn look-char" type="button">Change character</button><button id="lookPhoto" class="linkbtn look-photo" type="button">Take my photo</button><button id="lookBadge" class="linkbtn look-badge" type="button">Make a badge</button></div>
+      <div class="look-alt"><button id="lookChar" class="linkbtn look-char" type="button">Change character</button><button id="lookPhoto" class="linkbtn look-photo" type="button">Take my photo</button></div>
       <button id="lookCancel" class="linkbtn look-cancel" type="button">Back</button>
-      <p class="look-tip muted small">Tap your picture to make it dance on the TV</p>
     </div>
-    <button id="pFig" class="pfig" type="button" aria-label="Tap to make your character dance on the TV"></button>
-    <p id="pFigHint" class="muted small">Tap your character to dance on the TV</p>
+    <div id="pFig" class="pfig"></div>
   </div>
   <p id="pConn" class="muted small center" role="status"></p>
 </section>
@@ -366,9 +368,15 @@
 <script src="../songs-eighties.js"></script>
 <script src="../songs-rock.js"></script>
 <script src="../songs-screen.js"></script>
+<script src="../songs-country.js"></script>
+<script src="../songs-hiphop.js"></script>
+<script src="../songs-punk.js"></script>
+<script src="../songs-onehit.js"></script>
+<script src="../songs-kidspop.js"></script>
 <script src="../songs-levels.js"></script>
 <script src="../songs-apple.js"></script>
 <script src="../songs-rewrite.js"></script>
+<script src="../songs-from.js"></script>
   <script src="../trivia.js"></script>
 <script src="../art/roster.js"></script>
 <script src="../art.js"></script>
@@ -380,5 +388,6 @@
 <script src="../common.js"></script>
 <script src="../tv.js"></script>
 <script src="../phone.js"></script>
+<script src="../intro.js"></script>
 </body>
 </html>

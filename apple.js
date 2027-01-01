@@ -10,7 +10,8 @@ window.AM = (() => {
     loading = new Promise((resolve, reject) => {
       const go = async () => {
         try {
-          await MusicKit.configure({ developerToken: token(), app: { name: "Beat the Line", build: "1" } });
+          // suppressErrorDialog: Apple's own pop-up ("MEDIA_SESSION: NotSupportedError…") blocks the TV mid-party; the game handles a failed song itself
+          await MusicKit.configure({ developerToken: token(), app: { name: "Beat the Line", build: "1" }, suppressErrorDialog: true });
           music = MusicKit.getInstance(); resolve(music);
         } catch (e) { reject(e); }
       };
@@ -25,7 +26,9 @@ window.AM = (() => {
 
   // ---------- catalog search: the studio recording whose length matches the synced lyrics ----------
   const norm = s => " " + String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim() + " ";
-  const BAD = /\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella)\b/i;
+  const BAD = /\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|reprise)\b/i;
+  // a film's soundtrack in another language (Disney's Spanish, Japanese... editions), or a story album with narration over the songs
+  const OTHER = /\b(japanese|korean|mandarin|cantonese|chinese|thai|hindi|tamil|spanish|espa[nñ]ol|castellano|latino|latinoamericano|banda sonora|bande originale|fran[cç]ais|french|deutsch|german|italiano|italian|portugu[eê]s|brasil|polski|nederlands|dutch|songs and story|read-?along|storyteller|story ?book)\b/i;
   async function search(song, wantDur, signal) {
     const title = song.title.replace(/\(.*?\)/g, "").trim(), artist = song.artist.replace(/^\*/, "");
     const url = `${API}${storefront()}/search?types=songs&limit=20&term=${encodeURIComponent(title + " " + artist)}`;
@@ -43,11 +46,13 @@ window.AM = (() => {
     const who = norm(artist).trim().split(" ").filter(w => w.length > 1 && w !== "the")[0] || "";
     return items.map(it => {
       const a = it.attributes || {}, dur = (a.durationInMillis || 0) / 1000, name = a.name || "";
-      const gap = Math.min(...wants.map(d => Math.abs(dur - d)));
+      const gap = wants.length ? Math.min(...wants.map(d => Math.abs(dur - d))) : 0; // no lengths given: any recording
       let score = -gap * 2;
       // a live, remixed or covered take (but not a song whose own title has the word: "Live and Let Die")
       const off = s => BAD.test(String(s).toLowerCase().split(title.toLowerCase()).join(" "));
       if (off(name) || off(a.albumName || "")) score -= 60;
+      const other = s => OTHER.test(String(s).toLowerCase().split(title.toLowerCase()).join(" "));
+      if (other(name) || other(a.albumName || "")) score -= 60;
       if (/\b(edit|version|mix)\b/i.test(name)) score -= 3; // prefer the plain album cut when lengths tie
       if (/\[|\bfeat\.|\(with /i.test(name)) score -= 3; // ...and the version without guest verses or extra tags
       if (/\b(hits|best of|collection|essentials?|anthology|compilation|now that|\d0'?s)\b/i.test(a.albumName || "") && !norm(a.albumName || "").includes(norm(artist))) score -= 2; // the band's own album over a various-artists mix
@@ -67,6 +72,7 @@ window.AM = (() => {
   //    through, or a tap while it was still loading, used to start the song from the top);
   //  - while it's loading, a second play() is not sent (that restarted it);
   //  - getPlayerState() says "buffering" (3) while it loads, so the game waits instead of asking for a tap.
+  const dlog = t => { try { window.BTL_LOG?.("song: " + t); } catch {} }; // on screen with ?debug=1
   function player(onError) {
     let target = null, volume = 1, want = false, fixing = false, queuing = null;
     const PS = () => window.MusicKit?.PlaybackStates || { loading: 1, playing: 2, seeking: 6, waiting: 8, stalled: 9 };
@@ -80,26 +86,28 @@ window.AM = (() => {
       Promise.resolve(music.seekToTime(t)).catch(() => {}).finally(() => { fixing = false; music.volume = volume; });
     };
     music.addEventListener("playbackStateDidChange", () => {
+      const S = window.MusicKit?.PlaybackStates || {}; dlog(`${Object.keys(S).find(k => S[k] === music.playbackState) || music.playbackState} at ${(music.currentPlaybackTime || 0).toFixed(1)}s`);
       if (!music.isPlaying) return;
       document.getElementById("tapHint").hidden = true; document.getElementById("playerWrap").classList.remove("big"); document.body.classList.remove("need-tap");
       toTarget();
     });
-    music.addEventListener("mediaPlaybackError", () => onError?.());
+    music.addEventListener("mediaPlaybackError", e => { dlog(`error ${e?.errorCode || e?.reason || e?.name || ""} ${e?.description || e?.message || ""}`.slice(0, 110)); onError?.(); });
     const P = {
       async cueVideoById({ videoId, startSeconds = 0, art: a }) {
-        target = startSeconds; want = false; art(a);
+        target = startSeconds; want = false; art(a); dlog(`queue ${videoId} at ${Math.round(startSeconds)}s${music.isAuthorized ? "" : " (not signed in)"}`);
         // startTime: newer MusicKit starts the song there; otherwise it's moved there once it plays
         const q = queuing = Promise.resolve(music.setQueue({ song: videoId, startPlaying: false, startTime: startSeconds })).catch(() => { onError?.(); });
         await q; if (queuing === q) queuing = null;
       },
-      async loadVideoById(o) { const c = P.cueVideoById(o); want = true; await c; P.playVideo(); }, // wanted while it loads: no tap asked for yet
+      async loadVideoById(o) { const c = P.cueVideoById(o); want = true; await c; P.playVideo(true); }, // wanted while it loads: no tap asked for yet. (true: play() is sent even while Apple says it's loading the new song; it hasn't been asked yet)
       seekTo(t) { if (music.isPlaying) { target = null; Promise.resolve(music.seekToTime(t)).catch(() => {}); } else target = t; },
       playVideo(tapped) {
         want = true;
         if (music.isPlaying) return toTarget();
         if (loading() && !tapped) return; // already on its way: asking again restarts it from the top (a tap on a stuck song still tries)
         if (target != null && Math.abs((music.currentPlaybackTime || 0) - target) > 1.5) music.volume = 0; // don't let the intro be heard before the jump
-        const go = () => Promise.resolve(music.play()).catch(() => {}); // turned down? the game asks for a tap
+        dlog("play" + (tapped ? " (tap)" : ""));
+        const go = () => Promise.resolve(music.play()).catch(err => dlog("play refused: " + (err?.name || err))); // turned down? the game asks for a tap
         if (queuing) queuing.then(go); else go(); // straight away, while the tap still counts as a tap
       },
       pauseVideo() { want = false; try { music.pause(); } catch {} },
@@ -111,5 +119,17 @@ window.AM = (() => {
     return P;
   }
 
-  return { load, signIn, signedIn, search, player };
+  // ---------- Apple's 30-second preview of a song: plain audio, no sign-in, no MusicKit (the opening plays it) ----------
+  async function previewUrl(id, song, lengths) {
+    const get = async sid => {
+      const r = await fetch(`${API}${storefront()}/songs/${sid}`, { headers: { Authorization: "Bearer " + token() }, signal: BTL.timed(undefined, 12000) });
+      if (!r.ok) throw new Error("Apple Music " + r.status);
+      return (await r.json()).data?.[0]?.attributes?.previews?.[0]?.url || "";
+    };
+    try { const u = await get(id); if (u) return u; } catch {}
+    const v = song && await search(song, lengths); // not in this country's catalog under that number: the same recording by name and length
+    return v ? get(v.id) : "";
+  }
+
+  return { load, signIn, signedIn, search, player, previewUrl };
 })();

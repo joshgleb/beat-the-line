@@ -1,5 +1,5 @@
 // Shared helpers: storage, text matching, answer judging, lyrics and YouTube lookups.
-const APP_VERSION = "35"; // keep in step with sw.js (btl-v35)
+const APP_VERSION = "48"; // keep in step with sw.js (btl-v48)
 window.BTL = (() => {
   const $ = id => document.getElementById(id);
   const store = {
@@ -141,7 +141,8 @@ window.BTL = (() => {
     }
     if (!res?.ok) throw new Error("lyrics " + (res?.status || "network"));
     const aN = norm(artist).trim();
-    const list = (await res.json()).filter(r => r.syncedLyrics && !r.instrumental)
+    const OTHER = /\b(japanese|korean|spanish|espa[nñ]ol|castellano|latino|fran[cç]ais|french|deutsch|german|italiano|portugu[eê]s|reprise)\b/i;
+    const list = (await res.json()).filter(r => r.syncedLyrics && !r.instrumental && !(OTHER.test(r.trackName + " " + r.albumName) && !OTHER.test(song.title)))
       .sort((a, b) => norm(b.artistName).includes(aN) - norm(a.artistName).includes(aN));
     const out = [];
     for (const r of list) {
@@ -206,11 +207,34 @@ window.BTL = (() => {
       o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + len);
     } catch {}
   }
+  // the page's one audio context (iPhone: it works once a tap has started it, as tone() does)
+  function audio() { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume?.(); return actx; }
+  // The lightning round's thunderclap, made in code: a bright crack, then a low rumble that rolls away (about 3 s).
+  function thunder(vol = 0.5) {
+    try {
+      const c = audio(), t0 = c.currentTime, sr = c.sampleRate;
+      const crack = c.createBuffer(1, Math.floor(sr * 0.35), sr), cd = crack.getChannelData(0);
+      for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 3);
+      const len = 3.2, roll = c.createBuffer(1, Math.floor(sr * len), sr), rd = roll.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < rd.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; rd[i] = last * 3.5; } // brown noise
+      const a = c.createBufferSource(), hp = c.createBiquadFilter(), ag = c.createGain();
+      a.buffer = crack; hp.type = "highpass"; hp.frequency.value = 1200; ag.gain.value = vol * 0.9;
+      a.connect(hp).connect(ag).connect(c.destination); a.start(t0);
+      const b = c.createBufferSource(), lp = c.createBiquadFilter(), bg = c.createGain();
+      b.buffer = roll; lp.type = "lowpass";
+      lp.frequency.setValueAtTime(900, t0); lp.frequency.exponentialRampToValueAtTime(140, t0 + len);
+      bg.gain.setValueAtTime(0.0001, t0); bg.gain.exponentialRampToValueAtTime(vol, t0 + 0.12);
+      bg.gain.exponentialRampToValueAtTime(vol * 0.45, t0 + 0.7); bg.gain.exponentialRampToValueAtTime(vol * 0.8, t0 + 1.1);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      b.connect(lp).connect(bg).connect(c.destination); b.start(t0 + 0.04);
+    } catch {}
+  }
   let wake = null;
   async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wake) { wake = null; keepAwake(); } });
 
-  return { timed, lyricOptions, $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, keepAwake };
+  return { timed, lyricOptions, $, store, esc, shuffle, sleep, show, norm, judge, parseLrc, locateAnswer, locateAll, contextHits, pickHit, fetchLyrics, findVideo, checkVideo, isoSecs, tone, audio, thunder, keepAwake };
 })();
 
 // Home screen routing
@@ -233,10 +257,11 @@ window.BTL = (() => {
       // check for a new version whenever the app comes back to the front
       document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
-    // a new version took over: reload right away unless a game is in progress
-    let reloaded = false;
+    // A new version took over: reload, but only from the home screen (never while someone is joining, in the lobby or playing),
+    // and not on a first visit, when this page is already the newest version (it would wipe the name a new guest is typing).
+    let reloaded = false; const hadOne = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloaded || ["round", "end", "pgame", "loading"].includes(document.body.dataset.screen)) return;
+      if (reloaded || !hadOne || (document.body.dataset.screen || "home") !== "home" || document.body.classList.contains("intro-on") || window.BTL_INTRO_BUSY?.()) return; // not during the opening, or while its song plays on
       reloaded = true; location.reload();
     });
   }

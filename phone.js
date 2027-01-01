@@ -36,7 +36,7 @@ window.Phone = (() => {
       onOpen(c) {
         conn = c; joined = true; clearTimeout(retry); clearTimeout(waitTimer);
         try { sessionStorage.setItem("btl-joined", code); } catch {}
-        c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined });
+        c.send({ t: "hello", name, cid, avatar, prop, badge, win, photo: photo || undefined, ready: lookDone() });
         c.onData(onState);
         c.onClose(lost);
         $("pConn").textContent = "";
@@ -64,12 +64,12 @@ window.Phone = (() => {
   // ---------- your look: a selfie (or a character) dressed for the category ----------
   let photo = LOOK.okPhoto(store.get("btl-photo", "")) ? store.get("btl-photo", "") : null;
   let prop = LOOK.slot(store.get("btl-prop", 0)), stream = null, lookMode = "", lookKey = "";
-  let badge = LOOK.badgeSlot(store.get("btl-badge", null)); // a badge instead of a character (a photo still comes first)
+  let badge = null; store.set("btl-badge", null); // badges (icons instead of a character) are gone: a character or a photo
   let win = LOOK.okWin(store.get("btl-win", null)), songsBack = "edit", songsNext = "edit"; // victory song: one of five for the look
   const lookDone = () => sessionStorage.getItem("btl-look") === code; // made their look for this game (this tab)
-  // A look of their own: a selfie, a badge, or a character picked from this roster (btl-char). New players, and anyone
+  // A look of their own: a selfie or a character picked from this roster (btl-char). New players, and anyone
   // whose character was from before, start by picking: step 1 the character, step 2 its victory song.
-  const hasLook = () => !!photo || badge !== null || (store.get("btl-char", false) && !!ART.isValid(avatar));
+  const hasLook = () => !!photo || (store.get("btl-char", false) && !!ART.isValid(avatar));
   const toSongs = (back, next) => { songsBack = back; songsNext = next; setMode("songs"); };
   let firstRun = false; // going through the two steps for the first time (shows "Step 1 of 2")
   function lookPanel(s) {
@@ -82,7 +82,7 @@ window.Phone = (() => {
     const me = { name: s.you.name, avatar, prop, photo, badge, win };
     const first = !hasLook(), p = $("pLook"); p.dataset.mode = lookMode; p.dataset.first = first ? "1" : ""; p.dataset.kind = photo ? "photo" : badge !== null ? "badge" : "char"; // characters are painted as they are: no props
     const step = firstRun ? { chars: 1, songs: 2 }[lookMode] : 0;
-    $("lookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", badges: "Pick your badge", songs: "Pick your victory song", ready: "Your look" }[lookMode];
+    $("lookTitle").innerHTML = (step ? `<small class="look-step">Step ${step} of 2</small>` : "") + { edit: "Your look", cam: "Put your face in the oval", chars: "Pick your character", songs: "Pick your victory song", ready: "Your look" }[lookMode];
     $("lookWin").innerHTML = LOOK.winLabel(me);
     if (lookMode === "songs") $("pWins").innerHTML = LOOK.winRow(me);
     $("lookPreview").innerHTML = lookMode === "cam" ? "" : LOOK.card(me, s.theme, "phone-card", false);
@@ -94,20 +94,17 @@ window.Phone = (() => {
       conn?.send({ t: "avatar", avatar: id }); conn?.send({ t: "look", photo: null, prop, badge: null });
       setTimeout(() => toSongs("chars", "edit"), 220); // a moment to see it picked, then its five songs
     });
-    if (lookMode === "badges") $("pBadges").innerHTML = LOOK.badgeRow(me, photo ? null : badge);
   }
-  const setMode = m => { lookMode = m; lookKey = ""; if (m === "edit" || m === "ready") firstRun = false; if (m !== "cam") stopCam(); lookPanel(state); };
+  const setMode = m => {
+    lookMode = m; lookKey = ""; if (m === "edit" || m === "ready") firstRun = false; if (m !== "cam") stopCam(); lookPanel(state);
+    if (state.phase === "lobby") $("pStatus").textContent = m === "ready" ? "You're in! Waiting for the game to start." : "";
+  };
   function sendLook() { conn?.send({ t: "look", photo: photo || null, prop, badge, win }); }
   $("lookWin").addEventListener("click", () => { const m = lookMode === "ready" ? "ready" : "edit"; toSongs(m, m); });
   $("pWins").addEventListener("click", e => {
     const b = e.target.closest("[data-win]"); if (!b) return;
     win = LOOK.okWin(b.dataset.win); store.set("btl-win", win); navigator.vibrate?.(15);
     sendLook(); setMode(songsNext);
-  });
-  $("pBadges").addEventListener("click", e => {
-    const b = e.target.closest("[data-badge]"); if (!b) return;
-    badge = LOOK.badgeSlot(+b.dataset.badge); photo = null; store.set("btl-badge", badge); store.set("btl-photo", ""); navigator.vibrate?.(15);
-    sendLook(); toSongs("badges", "edit"); // a badge has its own five songs
   });
   $("lookProps").addEventListener("click", e => {
     const b = e.target.closest("[data-prop]"); if (!b) return;
@@ -117,11 +114,9 @@ window.Phone = (() => {
   });
   $("lookPhoto").addEventListener("click", startCam);
   $("lookChar").addEventListener("click", () => setMode("chars"));
-  $("lookBadge").addEventListener("click", () => setMode("badges"));
   $("lookCancel").addEventListener("click", () => setMode(lookMode === "songs" ? songsBack : hasLook() ? "edit" : "chars"));
-  $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); setMode("ready"); });
-  $("lookChange").addEventListener("click", () => setMode("edit"));
-  $("lookPreview").addEventListener("click", () => { if (lookMode === "ready") { conn?.send({ t: "emote" }); const el = $("lookPreview").firstElementChild; el?.classList.remove("bump"); void el?.offsetWidth; el?.classList.add("bump"); } });
+  $("lookDone").addEventListener("click", () => { try { sessionStorage.setItem("btl-look", code); } catch {} sendLook(); conn?.send({ t: "look", ready: true }); setMode("ready"); });
+  $("lookChange").addEventListener("click", () => { try { sessionStorage.removeItem("btl-look"); } catch {} conn?.send({ t: "look", ready: false }); setMode("edit"); });
   async function startCam() {
     try {
       stream = await LOOK.startCam($("lookVideo")); setMode("cam");
@@ -145,7 +140,7 @@ window.Phone = (() => {
     // the same special looks as the TV: lightning round, final round, and the winner's phone
     document.body.classList.toggle("bonusing", ["bet", "trivia", "bonus"].includes(s.phase));
     document.body.classList.toggle("finale", !!s.double && ["ready", "live", "reveal"].includes(s.phase));
-    document.body.classList.toggle("top-player", s.phase === "end" && s.rank === 1);
+    document.body.classList.toggle("top-player", s.phase === "end" && s.rank === 1 && !s.suspense);
     // 5 seconds before the line: buzz (where the phone allows it), flash and beep so everyone looks up.
     if (s.phase === "live" && s.left > 0 && s.left <= 5 && !(prev.phase === "live" && prev.round === s.round && prev.left <= 5)) {
       navigator.vibrate?.([120, 80, 120]);
@@ -160,11 +155,11 @@ window.Phone = (() => {
     $("pName").textContent = s.you.name;
     const me = { name: s.you.name, avatar: s.you.avatar, prop: s.you.prop, photo: s.you.photo ? photo : null, badge: LOOK.badgeSlot(s.you.badge) };
     $("pAv").innerHTML = LOOK.thumb(me, s.theme, "av");
-    const res = s.phase === "reveal" ? s.result : null;
+    const res = s.phase === "reveal" && !s.suspense ? s.result : null; // suspense: the TV is still revealing it
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
     const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo, me.badge].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.card(me, s.theme, "phone-fig " + figState, false); }
-    $("pScore").textContent = s.you.score;
+    if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     const form = $("pAnswer"), status = $("pStatus");
@@ -189,7 +184,7 @@ window.Phone = (() => {
     if (!bets) pb.dataset.key = "";
     lookPanel(s);
     switch (s.phase) {
-      case "lobby": status.textContent = "You're in! Waiting for the game to start."; break;
+      case "lobby": status.textContent = lookMode === "ready" ? "You're in! Waiting for the game to start." : ""; break; // only once they've made their look
       case "ready": status.textContent = s.double ? "Final round. Double points!" : "Get ready…"; break;
       case "live":
         if (s.locked) { status.innerHTML = "Locked in ✓<br><small>Waiting for the line…</small>"; status.classList.add("x"); if (!prev.locked) navigator.vibrate?.(40); }
@@ -197,11 +192,12 @@ window.Phone = (() => {
         else status.textContent = s.choices ? "Tap your answer. Faster scores more!" : "Faster answers score more. You get one try.";
         break;
       case "reveal": {
+        if (s.suspense) { status.innerHTML = `<b class="big">Time's up!</b><br>Eyes on the TV…`; status.classList.add("x"); break; } // the TV is revealing it
         const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : res.pts ? `Wrong −${Math.abs(res.pts)}` : "Not this time!";
         const fire = res?.ok && s.you.streak >= 3 ? `<br><b class="flame">🔥 ${s.you.streak} in a row! You're on fire</b>` : "";
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}${fire}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
-        if (prev.phase !== "reveal") navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
+        if (prev.phase !== "reveal" || prev.suspense) navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
         break;
       }
       case "bet":
@@ -216,13 +212,14 @@ window.Phone = (() => {
         break;
       case "bonus": {
         const r = s.bonus.res;
-        const head = !r?.pick ? "No answer" : r.ok ? `Right! +${r.pts}` : r.pts ? `Wrong −${Math.abs(r.pts)}` : "Not this time!";
+        const head = !r?.pick ? "No answer" : r.ok ? (r.pts ? `Right! +${r.pts}` : "Right! (you bet 0)") : r.pts ? `Wrong −${Math.abs(r.pts)}` : "Not this time!";
         status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.bonus.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}`;
         status.classList.add(r?.ok ? "ok" : r?.pick ? "no" : "x");
         if (prev.phase !== "bonus") navigator.vibrate?.(r?.ok ? 60 : [80, 60, 80]);
         break;
       }
       case "end":
+        if (s.suspense) { status.innerHTML = `<b class="big">And the winner is…</b><br>Eyes on the TV!`; status.classList.add("x"); break; }
         status.innerHTML = `Game over. You came <b>${ord(s.rank)}</b><br>` + s.board.map(b => `${boardPic(b)} ${esc(b.name)} ${b.score}`).join(" · ");
         break;
     }
@@ -231,11 +228,6 @@ window.Phone = (() => {
 
   // a small picture in the final scores: the character, the badge, or (selfies stay on the TV) the initial on a record
   const boardPic = b => b.photo || LOOK.badgeSlot(b.badge) !== null || !ART.isValid(b.avatar) ? `<span class="board-pic">${LOOK.badge(b, b.photo || !ART.isValid(b.avatar) ? 0 : b.badge)}</span>` : ART.img(b.avatar, "av xs");
-  $("pFig").addEventListener("click", () => {
-    const el = $("pFig").querySelector(".lk");
-    if (!el || el.classList.contains("out") || el.classList.contains("bump")) return;
-    ART.play(el); conn?.send({ t: "emote" }); navigator.vibrate?.(20);
-  });
 
   // ---------- answering ----------
   $("pChoices").addEventListener("click", e => {
