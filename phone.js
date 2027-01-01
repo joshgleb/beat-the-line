@@ -164,6 +164,10 @@ window.Phone = (() => {
     if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
+    // the song that's playing and who sings it, as in the TV's corner (only while it plays, never before a round)
+    const np = s.phase === "live" && s.np;
+    $("pNow").hidden = !np;
+    if (np) { $("pNowTitle").textContent = np.title || ""; $("pNowArtist").textContent = String(np.artist || "").replace(/^\*/, ""); }
     // lightning round: the TV's clock, on the phone too (gold, then hot for the last five seconds)
     const clock = $("pClock"), timed = (s.phase === "bet" || s.phase === "trivia") && s.left > 0 && s.of > 0;
     clock.hidden = !timed;

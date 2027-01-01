@@ -140,6 +140,9 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     for (let i = 0; i < 80; i++) { m = await mk(); if (m.tap && !asked) { asked = true; await tv.waitForTimeout(300); await tv.click('#tapStart'); } if (m.playing && m.song === vid) break; await tv.waitForTimeout(250); }
     const fromStart = m.playing && m.start != null && Math.abs(m.at - m.start) < 4;
     ok(m.playing && m.song === vid && fromStart, `${label}: "${song.title}" plays (${m.song === vid ? 'the right song' : 'WRONG SONG ' + m.song}, at ${m.at?.toFixed(1)} s from ${m.start}${asked ? ', after a tap prompt' : ''})`);
+    // the phones name what's playing, as the TV does (and not before the song starts)
+    const now = await phones[0].waitForFunction(t => { const e = document.getElementById('pNow'); return !e.hidden && document.getElementById('pNowTitle').textContent === t && e.textContent; }, song.title, { timeout: 4000 }).then(h => h.jsonValue()).catch(() => '');
+    if (n === 1) ok(!!now, `${label}: the phones show what's playing ("${now}")`); else if (!now) ok(false, `${label}: the phones should show "${song.title}" while it plays`);
     return { song, vid };
   }
   let last = null, lastTitle = null, n = 0;
