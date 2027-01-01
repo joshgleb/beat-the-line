@@ -1114,7 +1114,7 @@ window.TV = (() => {
       };
       if (hold) s.suspense = true;
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
-      if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; }
+      if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; s.np = { title: r.song.title, artist: r.song.artist.replace(/^\*/, "") }; } // what's playing, as on the TV
       s.kids = game ? game.kids : prefs.mode === "kids"; // phones show kid portraits in a Kids game, the lobby included
       if (game?.bonus && ["bet", "trivia", "bonus"].includes(game.phase)) {
         const b = game.bonus;

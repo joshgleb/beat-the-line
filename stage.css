@@ -422,6 +422,14 @@ body:has(#end.build.active:not(.won)) #nowPlaying{visibility:hidden} /* "Josh's 
 .pscore{font-family:"BTL Display",sans-serif;color:var(--ink);background:#ffffff0d;border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .phone-top{font-family:"BTL Text",sans-serif}
 #pRound{font:800 12px/1.3 "BTL Text",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--second)}
+/* what's playing (as in the TV's corner): one line, the title first, cut short with … if it's long */
+.p-now{max-width:100%;margin:0;font:600 13px/1.35 "BTL Text",sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-now b{font-weight:800;color:var(--ink)}
+.p-now-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-right:7px;vertical-align:-1px}
+.p-now-eq i{width:3px;height:100%;border-radius:1px;background:var(--accent);transform-origin:50% 100%;animation:pnow 0.9s ease-in-out infinite alternate}
+.p-now-eq i:nth-child(2){animation-delay:-.3s}.p-now-eq i:nth-child(3){animation-delay:-.6s}
+@keyframes pnow{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.p-now-eq i{animation:none;transform:scaleY(.7)}}
 .pq{font:800 clamp(22px,6vw,30px)/1.18 "BTL Text",sans-serif;letter-spacing:-.025em;color:var(--ink)}
 .pstatus{font-family:"BTL Text",sans-serif;font-weight:800}
 .pstatus.x{color:var(--second)}
