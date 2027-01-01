@@ -15,7 +15,7 @@ struct BonusView: View {
                     case .bet?:
                         Spacer(minLength: 0)
                         Text("Place your bets!").font(.display(84)).foregroundStyle(Color.ink)
-                        Text(game.kids ? "Pick how many points to bet. Get it right and win them. Wrong costs nothing!" : "Bet on your phone. Get it right to win your bet, get it wrong and lose it.")
+                        Text(game.kids ? "Pick how many points to bet. Get it right and win them. Wrong, or no answer, and you lose them." : "Bet on your phone. Get it right to win your bet. Wrong, or no answer, and you lose it.")
                             .font(.text(30, 700)).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: 1100)
                         Clock()
                         Spacer(minLength: 0)

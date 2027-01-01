@@ -462,8 +462,7 @@ extension Game {
         if !betOptions(p).contains(amount) { amount = max(0, min(maxBet(p), amount)) }
         b.bets[p.id] = amount; bonus = b
         sounds.play(.lock)
-        broadcast()
-        if b.bets.count >= players.count { seq += 1; later(0.7) { [weak self] in if self?.phase == .bet { self?.askBonus() } } }
+        broadcast() // the clock runs out like a round's, even once everyone has bet (Don't wait moves on sooner)
     }
     /// The host moved on before the lightning round's clock ran out.
     public func skipWait() { if phase == .bet { askBonus() } else if phase == .trivia { revealBonus() } }
@@ -478,15 +477,14 @@ extension Game {
         guard phase == .trivia, var b = bonus, b.picks[p.id] == nil, b.choices.contains(text) else { return }
         b.picks[p.id] = text; bonus = b
         sounds.play(.lock)
-        broadcast()
-        if b.picks.count >= players.count { seq += 1; later(0.7) { [weak self] in if self?.phase == .trivia { self?.revealBonus() } } }
+        broadcast() // the clock runs out like a round's, even once everyone has answered
     }
     func revealBonus() {
         guard phase == .trivia, var b = bonus else { return }
         phase = .bonus; seq += 1
         for p in players {
             let bet = b.bets[p.id] ?? 0, pick = b.picks[p.id], ok = pick == b.t.a
-            let pts = ok ? bet : (pick != nil && !kids ? -bet : 0) // kids never lose points; no answer costs nothing
+            let pts = ok ? bet : -bet // whatever you wager, you lose if you're wrong or don't answer (kids too)
             p.score += pts; b.res[p.id] = BonusResult(bet: bet, pick: pick, ok: ok, pts: pts)
         }
         bonus = b

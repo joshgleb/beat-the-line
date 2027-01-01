@@ -221,18 +221,20 @@ do {
             g.received(["t": "bet", "amount": .int(opts.last!)], from: ana.link)
             let benOpts = ben.last["bonus"]["options"].array!.compactMap(\.int)
             g.received(["t": "bet", "amount": .int(benOpts[1])], from: ben.link)
-            g.received(["t": "bet", "amount": 0], from: cy.link)
+            let cyOpts = cy.last["bonus"]["options"].array!.compactMap(\.int)
+            g.received(["t": "bet", "amount": .int(cyOpts[1])], from: cy.link) // Cy bets, then won't answer
+            ok(g.phase == .bet, "\(tag) everyone has bet, but the clock runs out first (like a round's)")
             guard await waitFor("\(tag) the trivia question", 3, { g.phase == .trivia }) else { return }
             let t = ana.last
             ok(t["bonus"]["choices"].array?.count == 4 && t["question"].string == g.bonus?.t.q, "\(tag) the trivia question and its four choices")
             let right = g.bonus!.t.a, wrong = g.bonus!.choices.first { $0 != right }!
-            let anaScore = g.players[0].score, benScore = g.players[1].score
+            let anaScore = g.players[0].score, benScore = g.players[1].score, cyScore = g.players[2].score
             g.received(["t": "pick", "text": .string(right)], from: ana.link)
             g.received(["t": "pick", "text": .string(wrong)], from: ben.link)
-            g.received(["t": "pick", "text": .string(right)], from: cy.link)
             guard await waitFor("\(tag) the lightning round's answer", 3, { g.phase == .bonus }) else { return }
             ok(g.players[0].score == anaScore + opts.last!, "\(tag) Ana wins her bet")
-            ok(g.players[1].score == benScore - (mode == "kids" ? 0 : benOpts[1]), "\(tag) Ben loses his (kids lose nothing): bet \(benOpts[1]), had \(benScore), now \(g.players[1].score)")
+            ok(g.players[1].score == benScore - benOpts[1], "\(tag) Ben's wrong answer loses his bet (kids too): bet \(benOpts[1]), had \(benScore), now \(g.players[1].score)")
+            ok(g.players[2].score == cyScore - cyOpts[1], "\(tag) Cy didn't answer: that loses the bet too: bet \(cyOpts[1]), had \(cyScore), now \(g.players[2].score)")
             ok(ana.last["bonus"]["res"]["ok"].bool == true && ana.last["bonus"]["answer"].string == right, "\(tag) phones hear how they did in the lightning round")
             guard await moveOn(g, tag) else { return }
         } else if g.phase == .reveal { guard await moveOn(g, tag) else { return } }
