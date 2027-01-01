@@ -1,4 +1,5 @@
-// Artwork: the twelve characters (one painted portrait each, the same in every category)
+// Artwork: the twelve characters (one painted portrait each, the same in every category; a Kids game shows each
+// character's kid version, art/ck, with the same ID)
 // and the stage backgrounds (one per category, plus the lightning round, the final round and the winner).
 // The list of characters and pictures comes from art/roster.js (made by tools/make-art.py from characters.json).
 window.ART = (() => {
@@ -17,7 +18,10 @@ window.ART = (() => {
   const isValid = id => (byId[id] ? id : byId[OLD[id]] ? OLD[id] : null);
   const label = id => byId[isValid(id)]?.label || "";
   const accent = id => byId[isValid(id)]?.accent || "#2a2440";
-  const portrait = id => (isValid(id) ? root() + byId[isValid(id)].portrait : "");
+  let kids = false; // a Kids game: everyone shows as their character's kid version
+  const setKids = on => { kids = !!on; };
+  const pic = c => (kids && c.kidPortrait) || c.portrait;
+  const portrait = id => (isValid(id) ? root() + pic(byId[isValid(id)]) : "");
   // The portrait as an <img> (only for a real character: check isValid first)
   const img = (id, cls = "") => `<img class="lk-pic art ${cls}" src="${esc(portrait(id))}" style="--acc:${accent(id)}" alt="" decoding="async" draggable="false">`;
   document.addEventListener("error", e => { if (e.target.classList?.contains("art")) e.target.classList.add("missing"); }, true); // didn't load: the frame's colour shows
@@ -26,12 +30,13 @@ window.ART = (() => {
   // through, with dots and arrows. Calls onPick(id). Drawn again only if it isn't there yet, so a page you swiped to stays.
   const PER_PAGE = 4;
   function picker(el, selected, onPick) {
+    if (el.dataset.kids !== String(kids)) { el.innerHTML = ""; el.dataset.kids = String(kids); } // kid or grown-up pictures: drawn afresh
     const fresh = !el.querySelector(".cp");
     if (fresh) {
       const pages = [];
       for (let i = 0; i < list.length; i += PER_PAGE) pages.push(list.slice(i, i + PER_PAGE));
       el.innerHTML = `<div class="cp"><div class="cp-track">${pages.map((pg, n) => `<div class="cp-page" role="group" aria-label="Characters, page ${n + 1} of ${pages.length}">${pg.map(c =>
-        `<button type="button" class="cp-card" data-av="${c.id}" aria-pressed="false" style="--acc:${c.accent}"><img class="cp-img" src="${esc(root() + c.portrait)}" alt="" decoding="async" draggable="false"><span class="cp-name">${esc(c.label)}</span><span class="cp-tick" aria-hidden="true"></span></button>`).join("")}</div>`).join("")}</div>
+        `<button type="button" class="cp-card" data-av="${c.id}" aria-pressed="false" style="--acc:${c.accent}"><img class="cp-img" src="${esc(root() + pic(c))}" alt="" decoding="async" draggable="false"><span class="cp-name">${esc(c.label)}</span><span class="cp-tick" aria-hidden="true"></span></button>`).join("")}</div>`).join("")}</div>
         <div class="cp-nav"><button type="button" class="cp-arrow" data-go="-1" aria-label="Previous characters">‹</button><span class="cp-dots">${pages.map((_, n) => `<button type="button" class="cp-dot" data-page="${n}" aria-label="Characters page ${n + 1}"></button>`).join("")}</span><button type="button" class="cp-arrow" data-go="1" aria-label="More characters">›</button></div></div>`;
       const track = el.querySelector(".cp-track"), dots = [...el.querySelectorAll(".cp-dot")];
       let target = null; // the page an arrow or dot is sliding to (a second quick tap goes on from there)
@@ -111,5 +116,5 @@ window.ART = (() => {
   // after every script has run (the Apple Music beta sets its folder, BTL_ROOT, in a later one)
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
-  return { list, isValid, label, accent, portrait, img, picker, play, cat };
+  return { list, isValid, label, accent, portrait, img, picker, play, cat, setKids, kids: () => kids };
 })();

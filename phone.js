@@ -77,7 +77,7 @@ window.Phone = (() => {
     $("pLook").hidden = !show;
     if (!show) { stopCam(); return; }
     if (!lookMode) { lookMode = lookDone() ? "ready" : hasLook() ? "edit" : "chars"; firstRun = lookMode === "chars"; }
-    const key = [lookMode, s.theme, prop, photo ? photo.length : 0, avatar, badge, s.you.name, win].join();
+    const key = [lookMode, s.theme, ART.kids(), prop, photo ? photo.length : 0, avatar, badge, s.you.name, win].join();
     if (key === lookKey) return; lookKey = key;
     const me = { name: s.you.name, avatar, prop, photo, badge, win };
     const first = !hasLook(), p = $("pLook"); p.dataset.mode = lookMode; p.dataset.first = first ? "1" : ""; p.dataset.kind = photo ? "photo" : badge !== null ? "badge" : "char"; // characters are painted as they are: no props
@@ -137,6 +137,8 @@ window.Phone = (() => {
     const prev = state;
     state = s;
     if (s.theme) document.body.dataset.theme = s.theme;
+    // a Kids game shows kid portraits (hosts before v52 only say so during a game: their kids' themes tell the lobby)
+    ART.setKids(s.kids ?? ["kids", "kidspop", "cartoons"].includes(s.theme));
     // the same special looks as the TV: lightning round, final round, and the winner's phone
     document.body.classList.toggle("bonusing", ["bet", "trivia", "bonus"].includes(s.phase));
     document.body.classList.toggle("finale", !!s.double && ["ready", "live", "reveal"].includes(s.phase));
@@ -157,7 +159,7 @@ window.Phone = (() => {
     $("pAv").innerHTML = LOOK.thumb(me, s.theme, "av");
     const res = s.phase === "reveal" && !s.suspense ? s.result : null; // suspense: the TV is still revealing it
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
-    const figKey = [s.you.avatar, figState, s.theme, s.you.prop, !!me.photo, me.badge].join();
+    const figKey = [s.you.avatar, figState, s.theme, ART.kids(), s.you.prop, !!me.photo, me.badge].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.card(me, s.theme, "phone-fig " + figState, false); }
     if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";

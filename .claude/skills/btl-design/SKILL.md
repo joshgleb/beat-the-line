@@ -22,7 +22,7 @@ The game should feel like a premium televised music show: cinematic, editorial, 
   11. Country Queen
   12. Punk Rebel
 
-  Each has one painted 384×512 WebP portrait in `art/c/`, the same in every category. Never add category variants, cartoon avatars, emoji faces or generated stand-ins. A player who hasn't picked shows the "?" card.
+  Each has one painted 384×512 WebP portrait in `art/c/`, the same in every category, and a kid version in `art/ck/` (same ID, same look as a kid) that Kids games show. Never add category variants, cartoon avatars, emoji faces or generated stand-ins. A player who hasn't picked shows the "?" card.
 - **Stage backgrounds:** each category has its own in `art/bg/`, in a sideways and an upright (`-up`) version, plus the lightning, final and winner moments. `art.js` crossfades between them.
 - **Making the art files:** `tools/make-art.py` builds them from the masters. Portraits are copied unchanged; backgrounds are resized.
 - **In the interface:** show portraits through `ART.img()` or `LOOK.card/thumb`, cropped high enough that hats, hair and faces stay in view (`object-position: 50% 8%`). Labels, outlines and controls are drawn by the page, never baked into the art.

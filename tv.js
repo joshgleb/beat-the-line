@@ -162,9 +162,10 @@ window.TV = (() => {
     if (!offered || (kids && !["main", "kidspop", "cartoons", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
     $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
+    const wasKids = ART.kids(); ART.setKids(kids);
     const was = document.body.dataset.theme;
     document.body.dataset.theme = themeName();
-    if (was && was !== themeName()) { renderPlayers(); broadcast(); } // everyone's frame (and a selfie's or badge's prop) switch to the new category; characters stay as they are
+    if ((was && was !== themeName()) || wasKids !== kids) { renderPlayers(); broadcast(); } // everyone's frame (and a selfie's or badge's prop) switch to the new category; characters stay the same people (kid versions in a Kids game)
     const label = id => $(id).selectedOptions[0]?.text || "";
     $("setSummary").textContent = [kids && "Kids", catShort() || label("cat"), !$("levelField").hidden && label("level").split(":")[0], !kids && prefs.answer === "mc" && "Choices", prefs.rounds + " rounds"].filter(Boolean).join(" · ");
   }
@@ -1114,7 +1115,7 @@ window.TV = (() => {
       if (hold) s.suspense = true;
       if (r && game.phase !== "ready" && game.phase !== "end") s.question = r.song.q;
       if (game?.phase === "live") { s.locked = game.answers.has(p.id); if (r.choices) s.choices = r.choices; }
-      if (game) s.kids = game.kids;
+      s.kids = game ? game.kids : prefs.mode === "kids"; // phones show kid portraits in a Kids game, the lobby included
       if (game?.bonus && ["bet", "trivia", "bonus"].includes(game.phase)) {
         const b = game.bonus;
         s.round = 0; s.question = game.phase === "bet" ? "How much do you bet?" : b.t.q;
