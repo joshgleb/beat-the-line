@@ -916,8 +916,7 @@ window.TV = (() => {
     const b = game?.bonus; if (game?.phase !== "bet" || b.bets.has(p.id)) return;
     amount = Math.round(+amount || 0); if (!betOptions(p).includes(amount)) amount = Math.max(0, Math.min(maxBet(p), amount));
     b.bets.set(p.id, amount); tone(520, .06, "sine", .12);
-    renderBonus(); renderMini(); broadcast();
-    if (b.bets.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "bet" && askBonus(), 700); }
+    renderBonus(); renderMini(); broadcast(); // the clock runs out like a round's, even once everyone has bet
   }
   function askBonus() {
     if (game?.phase !== "bet") return;
@@ -929,15 +928,14 @@ window.TV = (() => {
   function pickBonus(p, text) {
     const b = game?.bonus; if (game?.phase !== "trivia" || b.picks.has(p.id) || !b.choices.includes(text)) return;
     b.picks.set(p.id, text); tone(520, .06, "sine", .12);
-    renderBonus(); renderMini(); broadcast();
-    if (b.picks.size >= players.size) { clearInterval(bonusTimer); setTimeout(() => game?.phase === "trivia" && revealBonus(), 700); }
+    renderBonus(); renderMini(); broadcast(); // the clock runs out like a round's, even once everyone has answered
   }
   function revealBonus() {
     if (game?.phase !== "trivia") return;
     const b = game.bonus; game.phase = "bonus"; clearInterval(bonusTimer);
     for (const p of players.values()) {
       const bet = b.bets.get(p.id) || 0, pick = b.picks.get(p.id) || null, ok = pick === b.t.a;
-      const pts = ok ? bet : pick && !game.kids ? -bet : 0; // kids never lose points; no answer costs nothing
+      const pts = ok ? bet : -bet; // whatever you wager, you lose if you're wrong or don't answer (kids too)
       p.score += pts; b.res.set(p.id, { bet, pick, ok, pts });
     }
     const winners = [...b.res.values()].filter(r => r.ok).length;
@@ -950,7 +948,7 @@ window.TV = (() => {
     $("bonus").dataset.phase = ph;
     $("bonusSong").innerHTML = `A question about <b>${esc(t.song)}</b> · ${esc(t.artist)}`;
     $("bonusQ").textContent = ph === "bet" ? "Place your bets!" : t.q;
-    $("bonusHow").textContent = ph === "bet" ? (game.kids ? "Pick how many points to bet. Get it right and win them. Wrong costs nothing!" : "Bet on your phone. Get it right to win your bet, get it wrong and lose it.") : "";
+    $("bonusHow").textContent = ph === "bet" ? (game.kids ? "Pick how many points to bet. Get it right and win them. Wrong, or no answer, and you lose them." : "Bet on your phone. Get it right to win your bet. Wrong, or no answer, and you lose it.") : "";
     $("bonusChoices").hidden = ph === "bet";
     if (ph !== "bet") $("bonusChoices").innerHTML = b.choices.map((c, i) => `<button type="button" class="ch ch${i}${ph === "bonus" ? (c === t.a ? " right" : " wrong") : ""}" ${ph === "trivia" && me && !b.picks.has("tv") ? "" : "disabled"} data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("");
     const hostBet = ph === "bet" && me && !b.bets.has("tv");

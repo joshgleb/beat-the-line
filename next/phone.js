@@ -202,7 +202,7 @@ window.Phone = (() => {
       }
       case "bet":
         status.innerHTML = s.bonus.bet == null
-          ? `A question about <b>${esc(s.bonus.song)}</b><br><small>${s.kids ? "Right wins your bet. Wrong costs nothing!" : "Right wins your bet. Wrong loses it."}</small>`
+          ? `A question about <b>${esc(s.bonus.song)}</b><br><small>Right wins your bet. Wrong, or no answer, loses it.</small>`
           : `Bet locked in: <b>${s.bonus.bet}</b> ✓<br><small>The question is coming…</small>`;
         if (s.bonus.bet != null) status.classList.add("x");
         break;
