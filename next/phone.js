@@ -132,7 +132,7 @@ window.Phone = (() => {
   // ---------- show what the TV says ----------
   const ord = n => n + (["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]);
   function onState(s) {
-    if (s.t === "kicked") { joined = false; link?.close(); show("pjoin"); $("joinMsg").textContent = "You were removed from the game."; return; }
+    if (s.t === "kicked") { joined = false; link?.close(); show("pjoin"); $("joinMsg").textContent = s.why === "cleared" ? "The host cleared the players for a new game. Join again to play." : "You were removed from the game."; return; }
     if (s.t !== "state") return;
     const prev = state;
     state = s;
