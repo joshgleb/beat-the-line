@@ -60,27 +60,15 @@ struct ReadyCard: View {
 struct LiveRound: View {
     @Environment(Game.self) var game
     var body: some View {
-        let pal = Palette.of(game.theme)
-        let secs = max(0, Int(game.left.rounded(.up)))
         let film = game.film
+        if let choices = game.current?.choices { withChoices(choices, film) } else { typed(film) }
+    }
+    /// Typed or spoken answers: the question, a big countdown, the karaoke lyrics.
+    func typed(_ film: Film?) -> some View {
         VStack(spacing: film == nil ? 34 : 24) {
             if let film { FilmBadge(film: film, big: false) }
-            Text(game.current?.song.q ?? "")
-                .font(.display(film == nil ? 66 : 58)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
-                .lineLimit(3).minimumScaleFactor(0.6)
-                .frame(maxWidth: 1150)
-                .padding(.top, 10)
-            ZStack {
-                Circle().stroke(Color.white.opacity(0.12), lineWidth: 14)
-                Circle().trim(from: 0, to: game.progress)
-                    .stroke(game.incoming ? pal.hot : pal.accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.25), value: game.progress)
-                Text("\(secs)").font(.display(96)).monospacedDigit().foregroundStyle(game.incoming ? pal.hot : Color.ink)
-                    .scaleEffect(game.incoming ? 1.12 : 1)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.5), value: secs)
-            }
-            .frame(width: 220, height: 220)
+            question(film == nil ? 66 : 58, lines: 3)
+            Countdown(size: 220)
             LyricLines()
             Group {
                 if !game.songInfo.isEmpty { Text(game.songInfo) }
@@ -92,27 +80,95 @@ struct LiveRound: View {
         }
         .frame(maxWidth: .infinity)
     }
+    /// Multiple choice: the four options on the TV too (as on the phones, A to D), so everyone watching can play
+    /// along. To keep it airy, the countdown is smaller and sits beside the lyrics; the scores panel shows who's in.
+    func withChoices(_ choices: [String], _ film: Film?) -> some View {
+        VStack(spacing: film == nil ? 34 : 26) {
+            if let film { FilmBadge(film: film, big: false) }
+            question(film == nil ? 56 : 50, lines: 2)
+            ChoiceGrid(choices: choices)
+            HStack(spacing: 46) {
+                Countdown(size: 150)
+                LyricLines(compact: true)
+            }
+            .frame(maxWidth: 1150)
+            if !game.songInfo.isEmpty { Text(game.songInfo).font(.text(24, 700)).foregroundStyle(Color.muted) }
+            Spacer(minLength: 0)
+            HStack { NowPlaying(); Spacer() }
+        }
+        .frame(maxWidth: .infinity)
+    }
+    func question(_ size: CGFloat, lines: Int) -> some View {
+        Text(game.current?.song.q ?? "")
+            .font(.display(size)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
+            .lineLimit(lines).minimumScaleFactor(0.6)
+            .frame(maxWidth: 1150)
+            .padding(.top, 10)
+    }
+}
+
+/// The round's countdown ring; it turns hot for the last few seconds.
+struct Countdown: View {
+    let size: CGFloat
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme), secs = max(0, Int(game.left.rounded(.up))), line = size * 0.064
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.12), lineWidth: line)
+            Circle().trim(from: 0, to: game.progress)
+                .stroke(game.incoming ? pal.hot : pal.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 0.25), value: game.progress)
+            Text("\(secs)").font(.display(size * 0.44)).monospacedDigit().foregroundStyle(game.incoming ? pal.hot : Color.ink)
+                .scaleEffect(game.incoming ? 1.12 : 1)
+                .animation(.spring(response: 0.25, dampingFraction: 0.5), value: secs)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// The four options in two rows, lettered A to D in the phones' order; the lightning round's look, a little lighter.
+struct ChoiceGrid: View {
+    let choices: [String]
+    @Environment(Game.self) var game
+    var body: some View {
+        let pal = Palette.of(game.theme)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible(), spacing: 22)], spacing: 18) {
+            ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
+                HStack(spacing: 18) {
+                    Text(["A", "B", "C", "D"][min(i, 3)]).font(.display(32)).foregroundStyle(pal.accent).frame(width: 44)
+                    Text(c).font(.text(30, 800)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 26).padding(.vertical, 18)
+                .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.line, lineWidth: 2))
+            }
+        }
+        .frame(maxWidth: 1150)
+    }
 }
 
 /// Karaoke: the last line, then the current one lighting up word by word. The answer is hidden: on the answer line,
 /// and anywhere else it shows up on screen before the reveal.
 struct LyricLines: View {
+    var compact = false // beside the countdown when the options are on screen
     @Environment(Game.self) var game
     var body: some View {
         let pal = Palette.of(game.theme)
-        VStack(spacing: 14) {
+        VStack(spacing: compact ? 10 : 14) {
             if let r = game.current {
                 let c = game.lyricIndex
-                line(r, c - 1).font(.text(30, 700)).foregroundStyle(Color.muted.opacity(0.8))
+                line(r, c - 1).font(.text(compact ? 26 : 30, 700)).foregroundStyle(Color.muted.opacity(0.8))
                 Group {
                     if c < 0 { Text(" ") }
                     else { line(r, c, sung: c == r.i ? nil : game.sungWords) }
                 }
-                .font(.text(44, 800))
+                .font(.text(compact ? 36 : 44, 800))
             }
         }
         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-        .frame(maxWidth: 1250, minHeight: 150)
+        .frame(maxWidth: compact ? CGFloat.infinity : 1250, minHeight: compact ? 130 : 150)
         .tint(pal.accent)
     }
     /// A line of lyrics with every copy of the answer as a solid bar (the whole answer line when the answer can't be

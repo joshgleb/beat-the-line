@@ -202,7 +202,7 @@ struct RootView: View {
         self.game = game; self.opening = opening; self.players = players; self.cat = cat
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "type"; $0.cat = cat; $0.level = 1 }
+        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "mc"; $0.cat = cat; $0.level = 1 } // multiple choice: the options on the TV too
         Task { @MainActor in
             while true {
                 try? await Task.sleep(nanoseconds: 400_000_000)
