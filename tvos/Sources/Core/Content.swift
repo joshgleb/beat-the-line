@@ -81,7 +81,7 @@ public struct Content: Codable {
     public func film(for s: Song) -> Film? { films?[s.title.lowercased().replacingOccurrences(of: "[^a-z0-9]", with: "", options: .regularExpression)] }
 
     /// every song list, grown-ups' first
-    public static let shelves = ["main", "eighties", "club", "rock", "screen", "country", "hiphop", "punk", "onehit", "xmas", "kids", "kidspop"]
+    public static let shelves = ["main", "eighties", "club", "rock", "screen", "country", "hiphop", "punk", "onehit", "toons", "xmas", "kids", "kidspop", "cartoons"]
     public var allSongs: [Song] { Content.shelves.flatMap { songs[$0] ?? [] } }
     /// looks.js songById: the first list a song id appears in wins (as there)
     public func song(id: String) -> Song? {

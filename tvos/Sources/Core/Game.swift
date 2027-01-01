@@ -177,13 +177,13 @@ public struct LightningSong: Equatable { public var id: String; public var start
     static let betSecs = 20, pickSecs = 15
 
     // ---------- small helpers ----------
-    public var theme: String { prefs.mode == "kids" ? (prefs.cat == "xmas" ? "xmas" : prefs.cat == "kidspop" ? "kidspop" : "kids") : prefs.cat }
+    public var theme: String { prefs.mode == "kids" ? (prefs.cat == "xmas" ? "xmas" : ["kidspop", "cartoons"].contains(prefs.cat) ? prefs.cat : "kids") : prefs.cat }
     public var catShort: String {
-        ["main": prefs.mode == "kids" ? "Disney & pop" : "90s pop", "club": "2000s club", "eighties": "80s", "rock": "Classic rock", "screen": "TV & movies", "country": "Country", "hiphop": "Hip-hop & R&B", "punk": "Pop-punk", "onehit": "One-hit wonders", "kidspop": "Clean pop", "xmas": "Christmas"][prefs.cat] ?? ""
+        ["main": prefs.mode == "kids" ? "Disney & pop" : "90s pop", "club": "2000s club", "eighties": "80s", "rock": "Classic rock", "screen": "TV & movies", "country": "Country", "hiphop": "Hip-hop & R&B", "punk": "Pop-punk", "onehit": "One-hit wonders", "toons": "Cartoon classics", "kidspop": "Clean pop", "cartoons": "Cartoons", "xmas": "Christmas"][prefs.cat] ?? ""
     }
     public var current: Round? { rounds.indices.contains(idx) ? rounds[idx] : nil }
     /// TV & movie hits and kids' films: the film or show the round's song is from, shown on the round card and during the song
-    public var film: Film? { guard let s = current?.song, prefs.cat == "screen" || (prefs.mode == "kids" && prefs.cat != "kidspop") else { return nil }; return content.film(for: s) }
+    public var film: Film? { guard let s = current?.song, prefs.cat == "screen" || (prefs.mode == "kids" && !["kidspop", "cartoons"].contains(prefs.cat)) else { return nil }; return content.film(for: s) }
     public var isDouble: Bool { rounds.count > 1 && idx == rounds.count - 1 }
     public func ranked() -> [Player] { players.enumerated().sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }.map(\.element) }
     public func player(_ id: String?) -> Player? { players.first { $0.id == id } }
@@ -282,17 +282,17 @@ public struct LightningSong: Equatable { public var id: String; public var start
     /// are found again for the new settings.
     public func setPrefs(_ f: (inout Prefs) -> Void) {
         var p = prefs; f(&p)
-        if p.mode == "kids" && !["main", "kidspop", "xmas"].contains(p.cat) { p.cat = "main" }
-        if p.mode != "kids" && p.cat == "kidspop" { p.cat = "main" }
+        if p.mode == "kids" && !["main", "kidspop", "cartoons", "xmas"].contains(p.cat) { p.cat = "main" }
+        if p.mode != "kids" && ["kidspop", "cartoons"].contains(p.cat) { p.cat = "main" }
         let was = theme; prefs = p
         if was != theme { broadcast() }
         if screen == .lobby && setup == .join { prepareSongs() }
     }
     /// The music choices for who's playing: (category id, name).
     public var musicChoices: [(id: String, name: String)] {
-        prefs.mode == "kids" ? [("main", "Disney & pop"), ("kidspop", "Clean pop hits"), ("xmas", "Christmas")]
+        prefs.mode == "kids" ? [("main", "Disney & pop"), ("kidspop", "Clean pop hits"), ("cartoons", "Cartoon theme songs"), ("xmas", "Christmas")]
             : [("main", "90s pop"), ("club", "2000s club & dance"), ("eighties", "80s"), ("rock", "Classic rock"), ("screen", "TV & movie hits"),
-               ("country", "Country"), ("hiphop", "Hip-hop & R&B"), ("punk", "Pop-punk & alt rock"), ("onehit", "One-hit wonders"), ("xmas", "Christmas")]
+               ("country", "Country"), ("hiphop", "Hip-hop & R&B"), ("punk", "Pop-punk & alt rock"), ("onehit", "One-hit wonders"), ("toons", "Cartoon classics"), ("xmas", "Christmas")]
     }
     /// Step 1: grown-ups or kids. On to the music, where each keeps its own last pick.
     public func chooseMode(kids: Bool) {

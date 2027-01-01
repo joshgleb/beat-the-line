@@ -6,8 +6,8 @@ extension Game {
     var pool: [Song] {
         let kids = prefs.mode == "kids"
         if prefs.cat == "xmas" { return content.songs["xmas"] ?? [] }
-        if !kids, ["club", "eighties", "rock", "screen", "country", "hiphop", "punk", "onehit"].contains(prefs.cat) { return content.songs[prefs.cat] ?? [] }
-        if kids && prefs.cat == "kidspop" { return content.songs["kidspop"] ?? [] }
+        if !kids, ["club", "eighties", "rock", "screen", "country", "hiphop", "punk", "onehit", "toons"].contains(prefs.cat) { return content.songs[prefs.cat] ?? [] }
+        if kids && ["kidspop", "cartoons"].contains(prefs.cat) { return content.songs[prefs.cat] ?? [] }
         return content.songs[kids ? "kids" : "main"] ?? []
     }
     /// Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium. Mixtape: all three, evenly.
@@ -412,7 +412,7 @@ extension Game {
         let holds = { (s: String) in answer.count > 4 && key(s).contains(answer) }
         let th = theme ?? self.theme
         // never a Christmas song outside Christmas, nor a grown-ups' song in the kids' game
-        let kidsShelf = ["kids", "kidspop"]
+        let kidsShelf = ["kids", "kidspop", "cartoons"]
         let fitsTheme = { (k: String) in th == "xmas" ? k == "xmas" : kidsShelf.contains(th) ? kidsShelf.contains(k) : k != "xmas" && !kidsShelf.contains(k) }
         let shelf = Content.shelves.filter(fitsTheme)
             .flatMap { k in (content.songs[k] ?? []).map { (k, $0) } }

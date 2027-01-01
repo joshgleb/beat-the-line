@@ -30,7 +30,7 @@ public struct AppleCatalog: SongFinder {
         let cleaned = folded.replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)
         return " " + cleaned.trimmingCharacters(in: .whitespaces) + " "
     }
-    static let bad = try! NSRegularExpression(pattern: "\\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|reprise)\\b", options: [.caseInsensitive])
+    static let bad = try! NSRegularExpression(pattern: "\\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|acc?app?ella|reprise)\\b", options: [.caseInsensitive])
     /// a film's soundtrack in another language (Disney's Spanish, Japanese... editions), or a story album with narration over the songs
     static let other = try! NSRegularExpression(pattern: "\\b(japanese|korean|mandarin|cantonese|chinese|thai|hindi|tamil|spanish|espa[nñ]ol|castellano|latino|latinoamericano|banda sonora|bande originale|fran[cç]ais|french|deutsch|german|italiano|italian|portugu[eê]s|brasil|polski|nederlands|dutch|songs and story|read-?along|storyteller|story ?book)\\b", options: [.caseInsensitive])
     static func has(_ re: String, _ s: String, ci: Bool = true) -> Bool { s.range(of: re, options: ci ? [.regularExpression, .caseInsensitive] : .regularExpression) != nil }
@@ -44,8 +44,8 @@ public struct AppleCatalog: SongFinder {
         // the artist's first real word; for initials ("T.I.") the whole name
         let first = norm(artist).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init).first { $0.count > 1 && $0 != "the" }
         let who = first.map { " " + $0 } ?? (norm(artist) == "  " ? "" : norm(artist))
-        // a kids' song (k-, kp-, and the kids' lightning songs: bolt-k…) never plays its explicit version: the clean edit, or none
-        let kids = song.id.hasPrefix("k-") || song.id.hasPrefix("kp-") || song.id.hasPrefix("bolt-k")
+        // a kids' song (k-, kp-, kc-, and the kids' lightning songs: bolt-k…) never plays its explicit version: the clean edit, or none
+        let kids = song.id.hasPrefix("k-") || song.id.hasPrefix("kp-") || song.id.hasPrefix("kc-") || song.id.hasPrefix("bolt-k")
         struct Scored { var hit: CatalogHit; var gap: Double; var name: String; var score: Double }
         let scored: [Scored] = items.map { it in
             let a = it["attributes"], dur = (a["durationInMillis"].number ?? 0) / 1000, name = a["name"].string ?? "", album = a["albumName"].string ?? ""

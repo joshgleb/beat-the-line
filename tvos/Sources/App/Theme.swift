@@ -30,6 +30,8 @@ struct Palette {
         case "punk": return Palette(accent: Color(hex: "#ff5a78"), second: Color(hex: "#c6ff5a"), glow: Color(hex: "#420523"), hot: Color(hex: "#ffb347"), bg: Color(hex: "#0c0509"))
         case "onehit": return Palette(accent: Color(hex: "#ffd166"), second: Color(hex: "#7ee0d6"), glow: Color(hex: "#401f13"), hot: Color(hex: "#ff8f6b"), bg: Color(hex: "#0b0609"))
         case "kidspop": return Palette(accent: Color(hex: "#ffb3e6"), second: Color(hex: "#8fe3ff"), glow: Color(hex: "#591f65"), hot: Color(hex: "#ffd36b"), bg: Color(hex: "#14062a"))
+        case "toons": return Palette(accent: Color(hex: "#3fe0d0"), second: Color(hex: "#ff4fa3"), glow: Color(hex: "#3b1450"), hot: Color(hex: "#ffa53c"), bg: Color(hex: "#0f0812"))
+        case "cartoons": return Palette(accent: Color(hex: "#ffd23f"), second: Color(hex: "#5ad1ff"), glow: Color(hex: "#2b3bb0"), hot: Color(hex: "#ff5a5a"), bg: Color(hex: "#0d1442"))
         case "xmas": return Palette(accent: Color(hex: "#a7ecc0"), second: Color(hex: "#ffd58a"), glow: Color(hex: "#0d604b"), hot: Color(hex: "#ff8e8e"), bg: Color(hex: "#08140f"))
         case "kids": return Palette(accent: Color(hex: "#ffd283"), second: Color(hex: "#92eaff"), glow: Color(hex: "#3c3d9f"), hot: Color(hex: "#ff9ab8"), bg: Color(hex: "#101237"))
         default: return Palette(accent: Color(hex: "#ff4fb9"), second: Color(hex: "#c9ff3f"), glow: Color(hex: "#4f26b9"), hot: Color(hex: "#ff8f6b"), bg: Color(hex: "#0b0b12"))
@@ -42,7 +44,7 @@ enum Fonts {
         // Inter for the game; each music tile's own lettering (Resources/Fonts/themes, with their licences)
         let themed = ["Bungee-Regular", "Audiowide-Regular", "Monoton-Regular", "MetalMania-Regular", "Limelight-Regular",
                       "Rye-Regular", "MountainsofChristmas-Bold", "Fredoka-Bold",
-                      "SedgwickAveDisplay-Regular", "PermanentMarker-Regular", "Shrikhand-Regular", "Chewy-Regular"]
+                      "SedgwickAveDisplay-Regular", "PermanentMarker-Regular", "Shrikhand-Regular", "Chewy-Regular", "LuckiestGuy-Regular", "Bangers-Regular"]
         for name in ["inter-500", "inter-700", "inter-800", "inter-900-italic"] + themed {
             if let url = Bundle.main.url(forResource: name, withExtension: "ttf") ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
                 ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts/themes") {

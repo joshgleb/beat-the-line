@@ -108,16 +108,17 @@ struct MusicView: View {
             Text("Pick your music").font(.display(88)).foregroundStyle(Color.ink).padding(.top, 4)
             Group {
                 if kids {
-                    HStack(spacing: 50) { ForEach(choices, id: \.id) { c in tile(c.id, c.name, kids: true, scale: 1.37) } }
+                    HStack(spacing: 40) { ForEach(choices, id: \.id) { c in tile(c.id, c.name, kids: true, scale: choices.count > 3 ? 1.05 : 1.37) } }
                 } else {
-                    // ten choices: two rows of five
-                    VStack(spacing: 34) {
-                        HStack(spacing: 30) { ForEach(choices.prefix(5), id: \.id) { c in tile(c.id, c.name, kids: false, scale: 0.84) } }
-                        HStack(spacing: 30) { ForEach(choices.dropFirst(5), id: \.id) { c in tile(c.id, c.name, kids: false, scale: 0.84) } }
+                    // eleven choices: rows of four
+                    VStack(spacing: 28) {
+                        ForEach(Array(stride(from: 0, to: choices.count, by: 4)), id: \.self) { i in
+                            HStack(spacing: 30) { ForEach(choices[i..<min(i + 4, choices.count)], id: \.id) { c in tile(c.id, c.name, kids: false, scale: 0.8) } }
+                        }
                     }
                 }
             }
-            .padding(.top, 50)
+            .padding(.top, kids ? 50 : 36)
             Spacer(minLength: 0)
             Text("Menu on the remote goes back to Who's playing").font(.text(24, 600)).foregroundStyle(Color.muted)
         }
@@ -140,6 +141,7 @@ struct MusicLook {
     static func of(_ id: String, kids: Bool) -> MusicLook {
         if kids && id == "main" { return MusicLook(font: "Fredoka-Bold", size: 50, color: .white, sub: "Kids' movies and TV", drop: Color(hex: "#ff6fae")) }
         if kids && id == "kidspop" { return MusicLook(font: "Chewy-Regular", size: 52, color: .white, sub: "Big pop hits, all clean", drop: Color(hex: "#b04ad8"), focus: UnitPoint(x: 0.5, y: 0.4)) }
+        if kids && id == "cartoons" { return MusicLook(font: "LuckiestGuy-Regular", size: 44, color: Color(hex: "#ffd23f"), sub: "Theme songs from their shows", drop: Color(hex: "#e23b3b")) }
         switch id {
         case "club": return MusicLook(font: "Audiowide-Regular", size: 36, color: .white, sub: "The 2000s dance floor", glow: Color(hex: "#ff4fd8"), glow2: Color(hex: "#5b8cff"), focus: UnitPoint(x: 0.5, y: 0))
         case "eighties": return MusicLook(font: "Monoton-Regular", size: 66, color: Color(hex: "#ff8ade"), sub: "'80s hits", glow: Color(hex: "#ff3fa4"), focus: UnitPoint(x: 0.5, y: 0.62))
@@ -149,6 +151,7 @@ struct MusicLook {
         case "hiphop": return MusicLook(font: "SedgwickAveDisplay-Regular", size: 50, color: Color(hex: "#ffd27a"), sub: "'90s & 2000s", glow: Color(hex: "#ff7a3d").opacity(0.7), drop: Color(hex: "#3a0a12"))
         case "punk": return MusicLook(font: "PermanentMarker-Regular", size: 40, color: .white, sub: "2000s alt rock & emo", drop: Color(hex: "#ff2f6d"), focus: UnitPoint(x: 0.5, y: 0.3))
         case "onehit": return MusicLook(font: "Shrikhand-Regular", size: 40, color: Color(hex: "#ffd166"), sub: "One huge hit each", glow: Color(hex: "#ff8f3d").opacity(0.7), focus: UnitPoint(x: 0.5, y: 0.5))
+        case "toons": return MusicLook(font: "Bangers-Regular", size: 56, color: Color(hex: "#fff3c4"), sub: "Cartoons & kids' TV you grew up on", glow: Color(hex: "#3fe0d0").opacity(0.6), drop: Color(hex: "#d8287e"))
         case "xmas": return MusicLook(font: "MountainsofChristmas-Bold", size: 60, color: .white, sub: "Holiday songs", glow: Color(hex: "#ffd778"))
         default: return MusicLook(font: "Bungee-Regular", size: 46, color: Color(hex: "#d8ff3a"), sub: "'90s hits", drop: Color(hex: "#ff2fa8"), focus: UnitPoint(x: 0.25, y: 0.85))
         }
