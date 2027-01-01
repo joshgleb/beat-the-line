@@ -207,6 +207,10 @@ do {
             ok(ana.last["phase"].string == "ready" && ana.last["question"].isNull, "\(tag) round \(r + 1): phones wait for the round (and see no question yet)")
             g.startRound()
             ok(g.phase == .live, "\(tag) round \(r + 1) starts")
+            if ["cartoons", "toons", "screen"].contains(cat) {
+                let f = g.film
+                ok(f != nil && (cat == "screen" || ["cartoon", "tv"].contains(f!.kind)) && (f!.art == nil || f!.art!.contains("{w}x{h}")), "\(tag) round \(r + 1): the show's card (\(f?.from ?? "none"), \(f?.kind ?? ""))")
+            } else if cat == "kidspop" || mode == "adults" { ok(g.film == nil, "\(tag) round \(r + 1): no show card in this music") }
             let s = ana.last
             ok(s["phase"].string == "live" && s["question"].string == g.current?.song.q && s["locked"].bool == false, "\(tag) phones get the question: \(JSONValue.string(s).prefix(300))")
             let mcGame = mode == "kids" || answer == "mc"
@@ -371,6 +375,13 @@ do {
     _ = await waitFor("PeerJS says the code is taken", 15, { taken })
     ok(taken, "a second TV can't take the same code")
     s.close(); t.close()
+}
+
+// every cartoon theme song (kids' and grown-ups') has its show, a cartoon or a TV show; a cover only when its album shows it
+for cat in ["cartoons", "toons"] {
+    let list = content.songs[cat] ?? [], cards = list.compactMap { content.film(for: $0) }
+    ok(!list.isEmpty && cards.count == list.count && cards.allSatisfy { ["cartoon", "tv"].contains($0.kind) && !$0.from.isEmpty },
+       "\(cat): all \(list.count) songs have the show's card (\(cards.count)), \(cards.filter { $0.art != nil }.count) with a cover")
 }
 
 let started = Date()

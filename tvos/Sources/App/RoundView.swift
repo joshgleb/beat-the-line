@@ -360,8 +360,8 @@ struct ChatMode: View {
     }
 }
 
-/// TV & movie hits and kids' films: the film or show the song is from, with its soundtrack's cover. Big on the round card,
-/// a tag above the question while the song plays.
+/// TV & movie hits, kids' films and cartoon theme songs: the film or show the song is from, with its soundtrack's cover
+/// (or the words alone when Apple's album doesn't show it). Big on the round card, a tag above the question while the song plays.
 struct FilmBadge: View {
     let film: Film
     let big: Bool
@@ -377,7 +377,7 @@ struct FilmBadge: View {
                     .shadow(color: .black.opacity(0.6), radius: 18, y: 10)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text(film.kind == "tv" ? "From the TV show" : "From the movie")
+                Text(film.kind == "tv" ? "From the TV show" : film.kind == "cartoon" ? "From the cartoon" : "From the movie")
                     .font(.text(big ? 24 : 20, 800)).kerning(3).textCase(.uppercase).foregroundStyle(Color.muted)
                 Text(film.from).font(.display(big ? 64 : 44)).foregroundStyle(pal.accent)
                     .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.leading)

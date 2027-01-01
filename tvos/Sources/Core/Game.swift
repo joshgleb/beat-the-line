@@ -182,8 +182,9 @@ public struct LightningSong: Equatable { public var id: String; public var start
         ["main": prefs.mode == "kids" ? "Disney & pop" : "90s pop", "club": "2000s club", "eighties": "80s", "rock": "Classic rock", "screen": "TV & movies", "country": "Country", "hiphop": "Hip-hop & R&B", "punk": "Pop-punk", "onehit": "One-hit wonders", "toons": "Cartoon classics", "kidspop": "Clean pop", "cartoons": "Cartoons", "xmas": "Christmas"][prefs.cat] ?? ""
     }
     public var current: Round? { rounds.indices.contains(idx) ? rounds[idx] : nil }
-    /// TV & movie hits and kids' films: the film or show the round's song is from, shown on the round card and during the song
-    public var film: Film? { guard let s = current?.song, prefs.cat == "screen" || (prefs.mode == "kids" && !["kidspop", "cartoons"].contains(prefs.cat)) else { return nil }; return content.film(for: s) }
+    /// TV & movie hits, kids' films and the cartoon theme songs (kids' and grown-ups'): the film or show the round's song is
+    /// from, shown on the round card and during the song
+    public var film: Film? { guard let s = current?.song, ["screen", "cartoons", "toons"].contains(prefs.cat) || (prefs.mode == "kids" && prefs.cat != "kidspop") else { return nil }; return content.film(for: s) }
     public var isDouble: Bool { rounds.count > 1 && idx == rounds.count - 1 }
     public func ranked() -> [Player] { players.enumerated().sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }.map(\.element) }
     public func player(_ id: String?) -> Player? { players.first { $0.id == id } }
