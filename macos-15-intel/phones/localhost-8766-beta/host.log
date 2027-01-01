@@ -1,24 +1,24 @@
-READY HEKE
-PASS signed in to PeerJS with a code (HEKE)
-  12.3s a phone linked (1)
-  12.7s a phone linked (2)
+READY HHDE
+PASS signed in to PeerJS with a code (HHDE)
+   5.8s a phone linked (1)
+   6.3s a phone linked (2)
 PASS two phones joined and made their looks: ["Max (cowboy)", "Sam (dj)"]
 PASS their names came through
 PASS their characters and victory songs came through
-  17.0s round 1: start
-  27.2s round 1: 2 answers
-  33.3s round 2: start
-  43.3s round 2: 2 answers
-  49.5s round 3: start
-  59.7s round 3: 2 answers
-  65.8s round 4: start
-  76.1s round 4: 2 answers
-  82.1s lightning round: bets
-  84.5s lightning round: 2 bets, 2 picks
+  10.4s round 1: start
+  20.6s round 1: 2 answers
+  26.8s round 2: start
+  37.1s round 2: 2 answers
+  43.1s round 3: start
+  53.3s round 3: 2 answers
+  59.5s round 4: start
+  69.7s round 4: 2 answers
+  75.7s lightning round: bets
+ 111.2s lightning round: 2 bets, 2 picks
 PASS the game reached the end
 FAIL played all 5 rounds (4)
-PASS both phones answered nearly every round: ["xaj7ne74lp": 4, "bs7bdhwvu9": 4]
+PASS both phones answered nearly every round: ["89qhjet5b8": 4, "2g8yp14ql7": 4]
 PASS both phones bet and picked in the lightning round (2 bets, 2 picks)
 PASS no link dropped during the game (0)
-  92.6s podium up; messages from the phones: ["avatar": 2, "bet": 2, "pick": 2, "answer": 8, "look": 8, "hello": 2]
+ 119.6s podium up; messages from the phones: ["answer": 8, "hello": 2, "pick": 2, "avatar": 2, "look": 8, "bet": 2]
 1 host checks failed
