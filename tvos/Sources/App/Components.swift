@@ -47,7 +47,7 @@ struct Picture: View {
                         tc.opacity(0.85)
                         Text(Looks.initial(player.name)).font(.display(g.size.width * 0.55)).foregroundStyle(Color.bg)
                     }
-                } else if let c = game.content.character(player.avatar), let img = Art.image(c.portrait) {
+                } else if let c = game.content.character(player.avatar), let img = Art.image(c.picture(kids: game.prefs.mode == "kids")) {
                     Image(uiImage: img).resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top) // hats, hair and faces stay in view
                 } else {

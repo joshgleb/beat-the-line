@@ -342,7 +342,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
             if suspense { s["suspense"] = true }
             if let r, ph != nil, ph != .ready, ph != .end { s["question"] = .string(r.song.q) }
             if ph == .live, let r { s["locked"] = .bool(answers[p.id] != nil); if let c = r.choices { s["choices"] = JV(c) } }
-            if ph != nil { s["kids"] = .bool(kids) }
+            s["kids"] = .bool(ph != nil ? kids : prefs.mode == "kids") // phones show kid portraits in a Kids game, the lobby included
             if let b = bonus, let ph, [.bet, .trivia, .bonus].contains(ph) {
                 s["round"] = 0
                 s["question"] = .string(ph == .bet ? "How much do you bet?" : b.t.q)

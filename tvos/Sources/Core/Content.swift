@@ -49,6 +49,9 @@ public struct CharacterInfo: Codable, Equatable {
     public var label: String
     public var portrait: String // "art/c/<id>.webp"
     public var accent: String   // "#rrggbb"
+    public var kidPortrait: String? = nil // "art/ck/<id>.webp": the same character as a kid, for Kids games
+    /// The portrait to show: the kid version in a Kids game
+    public func picture(kids: Bool) -> String { kids ? kidPortrait ?? portrait : portrait }
 }
 
 public struct Category: Codable, Equatable { public var id: String; public var label: String; public var bg: String }

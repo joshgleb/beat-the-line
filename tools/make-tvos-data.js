@@ -31,7 +31,7 @@ const data = {
   songs: { main: list("SONGS"), kids: list("KIDS_SONGS"), xmas: list("XMAS_SONGS"), club: list("CLUB_SONGS"), eighties: list("EIGHTIES_SONGS"), rock: list("ROCK_SONGS"), screen: list("SCREEN_SONGS"), country: list("COUNTRY_SONGS"),
     hiphop: list("HIPHOP_SONGS"), punk: list("PUNK_SONGS"), onehit: list("ONEHIT_SONGS"), kidspop: list("KIDSPOP_SONGS"), cartoons: list("CARTOON_SONGS"), toons: list("TOON_SONGS") },
   trivia: window.TRIVIA,
-  characters: A.characters.map(c => ({ id: c.id, label: c.label, portrait: c.portrait, accent: c.accent })),
+  characters: A.characters.map(c => ({ id: c.id, label: c.label, portrait: c.portrait, accent: c.accent, kidPortrait: c.kidPortrait })),
   categories: A.categories.map(c => ({ id: c.id, label: c.label, bg: c.bg })),
   moments: Object.fromEntries(Object.entries(A.moments).map(([k, v]) => [k, v.bg])),
   winSets: window.__WIN.WIN_SETS,
@@ -43,7 +43,7 @@ const data = {
   films: window.FILM_FROM,
 };
 const n = Object.values(data.songs).reduce((a, l) => a + l.length, 0);
-if (n < 400 || data.characters.length !== 12 || !data.songs.country.length || ["hiphop", "punk", "onehit", "kidspop", "cartoons", "toons"].some(k => !data.songs[k].length || !(data.trivia[k] || []).length) || Object.keys(data.films || {}).length < 100) throw new Error(`unexpected data: ${n} songs, ${data.characters.length} characters`);
+if (n < 400 || data.characters.length !== 12 || data.characters.some(c => !c.kidPortrait || !fs.existsSync(path.join(root, c.kidPortrait))) || !data.songs.country.length || ["hiphop", "punk", "onehit", "kidspop", "cartoons", "toons"].some(k => !data.songs[k].length || !(data.trivia[k] || []).length) || Object.keys(data.films || {}).length < 100) throw new Error(`unexpected data: ${n} songs, ${data.characters.length} characters`);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(data));
 console.log(`${path.relative(root, out)}: ${n} songs, ${Object.values(data.trivia).flat().length} trivia questions, ${data.characters.length} characters`);
