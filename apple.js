@@ -26,7 +26,7 @@ window.AM = (() => {
 
   // ---------- catalog search: the studio recording whose length matches the synced lyrics ----------
   const norm = s => " " + String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim() + " ";
-  const BAD = /\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|reprise)\b/i;
+  const BAD = /\b(live|cover|remix(?:ed|es)?|karaoke|instrumental|sped|slowed|8d|nightcore|acoustic|tribute|made famous|in the style|re-?recorded|demo|a cappella|acc?app?ella|reprise)\b/i;
   // a film's soundtrack in another language (Disney's Spanish, Japanese... editions), or a story album with narration over the songs
   const OTHER = /\b(japanese|korean|mandarin|cantonese|chinese|thai|hindi|tamil|spanish|espa[nñ]ol|castellano|latino|latinoamericano|banda sonora|bande originale|fran[cç]ais|french|deutsch|german|italiano|italian|portugu[eê]s|brasil|polski|nederlands|dutch|songs and story|read-?along|storyteller|story ?book)\b/i;
   async function search(song, wantDur, signal) {

@@ -150,7 +150,7 @@ window.TV = (() => {
   const savePrefs = () => { prefs.rounds = +$("roundCount").value; prefs.lead = +$("lead").value; prefs.level = +$("level").value;
     prefs.mode = $("mode").value; prefs.answer = $("answerMode").value; prefs.cat = $("cat").value; store.set(PREF_KEY, prefs); modeUi(); };
   // Kids games are always multiple choice and use their own songs, so level and answer style don't apply.
-  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", hiphop: "Hip-hop & R&B", punk: "Pop-punk", onehit: "One-hit wonders", kidspop: "Clean pop", xmas: "Christmas" })[prefs.cat] || "";
+  const catShort = () => ({ main: prefs.mode === "kids" ? "Disney & pop" : "90s pop", club: "2000s club", eighties: "80s", rock: "Classic rock", screen: "TV & movies", country: "Country", hiphop: "Hip-hop & R&B", punk: "Pop-punk", onehit: "One-hit wonders", toons: "Cartoon classics", kidspop: "Clean pop", cartoons: "Cartoons", xmas: "Christmas" })[prefs.cat] || "";
   function modeUi() {
     const kids = prefs.mode === "kids";
     $("answerField").hidden = kids;
@@ -159,7 +159,7 @@ window.TV = (() => {
     document.querySelectorAll("#cat .kidsonly").forEach(o => { o.hidden = !kids; o.disabled = !kids; });
     // a category this copy doesn't offer (the new ones are in the Apple copy only), or not for this group: back to the first
     const offered = [...$("cat").options].some(o => o.value === prefs.cat && !o.disabled);
-    if (!offered || (kids && !["main", "kidspop", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
+    if (!offered || (kids && !["main", "kidspop", "cartoons", "xmas"].includes(prefs.cat))) { prefs.cat = "main"; $("cat").value = "main"; store.set(PREF_KEY, prefs); }
     $("levelField").hidden = false; // every category has easy / medium / hard
     document.body.classList.toggle("kids-mode", kids);
     const was = document.body.dataset.theme;
@@ -177,8 +177,8 @@ window.TV = (() => {
     document.body.classList.add("set-open", "setup-first");
     $("setDone").textContent = "Open the lobby";
   }
-  // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids).
-  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : prefs.cat === "kidspop" ? "kidspop" : "kids") : prefs.cat;
+  // Each category has its own colours (90s neon, Christmas, club, 80s, rock, movie night, kids, cartoons...).
+  const themeName = () => prefs.mode === "kids" ? (prefs.cat === "xmas" ? "xmas" : ["kidspop", "cartoons"].includes(prefs.cat) ? prefs.cat : "kids") : prefs.cat;
   $("mode").addEventListener("change", savePrefs);
   $("answerMode").addEventListener("change", savePrefs);
   $("cat").addEventListener("change", savePrefs);
@@ -227,7 +227,7 @@ window.TV = (() => {
     const used = new Set();
     const kids = prefs.mode === "kids";
     const xmas = prefs.cat === "xmas", other = !kids && CATS[prefs.cat];
-    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? (prefs.cat === "kidspop" ? window.KIDSPOP_SONGS : window.KIDS_SONGS) : window.SONGS;
+    const pool = xmas ? window.XMAS_SONGS : other ? other() : kids ? (prefs.cat === "kidspop" ? window.KIDSPOP_SONGS : prefs.cat === "cartoons" ? window.CARTOON_SONGS : window.KIDS_SONGS) : window.SONGS;
     for (const song of pickOrder(pool, prefs.level)) {
       if (rounds.length >= want) break;
       if (used.has(song.title)) continue; // one question per song per game
@@ -296,7 +296,7 @@ window.TV = (() => {
   }
   // Extra grown-up categories (always shuffled; no levels).
   const CATS = { club: () => window.CLUB_SONGS, eighties: () => window.EIGHTIES_SONGS, rock: () => window.ROCK_SONGS, screen: () => window.SCREEN_SONGS, country: () => window.COUNTRY_SONGS,
-    hiphop: () => window.HIPHOP_SONGS, punk: () => window.PUNK_SONGS, onehit: () => window.ONEHIT_SONGS };
+    hiphop: () => window.HIPHOP_SONGS, punk: () => window.PUNK_SONGS, onehit: () => window.ONEHIT_SONGS, toons: () => window.TOON_SONGS };
   const allSongs = () => [window.SONGS, window.KIDS_SONGS, window.XMAS_SONGS, ...Object.values(CATS).map(f => f())].flat().filter(Boolean);
   // Every category has levels. Easy: hooks first, then medium. Medium: medium, then a mix. Hard: deep cuts, then medium.
   // (Small categories top up from the next level so a game always has enough songs.)
@@ -402,7 +402,7 @@ window.TV = (() => {
   const WIN = 500, SPEED = 500, WRONG = -250;
 
   // TV & movie hits and kids' Disney songs: the film or show the song is from, with its soundtrack's cover, up front.
-  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && prefs.cat !== "kidspop")) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
+  const filmOf = s => s && (prefs.cat === "screen" || (prefs.mode === "kids" && !["kidspop", "cartoons"].includes(prefs.cat))) ? window.FILM_FROM?.[s.title.toLowerCase().replace(/[^a-z0-9]/g, "")] || null : null;
   function showFilm(el, s, size) {
     const f = filmOf(s);
     el.hidden = !f;

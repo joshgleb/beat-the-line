@@ -73,6 +73,18 @@ window.BTL_ART = {
    "label": "Clean Pop Hits",
    "bg": "art/bg/kidspop.webp",
    "bgUp": "art/bg/kidspop-up.webp"
+  },
+  {
+   "id": "cartoons",
+   "label": "Cartoon Theme Songs",
+   "bg": "art/bg/kids.webp",
+   "bgUp": "art/bg/kids-up.webp"
+  },
+  {
+   "id": "toons",
+   "label": "Cartoon Classics",
+   "bg": "art/bg/eighties.webp",
+   "bgUp": "art/bg/eighties-up.webp"
   }
  ],
  "moments": {
