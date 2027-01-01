@@ -47,7 +47,9 @@ It is a plain-JavaScript web app (PWA) with no build step, served by GitHub Page
 - **Questions:** original, short, simple and relatable. Never show the song name before a round.
 - **TV first:**
   - sideways phones: 852×393, 932×430, about 805×362 in Safari, 667×375 on an SE
-  - players' phones: 375×667 to 430×932
+  - players' phones: 375×667 to 430×932 screens, but Safari's bars leave about 390×664 on an iPhone 14 and 375×553 on an SE.
+    The phone's game screen fits that exactly and never scrolls or moves (the owner's rule); the character shrinks into the room left.
+    `checkall.sh` checks every phone screen at those sizes (phones-*)
   - nothing cut off or overlapping; check with `tools/test` before calling anything done
 - **iPhone audio:** it only starts from a tap. Music must start inside the host's tap, or the game shows a tap prompt (`needTap`). Never move a song's start out of the tap that triggers it.
 - **iPhone memory:** each picture on screen, and each element mid-animation, is a full-size bitmap (3 pixels per point). When memory runs short, iOS shuts down the helper process that plays every sound, so Apple's songs and Web Audio stop together. Keep only what's on screen in the page; `tools/test/run.sh memcheck` measures it. The opening once held all 12 cuts for the whole intro (about 600 MB), and its music died at the hand-off.

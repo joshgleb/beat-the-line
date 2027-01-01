@@ -14,6 +14,8 @@ check() { # port, name, test, settings...
   case "$t" in
     vis) local flags; flags=$(grep -v ' OK$' "$log" | grep -o '^\(tv\|phone\)-[a-z0-9-]*' | sort -u | tr '\n' ' ')
          [ "$(grep -c PAGEERROR "$log")" -gt 0 ] && { code=1; why="page errors"; }
+         # phones at the size Safari really shows (its bars take a third of an SE): every phone screen must fit, no scrolling
+         [[ "$name" == phones-* ]] && echo "$flags" | grep -q 'phone-' && { code=1; why="$why phone screens scroll or are cut off:"; }
          why="$why $(grep -c '^\(tv\|phone\)-[a-z0-9-]* OK$' "$log") screens OK${flags:+, look at: $flags}" ;;
     flowcheck) grep -q "errors: none" "$log" || { code=1; why="$(grep 'errors:' "$log")"; } ;;
     rostercheck) grep -q "errors: none" "$log" || code=1 ;;
@@ -35,6 +37,7 @@ echo "== joining, characters, songs"
 batch "join-steps flowcheck BETA=1" "characters rostercheck BETA=1 SUB=/beta/ PH=430x932" "victory-song victorycheck" "apple-taps tap FAKEMK=fakemk-ios.js END=1 INTRO=1 KIDS=1 MK='{\"slowQueue\":2500,\"block\":1,\"playDelay\":900}'"
 echo "== every screen"
 batch "screens-sideways vis V=all1 BETA=1" "screens-upright vis V=all2 BETA=1 PORTRAIT=1" "screens-8-players vis V=all3 BETA=1 MANY=1" "reveal-podium buildcheck"
+batch "phones-iphone-kids vis V=all4 BETA=1 PORTRAIT=1 KIDS=1 PHONEWH=390x664" "phones-iphone vis V=all5 BETA=1 PORTRAIT=1 PHONEWH=390x664" "phones-se vis V=all6 BETA=1 PORTRAIT=1 PHONEWH=375x553"
 echo
 [ $fails -eq 0 ] && echo "ALL CHECKS PASSED" || echo "$fails CHECK(S) FAILED (logs: $out.all-*.txt)"
 exit $([ $fails -eq 0 ] && echo 0 || echo 1)
