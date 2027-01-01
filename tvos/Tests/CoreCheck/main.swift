@@ -66,6 +66,25 @@ do {
 }
 if let out = ProcessInfo.processInfo.environment["PACK_OUT"] { try? Data(JSONValue.string(.array(mine)).utf8).write(to: URL(fileURLWithPath: out)) }
 
+// ---------- 1b. finding a song in Apple's catalog ----------
+do {
+    func item(_ id: String, _ name: String, _ artist: String, _ secs: Double, explicit: Bool) -> String {
+        #"{"id":"\#(id)","attributes":{"name":"\#(name)","artistName":"\#(artist)","albumName":"An Album","durationInMillis":\#(Int(secs * 1000)),"contentRating":"\#(explicit ? "explicit" : "clean")","artwork":{"url":"x"}}}"#
+    }
+    func pick(_ song: Song, _ items: [String]) -> String? {
+        let json = try? JSONValue.parse(Data(("[" + items.joined(separator: ",") + "]").utf8))
+        return AppleCatalog.best(json?.array ?? [], song: song, durations: [200]).map(\.id)
+    }
+    let both = [item("e", "Party Song", "Pop Star", 200, explicit: true), item("c", "Party Song", "Pop Star", 200.5, explicit: false)]
+    let kidsSong = Song(id: "kp-party", title: "Party Song", artist: "Pop Star", q: "", a: "x")
+    let grownSong = Song(id: "hh-party", title: "Party Song", artist: "Pop Star", q: "", a: "x")
+    ok(pick(kidsSong, both) == "c", "catalog: a kids' song gets the clean version")
+    ok(pick(Song(id: "bolt-kp1", title: "Party Song", artist: "Pop Star", q: "", a: ""), both) == "c", "catalog: a kids' lightning song gets the clean version")
+    ok(pick(kidsSong, [both[0]]) == nil, "catalog: a kids' song with only an explicit version is skipped")
+    ok(pick(grownSong, both) == "e", "catalog: a grown-ups' song keeps Apple's first match")
+    ok(pick(Song(id: "hh-ti", title: "Whatever You Like", artist: "T.I.", q: "", a: "x"), [item("t", "Whatever You Like", "T.I.", 200, explicit: true)]) == "t", "catalog: an artist with only initials (T.I.) is found")
+}
+
 // ---------- 2. whole games with pretend phones ----------
 struct NoFinder: SongFinder { func find(_ song: Song, durations: [Double]) async throws -> CatalogHit? { nil } }
 struct NoLyrics: LyricsSource { func options(_ song: Song) async throws -> [LyricOption] { [] } }
@@ -220,10 +239,10 @@ do {
     g.codeReady("TEST")
     ok(g.screen == .lobby && g.setup == .who, "\(tag) the lobby starts at who's playing")
     g.chooseMode(kids: true)
-    ok(g.setup == .music && g.prefs.mode == "kids" && g.musicChoices.map(\.id) == ["main", "xmas"], "\(tag) kids: on to the music, two choices (\(g.musicChoices.map(\.id)))")
+    ok(g.setup == .music && g.prefs.mode == "kids" && g.musicChoices.map(\.id) == ["main", "kidspop", "xmas"], "\(tag) kids: on to the music, three choices (\(g.musicChoices.map(\.id)))")
     g.stepBack(); ok(g.setup == .who, "\(tag) Menu goes back to who's playing")
     g.chooseMode(kids: false)
-    ok(g.musicChoices.count == 7 && g.musicChoices.contains { $0.id == "country" }, "\(tag) grown-ups: seven music choices")
+    ok(g.musicChoices.count == 10 && ["country", "hiphop", "punk", "onehit"].allSatisfy { id in g.musicChoices.contains { $0.id == id } } && !g.musicChoices.contains { $0.id == "kidspop" }, "\(tag) grown-ups: ten music choices")
     ok(!g.prepReady && g.prepCount == 0, "\(tag) no songs are looked up before the music is picked")
     g.chooseMusic("country")
     ok(g.setup == .join && g.prefs.cat == "country" && g.theme == "country", "\(tag) country picked: on to joining")
@@ -286,6 +305,10 @@ await playGame(mode: "adults", answer: "type", cat: "main", rounds: 10)
 await playGame(mode: "adults", answer: "mc", cat: "rock", rounds: 5)
 await playGame(mode: "kids", answer: "type", cat: "main", rounds: 6)
 await playGame(mode: "kids", answer: "type", cat: "xmas", rounds: 3)
+await playGame(mode: "kids", answer: "type", cat: "kidspop", rounds: 5)
+await playGame(mode: "adults", answer: "mc", cat: "hiphop", rounds: 5)
+await playGame(mode: "adults", answer: "type", cat: "punk", rounds: 5)
+await playGame(mode: "adults", answer: "mc", cat: "onehit", rounds: 5)
 await setupSteps()
 if args.contains("--live") { await liveSignal() }
 print("\(passes) checks passed, \(fails) failed (\(String(format: "%.1f", Date().timeIntervalSince(started)))s)")

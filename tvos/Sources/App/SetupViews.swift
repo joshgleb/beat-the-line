@@ -40,8 +40,8 @@ struct WhoView: View {
             Spacer(minLength: 0)
             Text("Who's playing tonight?").font(.display(96)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 64) {
-                card(kids: false, title: "Grown-ups", sub: "Pop, club, rock, TV & movie, country and Christmas songs", icon: "person.2")
-                card(kids: true, title: "Kids", sub: "Disney and other kids' movie and TV songs", icon: "star")
+                card(kids: false, title: "Grown-ups", sub: "Pop, hip-hop, rock, country, one-hit wonders and more", icon: "person.2")
+                card(kids: true, title: "Kids", sub: "Disney and movie songs, clean pop hits and Christmas", icon: "star")
             }
             .padding(.top, 70)
             Spacer(minLength: 0)
@@ -97,11 +97,12 @@ struct MusicView: View {
             Text("Pick your music").font(.display(88)).foregroundStyle(Color.ink).padding(.top, 4)
             Group {
                 if kids {
-                    HStack(spacing: 60) { ForEach(choices, id: \.id) { c in tile(c.id, c.name, kids: true, big: true) } }
+                    HStack(spacing: 50) { ForEach(choices, id: \.id) { c in tile(c.id, c.name, kids: true, scale: 1.37) } }
                 } else {
+                    // ten choices: two rows of five
                     VStack(spacing: 34) {
-                        HStack(spacing: 34) { ForEach(choices.prefix(4), id: \.id) { c in tile(c.id, c.name, kids: false, big: false) } }
-                        HStack(spacing: 34) { ForEach(choices.dropFirst(4), id: \.id) { c in tile(c.id, c.name, kids: false, big: false) } }
+                        HStack(spacing: 30) { ForEach(choices.prefix(5), id: \.id) { c in tile(c.id, c.name, kids: false, scale: 0.84) } }
+                        HStack(spacing: 30) { ForEach(choices.dropFirst(5), id: \.id) { c in tile(c.id, c.name, kids: false, scale: 0.84) } }
                     }
                 }
             }
@@ -112,8 +113,8 @@ struct MusicView: View {
         .padding(.horizontal, 90).padding(.vertical, 20)
         .defaultFocus($focus, game.prefs.cat)
     }
-    func tile(_ id: String, _ name: String, kids: Bool, big: Bool) -> some View {
-        Button { game.chooseMusic(id) } label: { MusicTile(id: id, name: name, kids: kids, big: big) }
+    func tile(_ id: String, _ name: String, kids: Bool, scale: CGFloat) -> some View {
+        Button { game.chooseMusic(id) } label: { MusicTile(id: id, name: name, kids: kids, scale: scale) }
             .buttonStyle(TileButton())
             .focused($focus, equals: id)
     }
@@ -127,12 +128,16 @@ struct MusicLook {
     var focus = UnitPoint.center                  // which part of the art stays in view (like CSS background-position)
     static func of(_ id: String, kids: Bool) -> MusicLook {
         if kids && id == "main" { return MusicLook(font: "Fredoka-Bold", size: 50, color: .white, sub: "Songs from kids' movies and TV", drop: Color(hex: "#ff6fae")) }
+        if kids && id == "kidspop" { return MusicLook(font: "Chewy-Regular", size: 52, color: .white, sub: "The clean versions of big pop hits", drop: Color(hex: "#b04ad8"), focus: UnitPoint(x: 0.5, y: 0.4)) }
         switch id {
         case "club": return MusicLook(font: "Audiowide-Regular", size: 36, color: .white, sub: "The 2000s dance floor", glow: Color(hex: "#ff4fd8"), glow2: Color(hex: "#5b8cff"), focus: UnitPoint(x: 0.5, y: 0))
         case "eighties": return MusicLook(font: "Monoton-Regular", size: 66, color: Color(hex: "#ff8ade"), sub: "'80s hits", glow: Color(hex: "#ff3fa4"), focus: UnitPoint(x: 0.5, y: 0.62))
         case "rock": return MusicLook(font: "MetalMania-Regular", size: 52, color: Color(hex: "#ffcf7a"), sub: "Rock classics", glow: Color(hex: "#ff8c28").opacity(0.7), drop: Color(hex: "#4a1800"), focus: UnitPoint(x: 0.5, y: 0.2))
         case "screen": return MusicLook(font: "Limelight-Regular", size: 38, color: Color(hex: "#ffd98a"), sub: "Songs from the screen", glow: Color(hex: "#ffbe5a").opacity(0.6))
         case "country": return MusicLook(font: "Rye-Regular", size: 50, color: Color(hex: "#ffe7c2"), sub: "'90s to now", drop: Color(hex: "#5b2a0e"), focus: UnitPoint(x: 0.2, y: 0.6))
+        case "hiphop": return MusicLook(font: "SedgwickAveDisplay-Regular", size: 50, color: Color(hex: "#ffd27a"), sub: "'90s & 2000s", glow: Color(hex: "#ff7a3d").opacity(0.7), drop: Color(hex: "#3a0a12"))
+        case "punk": return MusicLook(font: "PermanentMarker-Regular", size: 40, color: .white, sub: "2000s alt rock & emo", drop: Color(hex: "#ff2f6d"), focus: UnitPoint(x: 0.5, y: 0.3))
+        case "onehit": return MusicLook(font: "Shrikhand-Regular", size: 40, color: Color(hex: "#ffd166"), sub: "One huge hit each", glow: Color(hex: "#ff8f3d").opacity(0.7), focus: UnitPoint(x: 0.5, y: 0.5))
         case "xmas": return MusicLook(font: "MountainsofChristmas-Bold", size: 60, color: .white, sub: "Holiday songs", glow: Color(hex: "#ffd778"))
         default: return MusicLook(font: "Bungee-Regular", size: 46, color: Color(hex: "#d8ff3a"), sub: "'90s hits", drop: Color(hex: "#ff2fa8"), focus: UnitPoint(x: 0.25, y: 0.85))
         }
@@ -140,11 +145,11 @@ struct MusicLook {
 }
 
 struct MusicTile: View {
-    let id: String, name: String, kids: Bool, big: Bool
+    let id: String, name: String, kids: Bool, scale: CGFloat
     @Environment(Game.self) var game
     var body: some View {
         let look = MusicLook.of(id, kids: kids)
-        let w: CGFloat = big ? 680 : 380, h: CGFloat = big ? 400 : 236, k: CGFloat = big ? 1.45 : 1
+        let w: CGFloat = 380 * scale, h: CGFloat = 236 * scale, k: CGFloat = scale
         let art = game.content.categories.first { $0.id == (kids && id == "main" ? "kids" : id) }?.bg ?? "art/bg/main.webp"
         ZStack(alignment: .bottomLeading) {
             Palette.of(id).bg

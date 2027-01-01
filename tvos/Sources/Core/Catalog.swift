@@ -41,7 +41,11 @@ public struct AppleCatalog: SongFinder {
         let artist = song.artistName
         let wants = durations.filter { $0 > 0 }
         let words = Array(norm(title).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init).filter { $0.count > 2 && !["the", "and", "you", "your"].contains($0) }.prefix(4))
-        let who = norm(artist).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init).first { $0.count > 1 && $0 != "the" } ?? ""
+        // the artist's first real word; for initials ("T.I.") the whole name
+        let first = norm(artist).trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init).first { $0.count > 1 && $0 != "the" }
+        let who = first.map { " " + $0 } ?? (norm(artist) == "  " ? "" : norm(artist))
+        // a kids' song (k-, kp-, and the kids' lightning songs: bolt-k…) never plays its explicit version: the clean edit, or none
+        let kids = song.id.hasPrefix("k-") || song.id.hasPrefix("kp-") || song.id.hasPrefix("bolt-k")
         struct Scored { var hit: CatalogHit; var gap: Double; var name: String; var score: Double }
         let scored: [Scored] = items.map { it in
             let a = it["attributes"], dur = (a["durationInMillis"].number ?? 0) / 1000, name = a["name"].string ?? "", album = a["albumName"].string ?? ""
@@ -56,7 +60,8 @@ public struct AppleCatalog: SongFinder {
             if has("\\b(hits|best of|collection|essentials?|anthology|compilation|now that|\\d0'?s)\\b", album) && !norm(album).contains(norm(artist)) { score -= 2 }
             let an = norm(a["artistName"].string ?? "").trimmingCharacters(in: .whitespaces), want = norm(artist).trimmingCharacters(in: .whitespaces)
             if an == want || an.hasPrefix(want + " and ") || an.hasPrefix(want + ",") { score += 4 }
-            if !who.isEmpty && norm(a["artistName"].string ?? "").contains(" " + who) { score += 20 } else { score -= 40 }
+            if !who.isEmpty && norm(a["artistName"].string ?? "").contains(who) { score += 20 } else { score -= 40 }
+            if kids && a["contentRating"].string == "explicit" { score -= 100 }
             let art = (a["artwork"]["url"].string ?? "").replacingOccurrences(of: "{w}", with: "300").replacingOccurrences(of: "{h}", with: "300")
             return Scored(hit: CatalogHit(id: it["id"].string ?? "", dur: dur, art: art), gap: gap, name: name, score: score)
         }
