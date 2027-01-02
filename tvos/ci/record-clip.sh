@@ -22,13 +22,20 @@ RAW="$(dirname "$OUT")/raw-$$.mp4"
 # The recording stops (and its file is written) on Ctrl-C (SIGINT). simctl itself, not xcrun (which would take the
 # signal and leave simctl recording), in its own process group (job control on: a script's background commands
 # otherwise ignore Ctrl-C).
+# An Apple TV's screen is the simulator's "external" display; the recorder says "Recording started" once it has it.
 SIMCTL=$(xcrun -f simctl)
-set -m
-"$SIMCTL" io "$UDID" recordVideo --codec=h264 --force "$RAW" > "$OUT.rec.log" 2>&1 &
-REC=$!
-set +m
-sleep 3
-kill -0 $REC 2>/dev/null || { echo "the recorder didn't start:"; cat "$OUT.rec.log"; exit 1; }
+REC=""
+for DISP in external internal; do
+  set -m
+  "$SIMCTL" io "$UDID" recordVideo --codec=h264 --display=$DISP --force "$RAW" > "$OUT.rec.log" 2>&1 &
+  REC=$!
+  set +m
+  for _ in $(seq 1 10); do grep -qi "started" "$OUT.rec.log" && break; kill -0 $REC 2>/dev/null || break; sleep 1; done
+  if grep -qi "started" "$OUT.rec.log"; then echo "recording the $DISP display"; break; fi
+  echo "the $DISP display didn't record:"; cat "$OUT.rec.log"
+  kill -INT -- -$REC 2>/dev/null || kill -TERM $REC 2>/dev/null || true; sleep 1; REC=""
+done
+[ -n "$REC" ] || exit 1
 CODE="Z$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
 xcrun simctl launch --terminate-running-process --stdout="$OUT.log" --stderr="$OUT.log" "$UDID" "$ID" -demo -pretend 5 -autohost 5 -cat "$CAT" -clip 1 -code "$CODE"
 DONE="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Documents/shots/clip-done"
