@@ -106,6 +106,7 @@ jobs:
       - name: Record the Pop-Punk stage lights (a review video)
         if: always() && matrix.mac == 'macos-15-intel' && (inputs.clip || contains(github.event.head_commit.message, '[clip]'))
         continue-on-error: true
+        timeout-minutes: 8
         working-directory: tvos
         run: |
           APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
