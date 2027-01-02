@@ -138,9 +138,11 @@ struct HorizonFlash: View {
     var body: some View {
         let on = FinalBuild.shared.flashOn
         GeometryReader { g in
-            Ellipse()
-                .fill(RadialGradient(colors: [Color.ivory.opacity(0.95), Color.gold.opacity(0.55), Color.gold.opacity(0)], center: .center, startRadius: 0, endRadius: g.size.width * 0.32))
-                .frame(width: g.size.width * 0.8, height: 150)
+            // a soft glow: the gradient follows the ellipse's shape and fades out at its edge (no hard rim)
+            Rectangle()
+                .fill(EllipticalGradient(colors: [Color.ivory.opacity(0.85), Color.gold.opacity(0.45), Color.gold.opacity(0.12), Color.gold.opacity(0)],
+                                         center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+                .frame(width: g.size.width * 0.8, height: 190)
                 .scaleEffect(x: on ? 1 : 0.15, y: on ? 1 : 0.5)
                 .opacity(on ? 1 : 0)
                 .position(x: g.size.width / 2, y: g.size.height * 0.72)
