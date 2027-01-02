@@ -120,7 +120,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     await tv.waitForTimeout(400);
     for (const ph of phones) { await ph.waitForSelector('#pBets:not([hidden])', { timeout: 15000 }); await ph.click('#pBets .btn:last-child'); }
     if (await tv.isVisible('#tvBet')) await tv.click('#tvBet [data-bet]:nth-of-type(2)');
-    await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(300);
+    await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(900); // the phones ignore answer taps for 0.7 s after they appear
     const q = (await tv.textContent('#bonusQ')).trim(), right = await tv.evaluate(q => Object.values(TRIVIA).flat().find(t => t.q === q)?.a, q);
     const rq = `"${right.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
     for (const [i, ph] of phones.entries()) { await ph.waitForSelector('#pChoices:not([hidden])'); await (i === 0 ? ph.locator(`#pChoices .ch[data-choice=${rq}]`).first() : ph.locator(`#pChoices .ch:not([data-choice=${rq}])`).first()).click(); }
@@ -168,6 +168,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     n++;
     const { song, vid } = await playRound(`round ${n}`); last = vid; lastTitle = song.title;
     await answer(phones[0], song.a, true); await answer(phones[1], (KIDS || !TYPE ? song.a : song.a), n % 2 === 0); await answer(phones[2], song.a, false);
+    const scoreBefore = await phones[0].evaluate(() => document.getElementById('pScore').textContent.trim());
     await tv.evaluate(() => window.__setRate(30));
     await tv.waitForSelector('#reveal:not([hidden])', { timeout: 60000 }); await tv.evaluate(() => window.__setRate(1));
     // the TV's build-up ("Time's up!", the answer, the rows one by one), then the phones hear how they did (they wait for the TV)
@@ -178,6 +179,11 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
     const row = nm => r.rows.find(x => x.startsWith(nm + ':'))?.split(':')[1];
     ok(norm(r.big).includes(norm(song.a)) && row('Sam') === 'ok' && row('Max') === 'no' && row('Ana') === (n % 2 === 0 ? 'ok' : 'no') && /^Right!/.test(ph[0]) && /^(Wrong|Not this time)/.test(ph[2]),
       `round ${n} reveal: answer "${r.big.trim()}", TV ${r.rows.join(' ')}, phones "${ph[0].slice(0, 12)}" / "${ph[2].slice(0, 14)}"`);
+    // after the final round the phones keep the winner secret: no place, and the score at the top waits for the podium
+    if (n === total) {
+      const sc = await phones[0].evaluate(() => document.getElementById('pScore').textContent.trim());
+      ok(!/You're \d/.test(ph.join(' ')) && /Eyes on the TV/.test(ph[0]) && sc === scoreBefore, `final round: phones show no place or new total ("${ph[0].replace(/\s+/g, ' ').slice(-40)}", score ${sc}, was ${scoreBefore})`);
+    }
     if (n === 1) await shot(tv, '2-reveal');
   }
   ok(n === total, `played all ${total} rounds (${n})`);
