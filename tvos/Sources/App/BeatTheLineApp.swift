@@ -233,6 +233,7 @@ struct RootView: View {
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "mc"; $0.cat = cat; $0.level = 1 } // multiple choice: the options on the TV too
+        game.betsInSecs = 5 // "Bets are in!" held long enough for its picture (about 2 s late)
         Task { @MainActor in
             while true {
                 try? await Task.sleep(nanoseconds: 400_000_000)
@@ -294,13 +295,19 @@ struct RootView: View {
         case (.loading, _): await shot("loading")
         case (.round, .ready?) where !g.cueing:
             if g.idx == 0 { await wait(0.8); await shot("round-card") }
-            if g.isDouble && !taken.contains("final-card") { // the final round's card builds: mid-rise, then built
+            if g.isDouble && !taken.contains("final-card") && !g.calm {
+                // the final round's card builds, here 4 times slower so the pictures (about 2 s late) catch it: rising, risen, built
                 let fb = FinalBuild.shared
-                if !fb.building(g) && !g.calm { fb.start(g.idx) } // (built already while the song loaded: again, for the pictures)
+                fb.pace = 4; fb.start(g.idx)
                 for _ in 0..<40 where fb.stepFor(g) < 1 { await wait(0.1) }
-                await wait(0.8); await shot("final-rising")
+                print("BTL-FINAL rising")
+                await shot("final-rising")
+                for _ in 0..<60 where fb.stepFor(g) < 2 { await wait(0.1) }
+                print("BTL-FINAL double points")
+                await shot("final-risen")
                 for _ in 0..<80 where fb.building(g) { await wait(0.1) }
-                await wait(0.8); await shot("final-card")
+                fb.pace = 1
+                await wait(0.5); await shot("final-card")
             }
             await wait(1); g.startRound()
         case (.round, .live?) where g.lyricIndex >= 0 && g.left < 14:
@@ -316,7 +323,7 @@ struct RootView: View {
             await shot(g.idx == 0 ? "reveal" : "reveal-\(g.idx + 1)")
             await wait(2); await moveOn()
         case (.round, .bet?) where !g.betsIn: await wait(2); await shot("lightning-bet")
-        case (.round, .bet?): await wait(0.6); await shot("lightning-bets-in")
+        case (.round, .bet?): await shot("lightning-bets-in") // (held longer here: the picture comes about 2 s late)
         case (.round, .trivia?): await wait(2); await shot("lightning-question")
         case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); await moveOn()
         case (.end, _) where g.hold && g.restShown > 0 && g.podiumStep == 0: await shot("podium-build") // from last place up

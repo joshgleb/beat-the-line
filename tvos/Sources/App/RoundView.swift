@@ -48,20 +48,22 @@ struct RoundView: View {
 /// (FinalBuild): "Final round" rises out of the horizon, then "Double points", "Everything to play for." and the rest.
 struct ReadyCard: View {
     @Environment(Game.self) var game
-    @State private var fromHorizon = CGSize(width: 0, height: 420)
     var body: some View {
         let pal = Palette.of(game.theme), final = game.isDouble, step = FinalBuild.shared.stepFor(game)
         VStack(spacing: final ? 20 : 30) {
             Spacer()
             if final {
                 Text("Final round").font(.display(120)).foregroundStyle(Color.gold)
-                    .shadow(color: Color.gold.opacity(0.55), radius: step == 1 ? 44 : 18)
-                    .background(GeometryReader { g in
-                        Color.clear.onAppear { aim(g.frame(in: .global)) }.onChange(of: g.frame(in: .global)) { _, f in aim(f) }
-                    })
-                    // small, at the horizon's bright point, then up to its place: the same curve moves and grows it
-                    .scaleEffect(step >= 1 ? 1 : 0.03)
-                    .offset(step >= 1 ? .zero : fromHorizon)
+                    .shadow(color: Color.gold.opacity(0.55), radius: 20)
+                    // small, at the horizon's bright point (the final round's picture: the middle, 72% of the way down), then up
+                    // to its place: the same curve moves and grows it. Measured where it's laid out, as it's drawn (no state,
+                    // so moving it can't feed back into where it's measured)
+                    .visualEffect { content, proxy in
+                        let f = proxy.frame(in: .global)
+                        return content
+                            .scaleEffect(step >= 1 ? 1 : 0.03)
+                            .offset(x: step >= 1 ? 0 : 960 - f.midX, y: step >= 1 ? 0 : 778 - f.midY)
+                    }
                     .opacity(step >= 1 ? 1 : 0)
                 Text("Double points").font(.display(66)).foregroundStyle(Color.ivory)
                     .scaleEffect(step >= 2 ? 1 : 1.7).opacity(step >= 2 ? 1 : 0)
@@ -86,8 +88,6 @@ struct ReadyCard: View {
         .onAppear { if final && !game.calm { FinalBuild.shared.start(game.idx) } }
         .onDisappear { FinalBuild.shared.stop() }
     }
-    /// from the title's place to the horizon's bright point (the final round's picture: the middle, 72% of the way down)
-    func aim(_ f: CGRect) { fromHorizon = CGSize(width: 960 - f.midX, height: 778 - f.midY) }
 }
 
 /// The final round's card, built up as the Final Countdown plays (about 4 s): the gold horizon alone, then "Final round" rises
@@ -98,24 +98,26 @@ struct ReadyCard: View {
     var step = 4          // 0 the horizon alone, 1 risen, 2 double points, 3 everything to play for, 4 built
     var round: Int? = nil // the round it's building (or built) for: until it starts, the card is held at the start
     var flash = 0         // the horizon flashes as the words leave it
-    private var task: Task<Void, Never>?
+    @ObservationIgnored var pace = 1.0 // the simulator's pictures run it slower (they're taken about 2 s after they're asked for)
+    @ObservationIgnored private var task: Task<Void, Never>?
     /// where the card is: held at the start until the build begins, so it never shows built first and then jumps back
     func stepFor(_ g: Game) -> Int { !g.isDouble || g.calm ? 4 : round == g.idx ? step : 0 }
     func building(_ g: Game) -> Bool { g.isDouble && g.phase == .ready && stepFor(g) < 4 }
     func start(_ idx: Int) {
         task?.cancel()
         round = idx; step = 0
+        let k = pace
         task = Task { @MainActor in
-            func wait(_ ms: UInt64) async -> Bool { try? await Task.sleep(nanoseconds: ms * 1_000_000); return !Task.isCancelled }
+            func wait(_ ms: Double) async -> Bool { try? await Task.sleep(nanoseconds: UInt64(ms * k * 1_000_000)); return !Task.isCancelled }
             guard await wait(600) else { return } // the gold horizon fades in first
             self.flash += 1
-            withAnimation(.timingCurve(0.55, 0, 0.3, 1.06, duration: 2.0)) { self.step = 1 } // slow off the horizon, then rushing up
+            withAnimation(.timingCurve(0.55, 0, 0.3, 1, duration: 2.0 * k)) { self.step = 1 } // slow off the horizon, then rushing up
             guard await wait(2100) else { return }
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { self.step = 2 }
+            withAnimation(.spring(response: 0.32 * k, dampingFraction: 0.55)) { self.step = 2 }
             guard await wait(700) else { return }
-            withAnimation(.easeOut(duration: 0.5)) { self.step = 3 }
+            withAnimation(.easeOut(duration: 0.5 * k)) { self.step = 3 }
             guard await wait(650) else { return }
-            withAnimation(.easeOut(duration: 0.45)) { self.step = 4 }
+            withAnimation(.easeOut(duration: 0.45 * k)) { self.step = 4 }
         }
     }
     func stop() { task?.cancel(); task = nil; round = nil; step = 4 }

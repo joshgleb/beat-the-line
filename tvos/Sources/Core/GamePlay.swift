@@ -497,7 +497,7 @@ extension Game {
         betsIn = true; seq += 1; bonusLeft = 0 // stops the bet clock
         sounds.play(.lock)
         broadcast()
-        later(Game.betsInSecs) { [weak self] in self?.showQuestion() }
+        later(betsInSecs) { [weak self] in self?.showQuestion() }
     }
     func showQuestion() {
         guard phase == .bet, betsIn else { return }
