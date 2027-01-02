@@ -296,17 +296,14 @@ struct RootView: View {
         case (.round, .ready?) where !g.cueing:
             if g.idx == 0 { await wait(0.8); await shot("round-card") }
             if g.isDouble && !taken.contains("final-card") && !g.calm {
-                // the final round's card builds, here 4 times slower so the pictures (about 2 s late) catch it: rising, risen, built
+                // the final round's card: held still just off the horizon (with its flash) and halfway up for the pictures
+                // (they come about 2 s late), then the real build, then built
                 let fb = FinalBuild.shared
-                fb.pace = 4; fb.start(g.idx)
+                fb.pose(g.idx, rise: 0.1, flash: true); await wait(0.3); await shot("final-rise-start")
+                fb.pose(g.idx, rise: 0.5, flash: false); await wait(0.3); await shot("final-rise-mid")
+                fb.start(g.idx)
                 for _ in 0..<40 where fb.stepFor(g) < 1 { await wait(0.1) }
-                print("BTL-FINAL rising")
-                await shot("final-rising")
-                for _ in 0..<60 where fb.stepFor(g) < 2 { await wait(0.1) }
-                print("BTL-FINAL double points")
-                await shot("final-risen")
                 for _ in 0..<80 where fb.building(g) { await wait(0.1) }
-                fb.pace = 1
                 await wait(0.5); await shot("final-card")
             }
             await wait(1); g.startRound()

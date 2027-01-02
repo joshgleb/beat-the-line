@@ -49,7 +49,8 @@ struct RoundView: View {
 struct ReadyCard: View {
     @Environment(Game.self) var game
     var body: some View {
-        let pal = Palette.of(game.theme), final = game.isDouble, step = FinalBuild.shared.stepFor(game)
+        let fb = FinalBuild.shared, pal = Palette.of(game.theme), final = game.isDouble, step = fb.stepFor(game)
+        let rise = fb.riseFor(game), lit = fb.litFor(game)
         VStack(spacing: final ? 20 : 30) {
             Spacer()
             if final {
@@ -61,10 +62,10 @@ struct ReadyCard: View {
                     .visualEffect { content, proxy in
                         let f = proxy.frame(in: .global)
                         return content
-                            .scaleEffect(step >= 1 ? 1 : 0.03)
-                            .offset(x: step >= 1 ? 0 : 960 - f.midX, y: step >= 1 ? 0 : 778 - f.midY)
+                            .scaleEffect(0.03 + 0.97 * rise)
+                            .offset(x: (960 - f.midX) * (1 - rise), y: (778 - f.midY) * (1 - rise))
                     }
-                    .opacity(step >= 1 ? 1 : 0)
+                    .opacity(lit ? 1 : 0) // lit at once, a speck on the horizon; the rise itself starts slow
                 Text("Double points").font(.display(66)).foregroundStyle(Color.ivory)
                     .scaleEffect(step >= 2 ? 1 : 1.7).opacity(step >= 2 ? 1 : 0)
                 Text("Everything to play for.").font(.text(34, 700)).foregroundStyle(Color.muted)
@@ -95,38 +96,47 @@ struct ReadyCard: View {
 /// the scores, the song and Start round. Reduced motion: built from the start.
 @MainActor @Observable final class FinalBuild {
     static let shared = FinalBuild()
-    var step = 4          // 0 the horizon alone, 1 risen, 2 double points, 3 everything to play for, 4 built
+    var step = 4          // 0 the horizon alone, 1 rising, 2 double points, 3 everything to play for, 4 built
+    var rise = 1.0        // "Final round": 0 a speck at the horizon's bright point, 1 in its place
+    var lit = true        // "Final round" showing (it comes up at once, so the speck is seen leaving the horizon)
+    var flashOn = false   // the horizon's bright point flashing as the words leave it
     var round: Int? = nil // the round it's building (or built) for: until it starts, the card is held at the start
-    var flash = 0         // the horizon flashes as the words leave it
-    @ObservationIgnored var pace = 1.0 // the simulator's pictures run it slower (they're taken about 2 s after they're asked for)
     @ObservationIgnored private var task: Task<Void, Never>?
     /// where the card is: held at the start until the build begins, so it never shows built first and then jumps back
     func stepFor(_ g: Game) -> Int { !g.isDouble || g.calm ? 4 : round == g.idx ? step : 0 }
+    func riseFor(_ g: Game) -> Double { !g.isDouble || g.calm ? 1 : round == g.idx ? rise : 0 }
+    func litFor(_ g: Game) -> Bool { !g.isDouble || g.calm ? true : round == g.idx ? lit : false }
     func building(_ g: Game) -> Bool { g.isDouble && g.phase == .ready && stepFor(g) < 4 }
     func start(_ idx: Int) {
         task?.cancel()
-        round = idx; step = 0
-        let k = pace
+        round = idx; step = 0; rise = 0; lit = false; flashOn = false
         task = Task { @MainActor in
-            func wait(_ ms: Double) async -> Bool { try? await Task.sleep(nanoseconds: UInt64(ms * k * 1_000_000)); return !Task.isCancelled }
-            guard await wait(600) else { return } // the gold horizon fades in first
-            self.flash += 1
-            withAnimation(.timingCurve(0.55, 0, 0.3, 1, duration: 2.0 * k)) { self.step = 1 } // slow off the horizon, then rushing up
-            guard await wait(2100) else { return }
-            withAnimation(.spring(response: 0.32 * k, dampingFraction: 0.55)) { self.step = 2 }
+            func wait(_ ms: Double) async -> Bool { try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000)); return !Task.isCancelled }
+            guard await wait(600) else { return } // the gold horizon alone first
+            withAnimation(.easeOut(duration: 0.3)) { self.lit = true; self.flashOn = true }
+            withAnimation(.timingCurve(0.55, 0, 0.3, 1, duration: 2.0)) { self.rise = 1; self.step = 1 } // slow off the horizon, then rushing up
+            guard await wait(350) else { return }
+            withAnimation(.easeIn(duration: 1.0)) { self.flashOn = false }
+            guard await wait(1750) else { return }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { self.step = 2 }
             guard await wait(700) else { return }
-            withAnimation(.easeOut(duration: 0.5 * k)) { self.step = 3 }
+            withAnimation(.easeOut(duration: 0.5)) { self.step = 3 }
             guard await wait(650) else { return }
-            withAnimation(.easeOut(duration: 0.45 * k)) { self.step = 4 }
+            withAnimation(.easeOut(duration: 0.45)) { self.step = 4 }
         }
     }
-    func stop() { task?.cancel(); task = nil; round = nil; step = 4 }
+    /// The simulator's pictures: the card held still partway up (they're taken about 2 s after they're asked for).
+    func pose(_ idx: Int, rise r: Double, flash: Bool) {
+        task?.cancel(); task = nil
+        round = idx; step = 1; lit = true; rise = r; flashOn = flash
+    }
+    func stop() { task?.cancel(); task = nil; round = nil; step = 4; rise = 1; lit = true; flashOn = false }
 }
 
 /// The horizon's bright point flashing as "Final round" leaves it.
 struct HorizonFlash: View {
-    @State private var on = false
     var body: some View {
+        let on = FinalBuild.shared.flashOn
         GeometryReader { g in
             Ellipse()
                 .fill(RadialGradient(colors: [Color.ivory.opacity(0.95), Color.gold.opacity(0.55), Color.gold.opacity(0)], center: .center, startRadius: 0, endRadius: g.size.width * 0.32))
@@ -137,10 +147,6 @@ struct HorizonFlash: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .onChange(of: FinalBuild.shared.flash) { _, _ in
-            withAnimation(.easeOut(duration: 0.3)) { on = true }
-            Task { @MainActor in try? await Task.sleep(nanoseconds: 350_000_000); withAnimation(.easeIn(duration: 1.0)) { on = false } }
-        }
     }
 }
 
