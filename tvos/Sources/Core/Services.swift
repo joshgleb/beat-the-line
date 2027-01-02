@@ -42,6 +42,8 @@ public struct LrclibLyrics: LyricsSource {
 public enum Fx: Equatable { case lock, tick(last: Bool), sting, chord, fanfare, miss, zap, ask, right(Int), wrong, stand(Int), bonusTick,
     /// the lightning round's thunderclap; the final round's music: fetched (once a game), started on the card, faded out
     thunder, finaleLoad, finale(Bool),
+    /// the podium's breath before the winner: a drum roll that speeds up and swells
+    roll,
     /// moving on from a song: rises for half a second (the song stops at its peak), then falls away
     swoosh }
 @MainActor public protocol Sounds: AnyObject { func play(_ fx: Fx) }

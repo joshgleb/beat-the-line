@@ -252,7 +252,14 @@ do {
             let cyOpts = cy.last["bonus"]["options"].array!.compactMap(\.int)
             g.received(["t": "bet", "amount": .int(cyOpts[1])], from: cy.link) // Cy bets, then won't answer
             ok(g.phase == .bet, "\(tag) everyone has bet, but the clock runs out first (like a round's)")
+            guard await waitFor("\(tag) bets close", 3, { g.betsIn }) else { return }
+            let closed = ana.last
+            ok(g.phase == .bet && closed["bonus"]["closed"].bool == true && !closed.has("left"), "\(tag) bets are in: a moment with no clock and no bet buttons before the question (\(closed["bonus"]))")
+            g.skipWait()
+            ok(g.phase == .bet && g.betsIn, "\(tag) Don't wait in that moment does nothing")
             guard await waitFor("\(tag) the trivia question", 3, { g.phase == .trivia }) else { return }
+            g.skipWait() // a second click on Don't wait (meant for the bets), as the question goes up
+            ok(g.phase == .trivia && !g.betsIn && ana.last["bonus"]["closed"].isNull, "\(tag) a click just as the question goes up doesn't skip it")
             let t = ana.last
             ok(t["bonus"]["choices"].array?.count == 4 && t["question"].string == g.bonus?.t.q, "\(tag) the trivia question and its four choices")
             ok(t["of"].int == g.bonusTotal && t["left"].int == g.bonusLeft && g.bonusLeft > 0, "\(tag) the phones' clock keeps time with the TV's (\(t["left"]) / \(g.bonusLeft) of \(t["of"]))")
@@ -274,11 +281,13 @@ do {
     ok(bonuses == rounds / 5 - (rounds % 5 == 0 && rounds >= 5 && 4 * (rounds / 5) >= rounds ? 1 : 0), "\(tag) \(bonuses) lightning rounds")
     ok(g.screen == .end && ana.last["phase"].string == "end", "\(tag) the end screen")
     ok(ana.last["suspense"].bool == true, "\(tag) the winner is kept secret while the podium builds")
+    ok(g.nowPlaying == nil && g.podiumStep < 3, "\(tag) the winner's victory song (and its name) waits for the winner")
     guard await waitFor("\(tag) the podium", 5, { g.podiumStep == 3 && !g.hold }) else { return }
     let e = ana.last
     ok(e["rank"].int == 1 && e["board"].array?.first?["name"].string == "Ana" && e["suspense"].isNull, "\(tag) Ana wins: \(e["board"])")
     _ = await waitFor("\(tag) the victory song", 3, { g.nowPlaying != nil })
     ok(g.nowPlaying?.label == "Ana's victory song", "\(tag) Ana's victory song plays: \(String(describing: g.nowPlaying))")
+    ok(sounds.played.contains(.roll) && sounds.played.contains(.fanfare), "\(tag) a drum roll, then the winner's fanfare")
     g.backToLobby()
     ok(ana.last["phase"].string == "lobby" && g.players.count == 3, "\(tag) back to the lobby, everyone still in")
     g.received(["t": "avatar", "avatar": "cowboy"], from: ben.link)
@@ -376,6 +385,9 @@ do {
     ok(taken, "a second TV can't take the same code")
     s.close(); t.close()
 }
+
+// the podium's row below the stands comes up one at a time: up to six players, then "and N more" as one more step
+ok([3, 4, 7, 9, 10, 12].map { Game.restSteps($0) } == [0, 1, 4, 6, 7, 7], "the podium builds 4th place down one at a time (\([3, 4, 7, 9, 10, 12].map { Game.restSteps($0) }))")
 
 // every cartoon theme song (kids' and grown-ups') has its show, a cartoon or a TV show; a cover only when its album shows it
 for cat in ["cartoons", "toons"] {

@@ -84,10 +84,11 @@ struct RootView: View {
     @FocusState private var mainFocus: Bool
     var inGame: Bool { game.screen != .lobby }
     /// what's on screen in a game: when it changes, the remote goes back to the screen's main button
-    var stepKey: String { "\(game.screen)|\(String(describing: game.phase))|\(game.revealStep)|\(game.podiumStep)|\(game.cueing)|\(game.inBonus)|\(game.chatting)" }
+    var stepKey: String { "\(game.screen)|\(String(describing: game.phase))|\(game.revealStep)|\(game.podiumStep)|\(game.cueing)|\(game.inBonus)|\(game.chatting)|\(game.betsIn)" }
     var body: some View {
         ZStack {
             Stage(theme: game.theme, moment: moment)
+            HorizonFlash() // the final round's card: the horizon flashes as "Final round" leaves it
             Group {
                 switch game.screen {
                 case .lobby:
@@ -111,6 +112,8 @@ struct RootView: View {
                     .padding(.top, 56).padding(.trailing, 90) // in line with "Round 1 of 20", above the scores
                     .transition(.opacity)
                     .disabled(leaving)
+                    .opacity(FinalBuild.shared.building(game) ? 0 : 1) // the final round's card builds on an empty stage
+                    .animation(.easeOut(duration: 0.45), value: FinalBuild.shared.building(game))
             }
             if leaving && inGame {
                 LeaveBox { toStart in
@@ -291,6 +294,14 @@ struct RootView: View {
         case (.loading, _): await shot("loading")
         case (.round, .ready?) where !g.cueing:
             if g.idx == 0 { await wait(0.8); await shot("round-card") }
+            if g.isDouble && !taken.contains("final-card") { // the final round's card builds: mid-rise, then built
+                let fb = FinalBuild.shared
+                if !fb.building(g) && !g.calm { fb.start(g.idx) } // (built already while the song loaded: again, for the pictures)
+                for _ in 0..<40 where fb.stepFor(g) < 1 { await wait(0.1) }
+                await wait(0.8); await shot("final-rising")
+                for _ in 0..<80 where fb.building(g) { await wait(0.1) }
+                await wait(0.8); await shot("final-card")
+            }
             await wait(1); g.startRound()
         case (.round, .live?) where g.lyricIndex >= 0 && g.left < 14:
             if g.idx == 0 && !taken.contains("round-live") {
@@ -304,9 +315,11 @@ struct RootView: View {
             await wait(1.2)
             await shot(g.idx == 0 ? "reveal" : "reveal-\(g.idx + 1)")
             await wait(2); await moveOn()
-        case (.round, .bet?): await wait(2); await shot("lightning-bet")
+        case (.round, .bet?) where !g.betsIn: await wait(2); await shot("lightning-bet")
+        case (.round, .bet?): await wait(0.6); await shot("lightning-bets-in")
         case (.round, .trivia?): await wait(2); await shot("lightning-question")
         case (.round, .bonus?): await wait(1); await shot("lightning-result"); await wait(2); await moveOn()
+        case (.end, _) where g.hold && g.restShown > 0 && g.podiumStep == 0: await shot("podium-build") // from last place up
         case (.end, _) where g.podiumStep == 3 && !g.hold:
             await wait(2); await shot("podium")
             // New music or settings: back to Who's playing, where the last game's players can be cleared

@@ -103,6 +103,9 @@ private final class Mixer: @unchecked Sendable {
         case .swoosh:
             if swooshClip == nil { swooshClip = Clips.swoosh(mono) }
             playClip(swooshClip)
+        case .roll:
+            if rollClip == nil { rollClip = Clips.drumRoll(mono) }
+            playClip(rollClip)
         case .finaleLoad: if previews { Task { _ = await FinalCountdown.shared.load() } }
         case .finale(let on):
             if !on { FinalCountdown.shared.stop() }

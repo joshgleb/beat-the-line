@@ -335,26 +335,40 @@ extension Game {
     public var nextIsBonus: Bool { bonusAt.contains(idx) && !bonusDone.contains(idx) && !triviaQueue.isEmpty }
     public func skipRound() { if phase == .ready || phase == .live { nextRound() } }
 
-    // ---------- the end: the podium builds (3rd, 2nd, a breath, the winner), then the scores ----------
+    // ---------- the end: a slow build from last place up (the rest one by one, 3rd, 2nd, a breath), then the winner ----------
+    /// 4th place down, as the podium shows them: up to six in a row, with "and N more" beyond; each comes up on its own.
+    public static func restSteps(_ players: Int) -> Int { max(0, min(players, 9) - 3) + (players > 9 ? 1 : 0) }
     public func endGame() {
         stopAll(); music.pause(); playing = false; sounds.play(.finale(false))
         nowPlaying = nil
         let list = ranked(), top = list.first
         phase = .end; screen = .end
         hold = top != nil && !calm; podiumStep = hold ? 0 : 3
+        let rest = Game.restSteps(list.count)
+        restShown = hold ? 0 : rest
         broadcast()
         prepareSongs()
-        if let top { playVictory(top) }
+        if let top { playVictory(top) } // cued now, played when the winner goes up (its name would give it away)
         if !hold { crowned(); return }
-        let stands = min(2, max(0, list.count - 1))
-        for k in 0..<stands { later(0.5 + Double(k)) { [weak self] in self?.podiumStep = k + 1; self?.sounds.play(.stand(k)) } }
-        later(0.5 + Double(stands) + 0.5) { [weak self] in self?.crowned() }
+        // last place first, about a second apart (quicker in a big party), then 3rd, 2nd, a breath, and the winner
+        var t = 1.2
+        let gap = rest > 4 ? 0.7 : 0.9
+        for k in 0..<rest { later(t) { [weak self] in self?.restShown = k + 1; self?.sounds.play(.tick(last: false)) }; t += gap }
+        if rest > 0 { t += 0.4 }
+        let stands = list.count >= 3 ? [1, 2] : list.count == 2 ? [2] : []
+        for (n, step) in stands.enumerated() {
+            let last = n == stands.count - 1 // then a breath, with a drum roll, before the winner
+            later(t) { [weak self] in self?.podiumStep = step; self?.sounds.play(.stand(step - 1)); if last { self?.sounds.play(.roll) } }
+            t += last ? 2.3 : 1.5
+        }
+        later(t) { [weak self] in self?.crowned() }
     }
     public func crowned() {
         guard phase == .end else { return }
         seq += 1
-        podiumStep = 3
+        podiumStep = 3; restShown = Game.restSteps(players.count)
         sounds.play(.fanfare)
+        if let w = pendingWin { pendingWin = nil; startVictory(w.name, w.song) }
         if hold { hold = false; broadcast() }
     }
     public func skipPodium() { if phase == .end && podiumStep != 3 { crowned() } }
@@ -391,7 +405,7 @@ extension Game {
         let t = triviaQueue.removeFirst()
         store.put("trivia-recent", Array(([t.id] + store.get("trivia-recent", [String]()).filter { $0 != t.id }).prefix(40)))
         bonus = Bonus(t: t, choices: shuffle([t.a] + t.c))
-        phase = .bet; chatting = false; nowPlaying = nil; songInfo = ""
+        phase = .bet; betsIn = false; chatting = false; nowPlaying = nil; songInfo = ""
         sounds.play(.zap); sounds.play(.thunder)
         bonusClock(Game.betSecs) { [weak self] in self?.askBonus() } // first, so the phones get its clock with the new screen
         broadcast()
@@ -462,7 +476,7 @@ extension Game {
             }
         }
     }
-    func placeBet(_ p: Player, _ raw: Double) {
+    func placeBet(_ p: Player, _ raw: Double) { // a bet sent as the clock ran out still counts: the question isn't up yet
         guard phase == .bet, var b = bonus, b.bets[p.id] == nil else { return }
         var amount = Int(raw.rounded())
         if !betOptions(p).contains(amount) { amount = max(0, min(maxBet(p), amount)) }
@@ -470,11 +484,24 @@ extension Game {
         sounds.play(.lock)
         broadcast() // the clock runs out like a round's, even once everyone has bet (Don't wait moves on sooner)
     }
-    /// The host moved on before the lightning round's clock ran out.
-    public func skipWait() { if phase == .bet { askBonus() } else if phase == .trivia { revealBonus() } }
+    /// The host moved on before the lightning round's clock ran out. Just after the question goes up, a press is ignored:
+    /// it was meant for the bets (a second click on Don't wait, which stays in the same place), and it would skip the question.
+    public func skipWait() {
+        if phase == .bet { askBonus() }
+        else if phase == .trivia && Date().timeIntervalSince(askedAt) >= Game.askGuardSecs * timeScale { revealBonus() }
+    }
+    /// Bets close (the clock ran out, or Don't wait): "Bets are in!" for a moment, with no buttons on the phones (a late tap on
+    /// a bet would land on an answer), then the question with its own clock.
     func askBonus() {
-        guard phase == .bet else { return }
-        phase = .trivia
+        guard phase == .bet, !betsIn else { return }
+        betsIn = true; seq += 1; bonusLeft = 0 // stops the bet clock
+        sounds.play(.lock)
+        broadcast()
+        later(Game.betsInSecs) { [weak self] in self?.showQuestion() }
+    }
+    func showQuestion() {
+        guard phase == .bet, betsIn else { return }
+        betsIn = false; phase = .trivia; askedAt = Date()
         sounds.play(.ask)
         bonusClock(Game.pickSecs) { [weak self] in self?.revealBonus() }
         broadcast()
@@ -541,9 +568,14 @@ extension Game {
             guard let song = s, still(), let e = self.winEntry(song) else { return }
             self.victoryId = song.id
             if await self.music.cue(id: e.id, start: max(0, e.hook - 12)), still() { // starts just before the big hook
-                self.music.play()
-                self.nowPlaying = ("\(p.name)'s victory song", song.title, song.artistName)
+                // the song (and "Ana's victory song") waits for the winner to go up; if the podium's already built, now
+                if self.podiumStep == 3 { self.startVictory(p.name, song) } else { self.pendingWin = (p.name, song) }
             }
         }
+    }
+    func startVictory(_ name: String, _ song: Song) {
+        guard phase == .end else { return }
+        music.play()
+        nowPlaying = ("\(name)'s victory song", song.title, song.artistName)
     }
 }

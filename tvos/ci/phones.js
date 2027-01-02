@@ -49,6 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           p.answered++;
         } else if (await ph.isVisible("#pChoices") && !p.seen.has("c" + (await text(ph, "#pQuestion")))) {
           p.seen.add("c" + (await text(ph, "#pQuestion")));
+          await ph.waitForTimeout(900); // read it first: the lightning question's answers ignore taps for 0.7 s after they appear
           await ph.locator("#pChoices .ch").first().click(); p.picks++;
         } else if (await ph.isVisible("#pBets") && !p.seen.has("b" + status.slice(0, 80))) {
           p.seen.add("b" + status.slice(0, 80));

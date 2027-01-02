@@ -143,6 +143,10 @@ public struct LightningSong: Equatable { public var id: String; public var start
     public internal(set) var bonusLeft = 0
     public internal(set) var bonusTotal = 1
     public internal(set) var podiumStep = 3            // 0 nothing up, 1 third, 2 second, 3 the winner
+    public internal(set) var restShown = 99            // the podium: how many of 4th place down are up (last place first)
+    public internal(set) var betsIn = false            // the lightning round: bets closed, the question comes in a moment
+    @ObservationIgnored var askedAt = Date.distantPast // when the lightning question went up
+    @ObservationIgnored var pendingWin: (name: String, song: Song)? = nil // the victory song, cued, waiting for the winner
     public internal(set) var nowPlaying: (label: String, title: String, artist: String)? = nil
     public internal(set) var problem = ""
 
@@ -175,6 +179,8 @@ public struct LightningSong: Equatable { public var id: String; public var start
     public static let minCountdown = 10.0
     static let WIN = 500, SPEED = 500, WRONG = -250
     static let betSecs = 20, pickSecs = 15
+    /// the lightning round: the pause between bets and the question, and how long Don't wait (or ⏯) is ignored once it's up
+    static let betsInSecs = 2.0, askGuardSecs = 2.0
 
     // ---------- small helpers ----------
     public var theme: String { prefs.mode == "kids" ? (prefs.cat == "xmas" ? "xmas" : ["kidspop", "cartoons"].contains(prefs.cat) ? prefs.cat : "kids") : prefs.cat }
@@ -198,7 +204,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
             f()
         }
     }
-    func stopAll() { seq += 1; hold = false; chatting = false; leaving = false }
+    func stopAll() { seq += 1; hold = false; chatting = false; leaving = false; betsIn = false; pendingWin = nil }
 
     // ---------- the lobby ----------
     public func hostCode() -> String { store.get("hostcode", "") }
@@ -351,6 +357,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
                 s["round"] = 0
                 s["question"] = .string(ph == .bet ? "How much do you bet?" : b.t.q)
                 var o: [String: JV] = ["song": .string("\(b.t.song) · \(b.t.artist)"), "options": .array(betOptions(p).map { .int($0) }), "bet": JV(b.bets[p.id]), "picked": JV(b.picks[p.id])]
+                if ph == .bet && betsIn { o["closed"] = true } // bets are in: no bet buttons, the question is coming
                 if ph != .bet { o["choices"] = JV(b.choices) }
                 if ph != .bonus && bonusLeft > 0 { s["left"] = .int(bonusLeft); s["of"] = .int(bonusTotal) } // the TV's clock, on the phones
                 if ph == .bonus {

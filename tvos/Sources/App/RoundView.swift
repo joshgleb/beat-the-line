@@ -4,6 +4,8 @@ import SwiftUI
 
 struct RoundView: View {
     @Environment(Game.self) var game
+    /// the final round's card is building: the top line and the scores come in at the end
+    var building: Bool { FinalBuild.shared.building(game) }
     var body: some View {
         let pal = Palette.of(game.theme)
         VStack(alignment: .leading, spacing: 0) {
@@ -18,6 +20,7 @@ struct RoundView: View {
                 Spacer()
             }
             .padding(.bottom, 24)
+            .opacity(building ? 0 : 1)
             HStack(alignment: .top, spacing: 50) {
                 ZStack {
                     switch game.phase {
@@ -30,30 +33,112 @@ struct RoundView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(.easeInOut(duration: 0.35), value: game.phase)
                 .animation(.easeInOut(duration: 0.35), value: game.chatting)
-                if !(game.phase == .reveal && !game.chatting) { MiniScores().panel() }
+                // after the final round the scores stay hidden: they'd give the winner away before See who won
+                if !(game.phase == .reveal && (!game.chatting || game.isDouble)) {
+                    MiniScores().panel().opacity(building ? 0 : 1).offset(x: building ? 80 : 0)
+                }
             }
         }
+        .animation(.easeOut(duration: 0.45), value: building)
         .padding(.horizontal, 90).padding(.vertical, 60)
     }
 }
 
-/// Before the music: the round number and Start round (it waits until the song has loaded).
+/// Before the music: the round number and Start round (it waits until the song has loaded). The final round's card builds
+/// (FinalBuild): "Final round" rises out of the horizon, then "Double points", "Everything to play for." and the rest.
 struct ReadyCard: View {
     @Environment(Game.self) var game
+    @State private var fromHorizon = CGSize(width: 0, height: 420)
     var body: some View {
-        let pal = Palette.of(game.theme)
-        VStack(spacing: 30) {
+        let pal = Palette.of(game.theme), final = game.isDouble, step = FinalBuild.shared.stepFor(game)
+        VStack(spacing: final ? 20 : 30) {
             Spacer()
-            Text(game.isDouble ? "Final round" : "Round \(game.idx + 1)").font(.display(120)).foregroundStyle(game.isDouble ? Color.gold : Color.ink)
-            Text(game.isDouble ? "Double points. Everything to play for." : "Phones ready. Listen for the line.").font(.text(34, 700)).foregroundStyle(Color.muted)
-            if let f = game.film { FilmBadge(film: f, big: true).padding(.top, 6) }
-            if !game.songInfo.isEmpty { Text(game.songInfo).font(.text(26, 700)).foregroundStyle(pal.accent) }
-            BigButton(title: game.cueing ? "Loading the song…" : "Start round", enabled: !game.cueing) { game.startRound() }
-                .padding(.top, 20)
-            Text("or press ⏯ on the remote").font(.text(22)).foregroundStyle(Color.muted)
+            if final {
+                Text("Final round").font(.display(120)).foregroundStyle(Color.gold)
+                    .shadow(color: Color.gold.opacity(0.55), radius: step == 1 ? 44 : 18)
+                    .background(GeometryReader { g in
+                        Color.clear.onAppear { aim(g.frame(in: .global)) }.onChange(of: g.frame(in: .global)) { _, f in aim(f) }
+                    })
+                    // small, at the horizon's bright point, then up to its place: the same curve moves and grows it
+                    .scaleEffect(step >= 1 ? 1 : 0.03)
+                    .offset(step >= 1 ? .zero : fromHorizon)
+                    .opacity(step >= 1 ? 1 : 0)
+                Text("Double points").font(.display(66)).foregroundStyle(Color.ivory)
+                    .scaleEffect(step >= 2 ? 1 : 1.7).opacity(step >= 2 ? 1 : 0)
+                Text("Everything to play for.").font(.text(34, 700)).foregroundStyle(Color.muted)
+                    .opacity(step >= 3 ? 1 : 0).offset(y: step >= 3 ? 0 : 14)
+            } else {
+                Text("Round \(game.idx + 1)").font(.display(120)).foregroundStyle(Color.ink)
+                Text("Phones ready. Listen for the line.").font(.text(34, 700)).foregroundStyle(Color.muted)
+            }
+            VStack(spacing: 30) {
+                if let f = game.film { FilmBadge(film: f, big: true).padding(.top, 6) }
+                if !game.songInfo.isEmpty { Text(game.songInfo).font(.text(26, 700)).foregroundStyle(pal.accent) }
+                // has the remote from the start, so a click (or ⏯) starts the round at any point of the build
+                BigButton(title: game.cueing ? "Loading the song…" : "Start round", enabled: !game.cueing) { game.startRound() }
+                    .padding(.top, 20)
+                Text("or press ⏯ on the remote").font(.text(22)).foregroundStyle(Color.muted)
+            }
+            .opacity(step >= 4 ? 1 : 0).offset(y: step >= 4 ? 0 : 24)
             Spacer()
         }
         .frame(maxWidth: .infinity)
+        .onAppear { if final && !game.calm { FinalBuild.shared.start(game.idx) } }
+        .onDisappear { FinalBuild.shared.stop() }
+    }
+    /// from the title's place to the horizon's bright point (the final round's picture: the middle, 72% of the way down)
+    func aim(_ f: CGRect) { fromHorizon = CGSize(width: 960 - f.midX, height: 778 - f.midY) }
+}
+
+/// The final round's card, built up as the Final Countdown plays (about 4 s): the gold horizon alone, then "Final round" rises
+/// out of its bright point (which flashes), small to big; "Double points" stamps in; "Everything to play for." fades up; then
+/// the scores, the song and Start round. Reduced motion: built from the start.
+@MainActor @Observable final class FinalBuild {
+    static let shared = FinalBuild()
+    var step = 4          // 0 the horizon alone, 1 risen, 2 double points, 3 everything to play for, 4 built
+    var round: Int? = nil // the round it's building (or built) for: until it starts, the card is held at the start
+    var flash = 0         // the horizon flashes as the words leave it
+    private var task: Task<Void, Never>?
+    /// where the card is: held at the start until the build begins, so it never shows built first and then jumps back
+    func stepFor(_ g: Game) -> Int { !g.isDouble || g.calm ? 4 : round == g.idx ? step : 0 }
+    func building(_ g: Game) -> Bool { g.isDouble && g.phase == .ready && stepFor(g) < 4 }
+    func start(_ idx: Int) {
+        task?.cancel()
+        round = idx; step = 0
+        task = Task { @MainActor in
+            func wait(_ ms: UInt64) async -> Bool { try? await Task.sleep(nanoseconds: ms * 1_000_000); return !Task.isCancelled }
+            guard await wait(600) else { return } // the gold horizon fades in first
+            self.flash += 1
+            withAnimation(.timingCurve(0.55, 0, 0.3, 1.06, duration: 2.0)) { self.step = 1 } // slow off the horizon, then rushing up
+            guard await wait(2100) else { return }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { self.step = 2 }
+            guard await wait(700) else { return }
+            withAnimation(.easeOut(duration: 0.5)) { self.step = 3 }
+            guard await wait(650) else { return }
+            withAnimation(.easeOut(duration: 0.45)) { self.step = 4 }
+        }
+    }
+    func stop() { task?.cancel(); task = nil; round = nil; step = 4 }
+}
+
+/// The horizon's bright point flashing as "Final round" leaves it.
+struct HorizonFlash: View {
+    @State private var on = false
+    var body: some View {
+        GeometryReader { g in
+            Ellipse()
+                .fill(RadialGradient(colors: [Color.ivory.opacity(0.95), Color.gold.opacity(0.55), Color.gold.opacity(0)], center: .center, startRadius: 0, endRadius: g.size.width * 0.32))
+                .frame(width: g.size.width * 0.8, height: 150)
+                .scaleEffect(x: on ? 1 : 0.15, y: on ? 1 : 0.5)
+                .opacity(on ? 1 : 0)
+                .position(x: g.size.width / 2, y: g.size.height * 0.72)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .onChange(of: FinalBuild.shared.flash) { _, _ in
+            withAnimation(.easeOut(duration: 0.3)) { on = true }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: 350_000_000); withAnimation(.easeIn(duration: 1.0)) { on = false } }
+        }
     }
 }
 
@@ -262,8 +347,9 @@ struct Tally: View {
 struct Results: View {
     @Environment(Game.self) var game
     var body: some View {
-        let settled = game.revealStep == 3
-        let order = settled ? game.ranked() : game.previousOrder()
+        let settled = game.revealStep == 3, final = game.isDouble
+        // the final round: everyone stays where they were, with no totals or places (they'd give the winner away)
+        let order = settled && !final ? game.ranked() : game.previousOrder()
         let shown = settled ? order.count : game.rowsShown
         let rank = Dictionary(uniqueKeysWithValues: game.ranked().enumerated().map { ($0.element.id, $0.offset) })
         // more than 6 players: two columns (1–6 on the left, the rest on the right) so everyone fits on screen
@@ -273,7 +359,7 @@ struct Results: View {
             ForEach(0..<cols, id: \.self) { c in
                 VStack(spacing: tall ? 6 : 10) {
                     ForEach(Array(order.enumerated()).filter { $0.offset / per == c }, id: \.element.id) { k, p in
-                        ResultRow(player: p, rank: rank[p.id] ?? k, tall: tall, compact: compact)
+                        ResultRow(player: p, rank: rank[p.id] ?? k, tall: tall, compact: compact, final: final)
                             .opacity(k < shown ? 1 : 0)
                             .offset(x: k < shown ? 0 : -40)
                     }
@@ -290,10 +376,11 @@ struct Results: View {
 struct ResultRow: View {
     let player: Player, rank: Int, tall: Bool
     var compact = false // more than 12 players: no second line
+    var final = false   // the final round: the round's points only, no place or total
     @Environment(Game.self) var game
     /// places moved up (+) or down (-) since last round
     var moved: Int {
-        guard game.revealStep == 3, game.idx > 0, let was = game.prevRank[player.id] else { return 0 }
+        guard !final, game.revealStep == 3, game.idx > 0, let was = game.prevRank[player.id] else { return 0 }
         return was - rank
     }
     var body: some View {
@@ -301,12 +388,14 @@ struct ResultRow: View {
         let pts = settled ? (a?.pts ?? 0) : 0
         let tint: Color = a == nil ? .clear : a!.ok ? .right : .wrong
         HStack(spacing: tall ? 14 : 20) {
-            HStack(spacing: 4) {
-                Text("\(rank + 1)").font(.display(tall ? 24 : 28)).monospacedDigit().foregroundStyle(Color.muted)
-                if moved > 0 { Text("▲\(moved)").font(.text(16, 800)).foregroundStyle(Color.right) }
-                if moved < 0 { Text("▼\(-moved)").font(.text(16, 800)).foregroundStyle(Color.wrong) }
+            if !final {
+                HStack(spacing: 4) {
+                    Text("\(rank + 1)").font(.display(tall ? 24 : 28)).monospacedDigit().foregroundStyle(Color.muted)
+                    if moved > 0 { Text("▲\(moved)").font(.text(16, 800)).foregroundStyle(Color.right) }
+                    if moved < 0 { Text("▼\(-moved)").font(.text(16, 800)).foregroundStyle(Color.wrong) }
+                }
+                .frame(width: tall ? 64 : 80, alignment: .leading)
             }
-            .frame(width: tall ? 64 : 80, alignment: .leading)
             Text(a == nil ? "–" : a!.ok ? "✓" : "✗").font(.text(tall ? 24 : 30, 800)).foregroundStyle(a == nil ? Color.muted : tint)
                 .frame(width: tall ? 38 : 46, height: tall ? 38 : 46).background(tint.opacity(0.18), in: Circle())
             Thumb(player: player, size: compact ? 40 : tall ? 50 : 60)
@@ -324,10 +413,12 @@ struct ResultRow: View {
             Text(pts > 0 ? "+\(pts)" : pts < 0 ? "\(pts)" : "–").font(.display(tall ? 26 : 30)).monospacedDigit()
                 .foregroundStyle(pts > 0 ? Color.right : pts < 0 ? Color.wrong : Color.muted)
                 .frame(width: tall ? 100 : 130, alignment: .trailing)
-            Text("\(settled ? player.score : game.before[player.id] ?? player.score)").font(.display(tall ? 28 : 34)).monospacedDigit()
-                .foregroundStyle(rank == 0 && settled ? Color.gold : Color.ink)
-                .frame(width: tall ? 110 : 140, alignment: .trailing)
-                .contentTransition(.numericText())
+            if !final {
+                Text("\(settled ? player.score : game.before[player.id] ?? player.score)").font(.display(tall ? 28 : 34)).monospacedDigit()
+                    .foregroundStyle(rank == 0 && settled ? Color.gold : Color.ink)
+                    .frame(width: tall ? 110 : 140, alignment: .trailing)
+                    .contentTransition(.numericText())
+            }
         }
         .padding(.horizontal, tall ? 16 : 24).padding(.vertical, compact ? 4 : tall ? 6 : 10)
         .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
@@ -347,7 +438,7 @@ struct ChatMode: View {
             Text("NOW PLAYING").font(.text(22, 800)).kerning(3).foregroundStyle(Color.muted)
             Text(r?.song.title ?? "").font(.display(96)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
             Text(r?.song.artistName ?? "").font(.text(38, 700)).foregroundStyle(Color.muted)
-            if let top { Text("Leader: \(top.name) · \(top.score)").font(.text(30, 800)).foregroundStyle(Color.gold).padding(.top, 20) }
+            if let top, left > 0 { Text("Leader: \(top.name) · \(top.score)").font(.text(30, 800)).foregroundStyle(Color.gold).padding(.top, 20) } // not after the final round
             Text(left > 1 ? "\(left) rounds to go" : left == 1 ? "Last round next · double points!" : "Final results next").font(.text(28, 700)).foregroundStyle(Color.muted)
             Spacer()
             HStack(spacing: 24) {

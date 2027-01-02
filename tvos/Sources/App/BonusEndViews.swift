@@ -15,12 +15,21 @@ struct BonusView: View {
                     switch game.phase {
                     case .bet?:
                         Spacer(minLength: 0)
-                        Text("Place your bets!").font(.display(84)).foregroundStyle(Color.ink)
-                        Text(game.kids ? "Pick how many points to bet. Get it right and win them. Wrong, or no answer, and you lose them." : "Bet on your phone. Get it right to win your bet. Wrong, or no answer, and you lose it.")
-                            .font(.text(30, 700)).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: 1100)
-                        Clock()
-                        Spacer(minLength: 0)
-                        HStack { Spacer(); skip }
+                        if game.betsIn { // a moment between the bets and the question
+                            Text("Bets are in!").font(.display(84)).foregroundStyle(Color.ink)
+                                .transition(.scale(scale: 1.25).combined(with: .opacity))
+                            Text("Here comes the question…").font(.text(34, 700)).foregroundStyle(Color.muted)
+                            Spacer(minLength: 0)
+                            // stays where the remote is (a click here does nothing), so the next click can't land on Exit
+                            HStack { Spacer(); skip.opacity(0.35) }
+                        } else {
+                            Text("Place your bets!").font(.display(84)).foregroundStyle(Color.ink)
+                            Text(game.kids ? "Pick how many points to bet. Get it right and win them. Wrong, or no answer, and you lose them." : "Bet on your phone. Get it right to win your bet. Wrong, or no answer, and you lose it.")
+                                .font(.text(30, 700)).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: 1100)
+                            Clock()
+                            Spacer(minLength: 0)
+                            HStack { Spacer(); skip }
+                        }
                     case .trivia?, .bonus?:
                         Text(b.t.q).font(.display(game.phase == .bonus ? 46 : 58)).foregroundStyle(Color.ink).multilineTextAlignment(.center).lineLimit(game.phase == .bonus ? 2 : 3).minimumScaleFactor(0.6).frame(maxWidth: 1200)
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible(), spacing: 22)], spacing: 22) {
@@ -52,6 +61,7 @@ struct BonusView: View {
             }
             .frame(maxWidth: .infinity)
             .animation(.easeInOut(duration: 0.35), value: game.phase)
+            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: game.betsIn)
             MiniScores().panel()
                 .padding(.top, 66) // below Exit, as in a round
         }
@@ -132,7 +142,8 @@ struct BonusResults: View {
     }
 }
 
-/// The podium: 3rd, then 2nd, a breath, then the winner (with their victory song) and everyone's scores.
+/// The podium builds from last place up: 4th place down one at a time (last first), then 3rd, 2nd, a breath with a drum roll,
+/// then the winner (and only then their victory song).
 struct EndView: View {
     @Environment(Game.self) var game
     @FocusState private var playAgain: Bool
@@ -149,10 +160,13 @@ struct EndView: View {
                 stand(list, 2, height: 90, show: step >= 1)
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
-            if step == 3 && list.count > 3 {
-                // everyone else in one row: up to 6, then "and N more" (each phone shows the whole board)
+            if list.count > 3 {
+                // everyone else in one row: up to 6, then "and N more" (each phone shows the whole board). They come up one by
+                // one from last place ("and N more" first), toward the podium; the row keeps its room so nothing moves.
+                let lastShown = min(8, list.count - 1), extra = list.count > 9, up = game.restShown
                 HStack(spacing: 18) {
                     ForEach(Array(list.enumerated().dropFirst(3).prefix(6)), id: \.element.id) { k, p in
+                        let on = up > (extra ? 1 : 0) + (lastShown - k)
                         HStack(spacing: 10) {
                             Text("\(k + 1)").font(.display(24)).foregroundStyle(Color.muted)
                             Thumb(player: p, size: 44)
@@ -161,13 +175,15 @@ struct EndView: View {
                         }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(.black.opacity(0.45), in: Capsule())
+                        .opacity(on ? 1 : 0).offset(y: on ? 0 : 36).scaleEffect(on ? 1 : 0.9)
                     }
-                    if list.count > 9 {
+                    if extra {
                         Text("and \(list.count - 9) more").font(.text(22, 700)).foregroundStyle(Color.muted)
                             .padding(.horizontal, 14).padding(.vertical, 8)
+                            .opacity(up >= 1 ? 1 : 0)
                     }
                 }
-                .transition(.opacity)
+                .animation(.spring(response: 0.45, dampingFraction: 0.7), value: up)
             }
             HStack(alignment: .bottom, spacing: 24) {
                 NowPlaying()
