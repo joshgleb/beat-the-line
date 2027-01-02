@@ -19,12 +19,16 @@ xcrun simctl terminate "$UDID" "$ID" 2>/dev/null || true
 xcrun simctl uninstall "$UDID" "$ID" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
 RAW="$(dirname "$OUT")/raw-$$.mp4"
-# job control on: a script's background commands otherwise ignore Ctrl-C (SIGINT), which is what stops the recording
+# The recording stops (and its file is written) on Ctrl-C (SIGINT). simctl itself, not xcrun (which would take the
+# signal and leave simctl recording), in its own process group (job control on: a script's background commands
+# otherwise ignore Ctrl-C).
+SIMCTL=$(xcrun -f simctl)
 set -m
-xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RAW" &
+"$SIMCTL" io "$UDID" recordVideo --codec=h264 --force "$RAW" > "$OUT.rec.log" 2>&1 &
 REC=$!
 set +m
-sleep 2
+sleep 3
+kill -0 $REC 2>/dev/null || { echo "the recorder didn't start:"; cat "$OUT.rec.log"; exit 1; }
 CODE="Z$(printf '%03d' $((RANDOM % 1000)) | tr 0-9 A-HJK)"
 xcrun simctl launch --terminate-running-process --stdout="$OUT.log" --stderr="$OUT.log" "$UDID" "$ID" -demo -pretend 5 -autohost 5 -cat "$CAT" -clip 1 -code "$CODE"
 DONE="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Documents/shots/clip-done"
@@ -32,9 +36,11 @@ END=$((SECONDS + 240))
 while [ $SECONDS -lt $END ] && [ ! -e "$DONE" ]; do sleep 1; done
 [ -e "$DONE" ] && echo "the game reached the podium at ${SECONDS}s" || echo "the game didn't reach the podium in time: keeping what was recorded"
 sleep 1
-kill -INT $REC 2>/dev/null || true
+kill -INT -- -$REC 2>/dev/null || kill -INT $REC 2>/dev/null || true
 for _ in $(seq 1 30); do kill -0 $REC 2>/dev/null || break; sleep 1; done # it finishes writing the file
-kill -0 $REC 2>/dev/null && { echo "the recorder didn't stop: ending it"; kill -TERM $REC 2>/dev/null || true; sleep 2; }
+kill -0 $REC 2>/dev/null && { echo "the recorder didn't stop: ending it"; kill -TERM -- -$REC 2>/dev/null || true; sleep 2; }
+echo "--- the recorder said:"; cat "$OUT.rec.log"
+[ -s "$RAW" ] || { echo "no video was written"; exit 1; }
 xcrun simctl terminate "$UDID" "$ID" 2>/dev/null || true
 # smaller, to keep and to send: 1280 wide
 if command -v ffmpeg >/dev/null; then
