@@ -163,6 +163,7 @@ extension Game {
         phase = .ready; answers = [:]; fastest = nil; chatting = false; playing = false
         prevRank = rankMap(); revealStep = 3; rowsShown = 0; nowPlaying = nil
         songInfo = note; note = ""
+        if idx == 0 { lightsUp() } // the first round's card: the set switches on
         if let h = hitFor(r.lines, r.song, r.hits) { r.i = h.i; r.at = h.at } // varies where in the song the line comes
         r.start = prefs.lead > 0 ? max(0, r.at - Double(prefs.lead)) : 0
         r.choices = mc ? shuffle([r.song.a] + r.song.c) : nil

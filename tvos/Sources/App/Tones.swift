@@ -46,7 +46,7 @@ private final class Mixer: @unchecked Sendable {
     /// sounds made once into a buffer: the thunderclap, the drum roll
     private let clips = AVAudioPlayerNode()
     private let mono: AVAudioFormat
-    private var thunderClip: AVAudioPCMBuffer?, rollClip: AVAudioPCMBuffer?, swooshClip: AVAudioPCMBuffer?
+    private var thunderClip: AVAudioPCMBuffer?, rollClip: AVAudioPCMBuffer?, swooshClip: AVAudioPCMBuffer?, switchClip: AVAudioPCMBuffer?
     /// false in the made-up demo game: no Apple Music (the final round gets the drum roll)
     private let previews: Bool
 
@@ -106,6 +106,9 @@ private final class Mixer: @unchecked Sendable {
         case .roll:
             if rollClip == nil { rollClip = Clips.drumRoll(mono) }
             playClip(rollClip)
+        case .lightsOn:
+            if switchClip == nil { switchClip = Clips.lightSwitch(mono) }
+            playClip(switchClip)
         case .finaleLoad: if previews { Task { _ = await FinalCountdown.shared.load() } }
         case .finale(let on):
             if !on { FinalCountdown.shared.stop() }
@@ -175,6 +178,31 @@ enum Clips {
                 let x = noise.next()
                 low += k * band; let high = x - low - q * band; band += k * high
                 out[i] = Float(max(-1, min(1, band * vol * envelope(env, t))))
+            }
+        }
+    }
+    /// A big light switch thrown (the set's lights switching on): a click, a low thump, then the lights' faint hum.
+    static func lightSwitch(_ f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let rate = f.sampleRate, dt = 1 / rate
+        return buffer(f, 0.6) { out, n in
+            var noise = Noise(), hp = 0.0, hx = 0.0, ph = 0.0
+            let rcH = 1 / (2 * Double.pi * 1800), aH = rcH / (rcH + dt)
+            for i in 0..<n {
+                let t = Double(i) / rate
+                var s = 0.0
+                if t < 0.018 { // the switch's click: noise, high-passed, gone in 18 ms
+                    let x = noise.next() * pow(1 - t / 0.018, 2)
+                    hp = aH * (hp + x - hx); hx = x
+                    s += hp * 0.4
+                }
+                if t >= 0.006 { // the thump: a low note falling from 115 Hz to 55 Hz, dying away
+                    let u = t - 0.006
+                    ph += 2 * Double.pi * (55 + 60 * exp(-u / 0.05)) * dt
+                    s += sin(ph) * 0.45 * exp(-u / 0.09)
+                }
+                let hum = min(1, t / 0.15) * exp(-max(0, t - 0.15) / 0.18) // the lights' hum, swelling and fading
+                s += (sin(2 * Double.pi * 100 * t) * 0.6 + sin(2 * Double.pi * 200 * t) * 0.4) * 0.03 * hum
+                out[i] = Float(max(-1, min(1, s)))
             }
         }
     }

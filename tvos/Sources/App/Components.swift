@@ -25,6 +25,10 @@ struct Stage: View {
             }
             // a dim behind the words, darker at the edges where the text sits
             LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.35), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+            // the set's painted lights, alive (the Pop-Punk trial): above the dim, so they glow through it
+            if moment == nil, let lights = game.content.lights?[theme]?.wide {
+                StageLights(map: lights).id(theme).transition(.opacity)
+            }
         }
         .animation(.easeInOut(duration: 0.6), value: path)
         .ignoresSafeArea()

@@ -68,7 +68,7 @@ struct BeatTheLineApp: App {
         #endif
 
         if let n = arg("-pretend").flatMap(Int.init) { pretend = Pretend(g, count: n) }
-        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, opening: o, players: n, cat: arg("-cat") ?? "main") }
+        if let n = arg("-autohost").flatMap(Int.init) { autohost = Autohost(g, opening: o, players: n, cat: arg("-cat") ?? "main", clip: arg("-clip") != nil) }
         // the round's clock, countdown and karaoke (the web game's requestAnimationFrame loop)
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak g] _ in MainActor.assumeIsolated { g?.tick() } }
         if !demo { Task { _ = await AppleMusicPlayer.authorize() } }
@@ -225,14 +225,16 @@ struct RootView: View {
 /// it writes Documents/shots/<name>.want and waits (up to 10 s) for <name>.done.
 @MainActor final class Autohost {
     let game: Game, opening: Opening, players: Int, cat: String
+    let clip: Bool // -clip: a review video of the set's lights (no photos; see clipStep)
     var taken: Set<String> = []
     var busy = false
     let dir: URL
-    init(_ game: Game, opening: Opening, players: Int, cat: String) {
-        self.game = game; self.opening = opening; self.players = players; self.cat = cat
+    init(_ game: Game, opening: Opening, players: Int, cat: String, clip: Bool = false) {
+        self.game = game; self.opening = opening; self.players = players; self.cat = cat; self.clip = clip
         dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        game.setPrefs { $0.rounds = 5; $0.lead = 30; $0.mode = "adults"; $0.answer = "mc"; $0.cat = cat; $0.level = 1 } // multiple choice: the options on the TV too
+        // multiple choice: the options on the TV too. A clip starts on another set, so picking its music switches it on.
+        game.setPrefs { $0.rounds = clip ? 2 : 5; $0.lead = clip ? 16 : 30; $0.mode = "adults"; $0.answer = "mc"; $0.cat = clip ? "main" : cat; $0.level = 1 }
         game.betsInSecs = 5 // "Bets are in!" held long enough for its picture (about 2 s late)
         Task { @MainActor in
             while true {
@@ -259,6 +261,7 @@ struct RootView: View {
     func step() async {
         busy = true
         defer { busy = false }
+        if clip { await clipStep(); return }
         let g = game
         if opening.showing { // the opening, held at its big moments (beats), then on to the game
             guard opening.phase == .playing else { return }
@@ -329,6 +332,32 @@ struct RootView: View {
             // New music or settings: back to Who's playing, where the last game's players can be cleared
             g.newGame(); await wait(1.5); await shot("setup-who-again")
             await shot("done")
+        default: break
+        }
+    }
+}
+
+extension Autohost {
+    /// -clip: straight through a short game for a review video of the set's lights (ci/record-clip.sh), no photos,
+    /// each moment held long enough to see: its music picked (the set switches on), the lobby, the first round's card
+    /// (on again), a song (calm, then the last five ticks), the answer (the flash and the glints), then the final round
+    /// (its own picture, no lights) and the podium.
+    func clipStep() async {
+        let g = game
+        if opening.showing { if opening.phase == .playing { opening.finish(); await wait(1) }; return }
+        let done = dir.appendingPathComponent("clip-done").path
+        switch (g.screen, g.phase) {
+        case (.lobby, _) where g.setup == .who: await wait(1); g.chooseMode(kids: false)
+        case (.lobby, _) where g.setup == .music: await wait(2.5); g.chooseMusic(cat); await wait(3.5)
+        case (.lobby, _) where g.setup == .join && g.players.count >= players && g.players.allSatisfy(\.ready):
+            await wait(4)
+            for _ in 0..<120 where !g.prepReady { await wait(0.5) }
+            g.startGame()
+        case (.round, .ready?) where !g.cueing: await wait(g.idx == 0 ? 4.5 : 2); g.startRound()
+        case (.round, .reveal?) where g.revealStep == 3 && !g.hold: await wait(4); await moveOn()
+        case (.round, .bonus?): await wait(2); await moveOn()
+        case (.end, _) where g.podiumStep == 3 && !g.hold && !FileManager.default.fileExists(atPath: done):
+            await wait(3); FileManager.default.createFile(atPath: done, contents: nil) // the recording stops here
         default: break
         }
     }

@@ -69,6 +69,7 @@ public struct Content: Codable {
     public var grownUp: [String]                // victory songs not played in a kids game
     public var joinBase: String                 // the page guests' phones open: <joinBase>?join=CODE
     public var films: [String: Film]?           // TV & movie hits and kids' films, by title in lower-case letters and digits (songs-from.js)
+    public var lights: [String: SetLights]?     // the sets whose painted lights come alive, by theme (lights.json)
 
     public static func load(from data: Data) throws -> Content { try JSONDecoder().decode(Content.self, from: data) }
 

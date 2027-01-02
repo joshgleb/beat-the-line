@@ -145,6 +145,7 @@ public struct LightningSong: Equatable { public var id: String; public var start
     public internal(set) var podiumStep = 3            // 0 nothing up, 1 third, 2 second, 3 the winner
     public internal(set) var restShown = 99            // the podium: how many of 4th place down are up (last place first)
     public internal(set) var betsIn = false            // the lightning round: bets closed, the question comes in a moment
+    public internal(set) var lightsOnAt: Date? = nil   // when the set's lights last switched on (Lights.swift)
     @ObservationIgnored var askedAt = Date.distantPast // when the lightning question went up
     @ObservationIgnored public var betsInSecs = 2.0    // the lightning round: "Bets are in!" before the question (the simulator's pictures hold it longer)
     @ObservationIgnored var pendingWin: (name: String, song: Song)? = nil // the victory song, cued, waiting for the winner
@@ -311,7 +312,10 @@ public struct LightningSong: Equatable { public var id: String; public var start
         setup = .music
     }
     /// Step 2: the music. On to joining, and the songs start loading.
-    public func chooseMusic(_ cat: String) { setPrefs { $0.cat = cat }; lastCat[prefs.mode] = cat; setup = .join; prepareSongs() }
+    public func chooseMusic(_ cat: String) {
+        setPrefs { $0.cat = cat }; lastCat[prefs.mode] = cat; setup = .join; prepareSongs()
+        lightsUp() // a set with lights switches them on as it's picked
+    }
     /// The remote's Menu button in the lobby: a step back (from the join screen to the music, from the music to who's playing).
     public func stepBack() { if setup == .join { setup = .music } else if setup == .music { setup = .who } }
     /// The settings that change which songs a game gets.

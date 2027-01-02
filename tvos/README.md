@@ -56,6 +56,9 @@ guest is typing (fixed in v45). Change `joinBase` to `/beta/` once the live game
      `ci/phones.js` joins it from headless Chrome through PeerJS's real server. One game on each of two phone
      pages: this checkout's, and the one the QR code opens (online)
   5. keeps screenshots of each big moment on the `tvos-screens` branch, one folder per kind of Mac
+  6. when the commit's message says `[clip]` (or the workflow is started by hand with **clip** ticked), records a
+     review video of the Pop-Punk stage lights (`ci/record-clip.sh`, the app's `-clip` mode: a short game from picking
+     the music to the podium), kept with the screenshots as `clips/punk-lights.mp4`. No sound: the simulator records none
 
   Intel Macs can't run WebRTC in the Apple TV simulator, so there the simulator runs `BeatTheLineLook`: the same
   screens, without phone links. The phone links are checked by step 4 instead.

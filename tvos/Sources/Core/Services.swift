@@ -45,7 +45,9 @@ public enum Fx: Equatable { case lock, tick(last: Bool), sting, chord, fanfare, 
     /// the podium's breath before the winner: a drum roll that speeds up and swells
     roll,
     /// moving on from a song: rises for half a second (the song stops at its peak), then falls away
-    swoosh }
+    swoosh,
+    /// the set's lights switching on: a big light switch thrown (Lights.swift)
+    lightsOn }
 @MainActor public protocol Sounds: AnyObject { func play(_ fx: Fx) }
 
 /// Saved between games: settings, last night's code, songs already found (so the next game loads faster).

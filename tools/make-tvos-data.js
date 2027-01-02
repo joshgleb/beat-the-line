@@ -41,6 +41,8 @@ const data = {
   // reloads itself a few seconds in, wiping the name a new guest is typing (fixed in v45).
   joinBase: "https://joshgleb.github.io/beat-the-line/next/beta/",
   films: window.FILM_FROM,
+  // the sets' painted lights, brought to life on the TV (the Pop-Punk trial): where each sits on its picture
+  lights: JSON.parse(fs.readFileSync(path.join(root, "lights.json"), "utf8")),
 };
 const n = Object.values(data.songs).reduce((a, l) => a + l.length, 0);
 if (n < 400 || data.characters.length !== 12 || data.characters.some(c => !c.kidPortrait || !fs.existsSync(path.join(root, c.kidPortrait))) || !data.songs.country.length || ["hiphop", "punk", "onehit", "kidspop", "cartoons", "toons"].some(k => !data.songs[k].length || !(data.trivia[k] || []).length) || Object.keys(data.films || {}).length < 100) throw new Error(`unexpected data: ${n} songs, ${data.characters.length} characters`);

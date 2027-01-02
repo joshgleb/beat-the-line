@@ -371,6 +371,51 @@ do {
     g.stepBack(); ok(g.setup == .music, "\(tag) Menu on the join screen goes back to the music")
 }
 
+/// The sets' painted lights (the Pop-Punk trial): where they are, how strong they run, and when they switch on.
+@MainActor func stageLights() async {
+    let tag = "[lights]"
+    let punk = content.lights?["punk"]?.wide
+    let walls = (punk?.washes ?? []) + (punk?.floor ?? [])
+    let pts = (punk?.bulbs?.at ?? []) + (punk?.glints ?? []).map { [$0.x, $0.y] } + walls.map { [$0.x, $0.y] }
+    ok(punk?.bulbs?.at.count == 9 && pts.allSatisfy { $0.count == 2 && $0.allSatisfy { (0.0...1.0).contains($0) } } && Set(walls.map(\.group)) == [0, 1],
+       "\(tag) Pop-Punk: 9 bulbs, two walls taking turns, everything on the picture")
+    ok(Set(content.lights?.keys.map { $0 } ?? []).isSubset(of: Set(content.categories.map(\.id))), "\(tag) lights only for sets the game has")
+    let music = ClockMusic(); music.speed = 4
+    let sounds = SilentSounds()
+    let g = Game(content: content, music: music, sounds: sounds, store: MemoryStore(), finder: NoFinder(), lyrics: NoLyrics())
+    g.demo = true; g.timeScale = 0.2
+    g.setPrefs { $0.rounds = 3; $0.lead = 20; $0.level = 1; $0.answer = "type"; $0.mode = "adults"; $0.cat = "main" }
+    g.codeReady("TEST")
+    let clunks = { sounds.played.filter { $0 == .lightsOn }.count }
+    ok(g.lightLevel == 1 && !g.hasLights, "\(tag) 90s pop has no lights yet; full strength in the lobby")
+    g.chooseMode(kids: false); g.chooseMusic("rock")
+    ok(clunks() == 0 && g.lightsOnAt == nil, "\(tag) no switching on for a set without lights")
+    g.stepBack(); g.chooseMusic("punk")
+    ok(g.hasLights && g.lightsOnAt != nil && clunks() == 1, "\(tag) picking Pop-Punk switches its lights on, with the clunk")
+    g.stepBack(); g.chooseMusic("punk")
+    ok(clunks() == 2, "\(tag) picked again (after a step back): on again")
+    let ana = Phone("Ana", "c-ana"); g.connected(ana.link); g.received(["t": "hello", "name": "Ana", "cid": "c-ana", "avatar": "dj", "ready": true], from: ana.link)
+    guard await waitFor("\(tag) the Pop-Punk songs", 10, { g.prepReady }) else { return }
+    g.startGame()
+    ok(g.screen == .round && g.phase == .ready && clunks() == 3 && g.lightLevel == 1, "\(tag) the first round's card switches them on again, at full strength")
+    guard await waitFor("\(tag) the song to load", 5, { !g.cueing }) else { return }
+    g.startRound(); g.tick()
+    ok(g.phase == .live && abs(g.lightLevel - Game.calmLights) < 1e-9, "\(tag) calm while the song plays (\(g.lightLevel))")
+    music.seek(to: (g.current?.at ?? 0) - 6.5)
+    var seen: [Double] = [], burst = false
+    guard await waitFor("\(tag) the last five ticks", 10, {
+        g.tick()
+        if g.phase == .live && g.incoming && seen.last != g.lightLevel { seen.append(g.lightLevel) }
+        return g.phase == .reveal
+    }) else { return }
+    ok(seen.count == 5 && zip(seen, seen.dropFirst()).allSatisfy { $0 < $1 } && abs((seen.last ?? 0) - 1) < 1e-9, "\(tag) a step up with each of the last five ticks (\(seen))")
+    ok(!g.lightsBurst && g.lightLevel == 1, "\(tag) time's up: full strength, no flash yet")
+    guard await waitFor("\(tag) the reveal", 5, { if g.lightsBurst { burst = true }; return !g.hold }) else { return }
+    ok(burst && !g.lightsBurst, "\(tag) the walls flash as the answer lands, once")
+    let moved = await moveOn(g, tag)
+    ok(moved && g.phase == .ready && clunks() == 3, "\(tag) round 2's card doesn't switch them on again")
+}
+
 @MainActor func liveSignal() async {
     let s = PeerSignal(), id = PeerHost.prefix + "ZZ" + PeerHost.newCode()
     var opened = false, failed = ""
@@ -408,6 +453,7 @@ await playGame(mode: "adults", answer: "mc", cat: "onehit", rounds: 5)
 await playGame(mode: "kids", answer: "type", cat: "cartoons", rounds: 5)
 await playGame(mode: "adults", answer: "type", cat: "toons", rounds: 5)
 await setupSteps()
+await stageLights()
 if args.contains("--live") { await liveSignal() }
 print("\(passes) checks passed, \(fails) failed (\(String(format: "%.1f", Date().timeIntervalSince(started)))s)")
 exit(fails == 0 ? 0 : 1)

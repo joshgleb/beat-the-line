@@ -8,11 +8,15 @@ name: Apple TV app
 on:
   push:
     branches: [tvos]
-    paths: ['tvos/**', '.github/workflows/tvos.yml', 'tools/make-tvos-data.js', 'tools/test/tvos-fixtures.js', 'songs*.js', 'trivia.js', 'looks.js', 'common.js', 'art/**', 'beta/**']
+    paths: ['tvos/**', '.github/workflows/tvos.yml', 'tools/make-tvos-data.js', 'tools/test/tvos-fixtures.js', 'songs*.js', 'trivia.js', 'looks.js', 'common.js', 'art/**', 'beta/**', 'lights.json']
   workflow_dispatch:
     inputs:
       testflight:
         description: Also upload a build to TestFlight (needs the App Store Connect secrets)
+        type: boolean
+        default: false
+      clip:
+        description: Also record a review video of the Pop-Punk stage lights (Intel Mac)
         type: boolean
         default: false
 
@@ -96,6 +100,17 @@ jobs:
           # 7 pretend players, which also shows a big party's screens (two rows of cards, results in two columns).
           if [ "$ARM" = 1 ]; then export PHONES_URL="$PAGE"; P=2; N=4; else P=7; N=7; fi
           bash ci/run-sim.sh "$APP" "$ID" "$RUNNER_TEMP/shots" -pretend $P -autohost $N -cat screen -code "$CODE"
+
+      # A review video of a set's lights (the Pop-Punk trial), kept with the screenshots (clips/): when started by hand
+      # with "clip" ticked, or when the pushed commit's message says [clip]. No sound (the simulator records none).
+      - name: Record the Pop-Punk stage lights (a review video)
+        if: always() && matrix.mac == 'macos-15-intel' && (inputs.clip || contains(github.event.head_commit.message, '[clip]'))
+        continue-on-error: true
+        working-directory: tvos
+        run: |
+          APP=$(ls -d build/Build/Products/Debug-appletvsimulator/*.app | head -1)
+          ID=$([ "$SCHEME" = BeatTheLine ] && echo io.github.joshgleb.beattheline || echo io.github.joshgleb.beattheline.look)
+          bash ci/record-clip.sh "$APP" "$ID" "$RUNNER_TEMP/shots/clips/punk-lights.mp4" punk
 
       # Two phone pages: this checkout's, and the one the app's QR code opens (online). Not the live /beta/ (v35): on a
       # first visit it reloads itself while a guest types their name (fixed in v45), which the test trips over.
