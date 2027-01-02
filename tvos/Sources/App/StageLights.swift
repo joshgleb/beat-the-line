@@ -7,24 +7,32 @@ import SwiftUI
 //   • as the answer lands (game.lightsBurst): the walls flash their colours and the props glint
 // The song's beat isn't known, so nothing pulses steadily: each bulb flickers at its own pace and the walls take turns
 // slowly. One layer above the picture's dim, so the glows aren't dimmed with it. Only brightness changes: nothing
-// blurs or moves (big moving blurs are what make the older Apple TV HD stutter). Reduce Motion: still glows, no
-// switching on, no flash.
+// blurs or moves (big moving blurs are what make the older Apple TV HD stutter), and it's drawn 15 times a second
+// (the slow flicker needs no more), 30 while something happens. Reduce Motion: still glows, no switching on, no flash.
 struct StageLights: View {
     let map: LightMap
     @Environment(Game.self) var game
     @Environment(Opening.self) var opening
     @Environment(\.scenePhase) var scenePhase
     @State private var cue = LightCue()
+    @State private var lively = 0 // > 0: something's happening (switching on, a tick, the flash): drawn smoothly
     var body: some View {
         let level = game.lightLevel, still = game.calm, on = game.lightsOnAt?.timeIntervalSinceReferenceDate
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || opening.showing || scenePhase != .active)) { tl in
+        let rate = lively > 0 ? 30.0 : 15.0
+        TimelineView(.animation(minimumInterval: 1 / rate, paused: still || opening.showing || scenePhase != .active)) { tl in
             let painter = LightPainter(map: map, cue: cue.state, level: level, switchedOn: on, now: still ? nil : tl.date.timeIntervalSinceReferenceDate)
             Canvas { ctx, size in painter.draw(ctx, size) }
         }
         .allowsHitTesting(false)
-        .onAppear { cue.start(level) }
-        .onChange(of: level) { was, now in cue.move(to: now, quick: game.incoming, tick: game.incoming && now > was) }
-        .onChange(of: game.lightsBurst) { _, b in if b { cue.state.burst = Date().timeIntervalSinceReferenceDate } }
+        .onAppear { cue.start(level); if let on, on + 3 > Date().timeIntervalSinceReferenceDate { liven(4) } }
+        .onChange(of: level) { was, now in cue.move(to: now, quick: game.incoming, tick: game.incoming && now > was); liven(1.5) }
+        .onChange(of: game.lightsBurst) { _, b in if b { cue.state.burst = Date().timeIntervalSinceReferenceDate; liven(3) } }
+        .onChange(of: on) { _, _ in liven(4) }
+    }
+    /// drawn smoothly for a few seconds
+    func liven(_ secs: Double) {
+        lively += 1
+        Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(secs * 1e9)); lively -= 1 }
     }
 }
 
@@ -47,6 +55,7 @@ final class LightCue {
 struct LightPainter {
     let map: LightMap, cue: LightCue.State, level: Double, switchedOn: Double?
     let now: Double?                                    // nil: Reduce Motion, drawn still
+    static let filament = Color(hex: "#fff2cf"), spark = Color(hex: "#fff6e0")
 
     func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         // the picture fills the screen, cropped about its middle (as Stage draws it): where a point on it lands
@@ -56,9 +65,10 @@ struct LightPainter {
         func at(_ p: [Double]) -> CGPoint { CGPoint(x: ox + p[0] * pw, y: oy + p[1] * ph) }
         let moving = now != nil, t = now ?? 0
         let lv = moving ? cue.level(t) : level
-        // switching on: seconds since the switch was thrown; bulb i comes on at onAt(i)
+        // switching on: seconds since the switch was thrown (below 0: it's about to be, and they're off); bulb i comes
+        // on at onAt(i)
         let p: Double = moving ? (switchedOn.map { t - $0 } ?? 99) : 99
-        let switching = p >= 0 && p < 2.6
+        let switching = p >= -2 && p < 2.6
         func onAt(_ i: Int) -> Double { 0.3 + 0.11 * Double(i) }
         // the walls take turns (about 7 s each way, never quite off); they come up after the bulbs, with a swell
         let wobble: Double = 0.6 * sin(2 * Double.pi * t / 23)
@@ -72,7 +82,7 @@ struct LightPainter {
         var c = ctx
         if switching { // the stage dips dark, and each bulb stays dark until it comes on
             let dark: Double = ramp(p, 0, 0.15) * (1 - ramp(p, 1.2, 2.1)) * 0.5
-            c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(dark)))
+            if dark > 0.003 { c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(dark))) }
             for (i, b) in (map.bulbs?.at ?? []).enumerated() where p < onAt(i) { glow(c, at(b), bulbR * 0.9, bulbR * 0.9, .black, 0.8, mid: 0.6) }
         }
         c.blendMode = .plusLighter
@@ -85,7 +95,7 @@ struct LightPainter {
             }
         }
         if let b = map.bulbs {
-            let warm = Color(hex: b.color), filament = Color(hex: "#fff2cf")
+            let warm = Color(hex: b.color), filament = LightPainter.filament
             for (i, xy) in b.at.enumerated() {
                 var v: Double = moving ? flicker(i, t) : 0.85
                 if switching { if p < onAt(i) { continue }; v *= 1 + 0.7 * exp(-(p - onAt(i)) / 0.18) } // a flare as it comes on
@@ -124,7 +134,7 @@ struct LightPainter {
             g.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)),
                    with: .radialGradient(Gradient(colors: [.white.opacity(a), .white.opacity(0)]), center: .zero, startRadius: 0, endRadius: r))
         }
-        glow(ctx, at, r * 0.25, r * 0.25, Color(hex: "#fff6e0"), a)
+        glow(ctx, at, r * 0.25, r * 0.25, LightPainter.spark, a)
     }
     /// a bulb's own flicker: two slow waves at its own speeds, and now and then a quick dip, never in step with the others
     func flicker(_ i: Int, _ t: Double) -> Double {

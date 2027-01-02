@@ -391,13 +391,23 @@ do {
     g.chooseMode(kids: false); g.chooseMusic("rock")
     ok(clunks() == 0 && g.lightsOnAt == nil, "\(tag) no switching on for a set without lights")
     g.stepBack(); g.chooseMusic("punk")
-    ok(g.hasLights && g.lightsOnAt != nil && clunks() == 1, "\(tag) picking Pop-Punk switches its lights on, with the clunk")
+    ok(g.hasLights && (g.lightsOnAt ?? .distantPast) > Date() && clunks() == 0, "\(tag) Pop-Punk picked: its lights wait for its picture to fade in")
+    _ = await waitFor("\(tag) the clunk", 2, { clunks() == 1 })
+    ok(clunks() == 1 && (g.lightsOnAt ?? .distantFuture) <= Date(), "\(tag) then they switch on, with the clunk")
+    g.stepBack(); g.chooseMusic("punk"); g.stepBack(); g.chooseMusic("punk")
+    _ = await waitFor("\(tag) the clunk again", 2, { clunks() == 2 })
+    try? await Task.sleep(nanoseconds: 300_000_000)
+    ok(clunks() == 2, "\(tag) picked again twice in a moment: on again, one clunk (\(clunks()))")
+    g.stepBack(); g.chooseMusic("punk"); g.stepBack(); g.chooseMusic("rock")
+    try? await Task.sleep(nanoseconds: 300_000_000)
+    ok(clunks() == 2, "\(tag) picked, then another set straight away: no clunk (\(clunks()))")
     g.stepBack(); g.chooseMusic("punk")
-    ok(clunks() == 2, "\(tag) picked again (after a step back): on again")
+    _ = await waitFor("\(tag) back to Pop-Punk", 2, { clunks() == 3 })
     let ana = Phone("Ana", "c-ana"); g.connected(ana.link); g.received(["t": "hello", "name": "Ana", "cid": "c-ana", "avatar": "dj", "ready": true], from: ana.link)
     guard await waitFor("\(tag) the Pop-Punk songs", 10, { g.prepReady }) else { return }
     g.startGame()
-    ok(g.screen == .round && g.phase == .ready && clunks() == 3 && g.lightLevel == 1, "\(tag) the first round's card switches them on again, at full strength")
+    _ = await waitFor("\(tag) the first round's clunk", 2, { clunks() == 4 })
+    ok(g.screen == .round && g.phase == .ready && clunks() == 4 && g.lightLevel == 1, "\(tag) the first round's card switches them on again, at full strength")
     guard await waitFor("\(tag) the song to load", 5, { !g.cueing }) else { return }
     g.startRound(); g.tick()
     ok(g.phase == .live && abs(g.lightLevel - Game.calmLights) < 1e-9, "\(tag) calm while the song plays (\(g.lightLevel))")
@@ -413,7 +423,8 @@ do {
     guard await waitFor("\(tag) the reveal", 5, { if g.lightsBurst { burst = true }; return !g.hold }) else { return }
     ok(burst && !g.lightsBurst, "\(tag) the walls flash as the answer lands, once")
     let moved = await moveOn(g, tag)
-    ok(moved && g.phase == .ready && clunks() == 3, "\(tag) round 2's card doesn't switch them on again")
+    try? await Task.sleep(nanoseconds: 300_000_000)
+    ok(moved && g.phase == .ready && clunks() == 4, "\(tag) round 2's card doesn't switch them on again")
 }
 
 @MainActor func liveSignal() async {
