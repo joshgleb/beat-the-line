@@ -40,8 +40,10 @@ The game should feel like a premium televised music show: cinematic, editorial, 
 - **Purpose:** every animation helps tell the moment (who answered, what the line was, who moved up, who won) or confirms a tap. No decoration loops on content.
 - **Durations:** taps 100–200 ms; screen fades about 350 ms; entrances 350–700 ms with a slight overshoot (`cubic-bezier(.2,.8,.2,1.2)` family).
 - **Big moments are short sequences that never block the host:**
-  - **Reveal** (about 2.5 s): "Time's up!", then the answer stamps in, then right and wrong run row by row in last round's order, then the rows slide to their new places.
-  - **Podium** (about 3 s): 3rd, then 2nd, a breath, then the winner and the scores.
+  - **Reveal** (about 2.5 s): "Time's up!", then the answer stamps in, then right and wrong run row by row in last round's order, then the rows slide to their new places. After the final round the rows stay in place with no totals, places or leader (TV and phones): nothing gives the winner away before the podium (the owner's request).
+  - **Podium** (a slow build, the owner's request: about 5 s for 3 players, 9 s for 7): everyone below the stands comes up one at a time from last place, then 3rd, then 2nd, a breath with a drum roll, then the winner. The winner's victory song, and its "Ana's victory song" label, start only with the winner. (Apple TV app; the web TV still runs the short version.)
+  - **Final round card** (Apple TV, about 4 s, on the gold horizon as the Final Countdown plays): "Final round" rises out of the horizon's bright point, small to big (the point flashes as it leaves), "Double points" stamps in, "Everything to play for." fades up, then the scores, the song and Start round. Start round has the remote throughout, so a click or ⏯ starts the round at any point.
+  - **Lightning round:** when bets close, "Bets are in! Here comes the question…" for 2 s with no buttons on the phones (a late bet tap must never land on an answer); then the question and its own clock. Don't wait (and ⏯) is ignored for the question's first 2 s, and the phones ignore answer taps for 0.7 s after they appear.
   - The host can always skip: tap the screen, or press Next round or a button.
   - The phones wait for the TV (`game.hold` and `suspense` in the state) so nothing is spoiled.
 - **Speed:** animate only `transform`, `translate`, `opacity` and colour, so it stays smooth on the mirrored phone. No new blur or backdrop-filter, and no layout-changing animation.

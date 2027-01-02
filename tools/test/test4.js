@@ -29,7 +29,7 @@ async function playBonus(tv, phones, shot) {
   console.log('bonus:', (await tv.textContent('#bonusQ')).trim(), '|', (await tv.textContent('#bonusSong')).trim());
   for (const ph of phones) { await ph.waitForSelector('#pBets:not([hidden])'); await ph.click('#pBets .btn:last-child'); }
   if (await tv.isVisible('#tvBet')) await tv.click('#tvBet [data-bet]:nth-of-type(2)');
-  await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(300);
+  await tv.waitForSelector('#bonus[data-phase="trivia"]', { timeout: 25000 }); await tv.waitForTimeout(900); // the phones ignore answer taps for 0.7 s after they appear
   if (shot) { await phones[0].waitForSelector('#pChoices:not([hidden])'); await shot(tv, 'tv-8-trivia'); await shot(phones[0], 'phone-trivia'); }
   const q = (await tv.textContent('#bonusQ')).trim();
   const right = await tv.evaluate(q => Object.values(TRIVIA).flat().find(t => t.q === q).a, q);

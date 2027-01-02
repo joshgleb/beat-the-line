@@ -172,7 +172,8 @@ window.Phone = (() => {
     const figState = res ? (res.ok ? (s.fastest === s.you.name ? "win" : "move") : "out") : "";
     const figKey = [s.you.avatar, figState, s.theme, ART.kids(), s.you.prop, !!me.photo, me.badge].join();
     if ($("pFig").dataset.key !== figKey) { $("pFig").dataset.key = figKey; $("pFig").innerHTML = LOOK.card(me, s.theme, "phone-fig " + figState, false); }
-    if (!s.suspense) $("pScore").textContent = s.you.score; // the new total waits for the TV too
+    // the new total waits for the TV too, and after the final round for the podium (it would tell you who won)
+    if (!s.suspense && !(s.double && s.phase === "reveal")) $("pScore").textContent = s.you.score;
     $("pRound").textContent = s.phase === "end" ? "Final results" : s.bonus ? "⚡ Lightning round" : s.round ? `Round ${s.round} of ${s.total}` + (s.double ? " · Double points!" : "") + (s.phase === "live" && s.left != null ? ` · ${s.left}s left` : "") : "";
     $("pQuestion").textContent = s.question || "";
     // the song that's playing and who sings it, as in the TV's corner (only while it plays, never before a round)
@@ -200,11 +201,12 @@ window.Phone = (() => {
     const pc = $("pChoices"), key = opts ? s.phase + s.round + opts.join("|") : "";
     pc.hidden = !key;
     if (pc.dataset.key !== key) {
-      pc.dataset.key = key;
+      pc.dataset.key = key; choicesAt = Date.now();
       pc.innerHTML = key ? opts.map((c, i) => `<button type="button" class="ch ch${i}" data-choice="${esc(c)}"><i>${"ABCD"[i]}</i>${esc(c)}</button>`).join("") : "";
     }
 
-    const bets = s.phase === "bet" && s.bonus?.bet == null ? s.bonus.options : null, pb = $("pBets");
+    // the bet buttons go as soon as bets close (the TV says "Bets are in!"), so a late tap can't land on an answer
+    const bets = s.phase === "bet" && s.bonus?.bet == null && !s.bonus?.closed ? s.bonus.options : null, pb = $("pBets");
     pb.hidden = !bets;
     if (bets && pb.dataset.key !== bets.join()) { pb.dataset.key = bets.join(); pb.innerHTML = bets.map((v, i) => `<button type="button" class="btn${i === bets.length - 1 ? " all-in" : " ghost"}" data-bet="${v}">${v ? v : "No bet"}${i === bets.length - 1 ? "<small>max</small>" : ""}</button>`).join(""); }
     if (!bets) pb.dataset.key = "";
@@ -221,12 +223,19 @@ window.Phone = (() => {
         if (s.suspense) { status.innerHTML = `<b class="big">Time's up!</b><br>Eyes on the TV…`; status.classList.add("x"); break; } // the TV is revealing it
         const head = !res ? "No answer" : res.ok ? `Right! +${res.pts}` : res.pts ? `Wrong −${Math.abs(res.pts)}` : "Not this time!";
         const fire = res?.ok && s.you.streak >= 3 ? `<br><b class="flame">🔥 ${s.you.streak} in a row! You're on fire</b>` : "";
-        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>You're ${ord(s.rank)} with ${s.you.score}${fire}`;
+        // after the final round: no place or total (the podium on the TV shows who won)
+        const where = s.double ? "Who won? Eyes on the TV…" : `You're ${ord(s.rank)} with ${s.you.score}`;
+        status.innerHTML = `<b class="big">${head}</b><br>Answer: <b>${esc(s.answer)}</b><br>${where}${fire}`;
         status.classList.add(res?.ok ? "ok" : res ? "no" : "x");
         if (prev.phase !== "reveal" || prev.suspense) navigator.vibrate?.(res?.ok ? 60 : [80, 60, 80]);
         break;
       }
       case "bet":
+        if (s.bonus.closed) { // a moment between the bets and the question
+          status.innerHTML = `<b class="big">Bets are in!</b><br>Here comes the question…` + (s.bonus.bet != null ? `<br><small>Your bet: ${s.bonus.bet}</small>` : `<br><small>No bet this time</small>`);
+          status.classList.add("x");
+          break;
+        }
         status.innerHTML = s.bonus.bet == null
           ? `A question about <b>${esc(s.bonus.song)}</b><br><small>Right wins your bet. Wrong, or no answer, loses it.</small>`
           : `Bet locked in: <b>${s.bonus.bet}</b> ✓<br><small>The question comes when the clock runs out</small>`;
@@ -258,6 +267,8 @@ window.Phone = (() => {
   // ---------- answering ----------
   $("pChoices").addEventListener("click", e => {
     const b = e.target.closest("[data-choice]");
+    // the lightning question's answers ignore taps for a moment after they appear: a tap meant for a bet lands here
+    if (b && state.phase === "trivia" && Date.now() - choicesAt < 700) return;
     if (b && state.phase === "trivia" && !state.bonus?.picked) { conn?.send({ t: "pick", text: b.dataset.choice }); state.bonus.picked = b.dataset.choice; navigator.vibrate?.(20); return onState(state); }
     if (!b || state.phase !== "live" || state.locked || sending) return;
     navigator.vibrate?.(20);
@@ -268,7 +279,7 @@ window.Phone = (() => {
     if (!b || state.phase !== "bet" || state.bonus?.bet != null) return;
     conn?.send({ t: "bet", amount: +b.dataset.bet }); state.bonus.bet = +b.dataset.bet; navigator.vibrate?.(20); onState(state);
   });
-  let sending = false;
+  let sending = false, choicesAt = 0;
   $("pAnswer").addEventListener("submit", e => { e.preventDefault(); submit($("pAnswerText").value); });
   function submit(text) {
     text = String(text).trim();
